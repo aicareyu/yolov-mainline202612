@@ -1,4 +1,5 @@
 """Local data retention — delete inspection data older than RETENTION_DAYS (default 90)."""
+
 import os
 import sqlite3
 from datetime import datetime, timedelta
@@ -46,17 +47,14 @@ def _iter_stale_files(directory, cutoff_ts, allowed_roots):
         if not os.path.isfile(path):
             continue
         try:
-            if os.path.getmtime(path) < cutoff_ts:
-                if _safe_delete_file(path, allowed_roots):
-                    yield path
+            if os.path.getmtime(path) < cutoff_ts and _safe_delete_file(path, allowed_roots):
+                yield path
         except OSError:
             continue
 
 
 def cleanup_expired_records(get_db_connection, return_db_connection, use_sqlite, upload_folder=None):
-    """
-    Delete detection DB rows and linked media older than retention period.
-    Returns summary dict.
+    """Delete detection DB rows and linked media older than retention period. Returns summary dict.
     """
     retention_days = get_retention_days()
     cutoff = _cutoff_datetime(retention_days)
@@ -91,7 +89,7 @@ def cleanup_expired_records(get_db_connection, return_db_connection, use_sqlite,
                 SELECT id, image_path FROM detection_results
                 WHERE detection_timestamp < %s
                 """,
-                (cutoff,), 
+                (cutoff,),
             )
 
         rows = cursor.fetchall()
