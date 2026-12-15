@@ -22,7 +22,7 @@ def load_florence_config():
     cfg = dict(_DEFAULT)
     if os.path.isfile(CONFIG_PATH):
         try:
-            with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+            with open(CONFIG_PATH, encoding="utf-8") as f:
                 data = json.load(f)
             if isinstance(data, dict):
                 cfg.update(data)
