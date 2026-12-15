@@ -81,6 +81,7 @@ def login_required(fn):
         if not current_user():
             return jsonify({"success": False, "error": "Please sign in.", "auth": False}), 401
         return fn(*args, **kwargs)
+
     return inner
 
 
@@ -93,4 +94,5 @@ def editor_required(fn):
         if user.get("role") not in ROLES_CAN_EDIT:
             return jsonify({"success": False, "error": "Only maintenance or admin can change parts."}), 403
         return fn(*args, **kwargs)
+
     return inner

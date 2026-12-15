@@ -20,6 +20,7 @@ class _MockProcessor:
         class _Inputs(dict):
             def to(self, device):
                 return self
+
         return _Inputs({"input_ids": None})
 
     def batch_decode(self, ids, skip_special_tokens=False):
@@ -30,8 +31,7 @@ class _MockProcessor:
         if task in ("<OD>", "<DENSE_REGION_CAPTION>", "<REGION_PROPOSAL>"):
             return {
                 task: {
-                    "bboxes": [[w * 0.1, h * 0.1, w * 0.4, h * 0.4],
-                               [w * 0.5, h * 0.3, w * 0.8, h * 0.7]],
+                    "bboxes": [[w * 0.1, h * 0.1, w * 0.4, h * 0.4], [w * 0.5, h * 0.3, w * 0.8, h * 0.7]],
                     "labels": ["component", "assembly region"],
                 }
             }
@@ -71,13 +71,14 @@ def _instantiate_florence(model_id, dtype):
     for cid in candidates:
         try:
             from transformers import Florence2ForConditionalGeneration, Florence2Processor
+
             processor = Florence2Processor.from_pretrained(cid)
             try:
                 model = Florence2ForConditionalGeneration.from_pretrained(
-                    cid, torch_dtype=dtype, attn_implementation="eager")
+                    cid, torch_dtype=dtype, attn_implementation="eager"
+                )
             except TypeError:
-                model = Florence2ForConditionalGeneration.from_pretrained(
-                    cid, torch_dtype=dtype)
+                model = Florence2ForConditionalGeneration.from_pretrained(cid, torch_dtype=dtype)
             print(f"[Florence-2] Using native transformers Florence-2 classes ({cid})")
             return processor, model
         except Exception as e:
@@ -85,14 +86,14 @@ def _instantiate_florence(model_id, dtype):
             print(f"[Florence-2] Native load failed for {cid}: {e}")
         try:
             from transformers import AutoModelForCausalLM, AutoProcessor
+
             processor = AutoProcessor.from_pretrained(cid, trust_remote_code=True)
             try:
                 model = AutoModelForCausalLM.from_pretrained(
-                    cid, torch_dtype=dtype, trust_remote_code=True,
-                    attn_implementation="eager")
+                    cid, torch_dtype=dtype, trust_remote_code=True, attn_implementation="eager"
+                )
             except TypeError:
-                model = AutoModelForCausalLM.from_pretrained(
-                    cid, torch_dtype=dtype, trust_remote_code=True)
+                model = AutoModelForCausalLM.from_pretrained(cid, torch_dtype=dtype, trust_remote_code=True)
             print(f"[Florence-2] Using trust_remote_code checkpoint ({cid})")
             return processor, model
         except Exception as e:
@@ -123,6 +124,7 @@ class Florence2Loader:
         self.load_error = None
         try:
             import torch
+
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
         except Exception:
@@ -152,8 +154,7 @@ class Florence2Loader:
                 import torch
             except Exception as e:
                 raise Florence2Unavailable(
-                    f"Florence-2 dependencies missing ({e}). "
-                    "Install: pip install -r requirements-florence.txt"
+                    f"Florence-2 dependencies missing ({e}). Install: pip install -r requirements-florence.txt"
                 ) from e
 
             self.device_info = device_report(torch)
@@ -176,10 +177,7 @@ class Florence2Loader:
             self.load_error = None
             self.load_time_ms = round((time.perf_counter() - t0) * 1000.0, 1)
             self.device_info = device_report(torch)
-            print(
-                f"[Florence-2] Model loaded successfully on {self.device} "
-                f"in {self.load_time_ms} ms"
-            )
+            print(f"[Florence-2] Model loaded successfully on {self.device} in {self.load_time_ms} ms")
             return self.status_dict()
         except Florence2Unavailable:
             self.loaded = False
@@ -187,26 +185,25 @@ class Florence2Loader:
             raise
         except RuntimeError as e:
             msg = str(e).lower()
-            if "out of memory" in msg or "cuda" in msg:
-                if "cuda" in self.device:
-                    print("[Florence-2] GPU memory error — retrying on CPU")
-                    try:
-                        import torch
-                        torch.cuda.empty_cache()
-                        self.device = "cpu"
-                        self.dtype_name = "float32"
-                        self.processor, self.model = _instantiate_florence(
-                            model_id, torch.float32)
-                        self.model.to("cpu")
-                        self.model.eval()
-                        self.loaded = True
-                        self.load_time_ms = round((time.perf_counter() - t0) * 1000.0, 1)
-                        print(f"[Florence-2] CPU fallback loaded in {self.load_time_ms} ms")
-                        return self.status_dict()
-                    except Exception as e2:
-                        self.loaded = False
-                        self.load_error = str(e2)
-                        raise Florence2Unavailable(f"Insufficient GPU memory and CPU fallback failed: {e2}") from e2
+            if ("out of memory" in msg or "cuda" in msg) and "cuda" in self.device:
+                print("[Florence-2] GPU memory error — retrying on CPU")
+                try:
+                    import torch
+
+                    torch.cuda.empty_cache()
+                    self.device = "cpu"
+                    self.dtype_name = "float32"
+                    self.processor, self.model = _instantiate_florence(model_id, torch.float32)
+                    self.model.to("cpu")
+                    self.model.eval()
+                    self.loaded = True
+                    self.load_time_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+                    print(f"[Florence-2] CPU fallback loaded in {self.load_time_ms} ms")
+                    return self.status_dict()
+                except Exception as e2:
+                    self.loaded = False
+                    self.load_error = str(e2)
+                    raise Florence2Unavailable(f"Insufficient GPU memory and CPU fallback failed: {e2}") from e2
             self.loaded = False
             self.load_error = str(e)
             raise Florence2Unavailable(str(e)) from e
@@ -225,10 +222,7 @@ class Florence2Loader:
             "mock": self.mock,
             "load_time_ms": self.load_time_ms,
             "load_error": self.load_error,
-            "message": (
-                "Model loaded successfully" if self.loaded
-                else (self.load_error or "Florence-2 not loaded")
-            ),
+            "message": ("Model loaded successfully" if self.loaded else (self.load_error or "Florence-2 not loaded")),
             "device_info": self.device_info,
             "experimental": True,
         }
