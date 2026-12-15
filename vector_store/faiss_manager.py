@@ -6,6 +6,7 @@ import numpy as np
 
 try:
     import faiss  # type: ignore
+
     HAS_FAISS = True
 except Exception:
     faiss = None
@@ -56,7 +57,7 @@ class VectorIndex:
                 item["similarity"] = float(score)
                 out.append(item)
             return out
-        sims = (self.vectors[mask] @ q.reshape(-1))
+        sims = self.vectors[mask] @ q.reshape(-1)
         idxs = np.where(mask)[0]
         order = np.argsort(-sims)[:top_k]
         out = []
