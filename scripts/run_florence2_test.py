@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """CLI batch test for experimental Florence-2 new-part mode (does not run production inspection)."""
+
 import argparse
 import glob
 import os

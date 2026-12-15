@@ -28,7 +28,8 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
-from app import (  # noqa: E402
+import app as app_module
+from app import (
     DEFAULT_VIEW_WEIGHTS,
     _decode_barcodes,
     get_inference_imgsz,
@@ -36,8 +37,7 @@ from app import (  # noqa: E402
     load_calibrated_checkpoints,
     load_detection_model,
 )
-from checkpoint_calibration import get_view_detection_config  # noqa: E402
-import app as app_module  # noqa: E402
+from checkpoint_calibration import get_view_detection_config
 
 POLL_SEC = 5.0
 VIEWS = ("LHS", "TOP", "RHS")
@@ -90,7 +90,9 @@ def decode_code_fast(frame):
         s = 720.0 / max(h, w)
         gray = cv2.resize(gray, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
     try:
-        from pyzbar.pyzbar import ZBarSymbol, decode as zbar_decode
+        from pyzbar.pyzbar import ZBarSymbol
+        from pyzbar.pyzbar import decode as zbar_decode
+
         symbols = [ZBarSymbol.QRCODE, ZBarSymbol.CODE128]
         for obj in zbar_decode(gray, symbols=symbols) or []:
             text = (obj.data or b"").decode("utf-8", errors="ignore").strip()
@@ -170,7 +172,7 @@ def build_trigger_window(code, frame):
     canvas[:] = (32, 110, 40)
     cv2.putText(canvas, "SOFTWARE TRIGGERED", (24, 58), cv2.FONT_HERSHEY_SIMPLEX, 1.35, (255, 255, 255), 3)
     cv2.putText(canvas, f"Barcode: {code}", (24, 108), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (220, 255, 220), 2)
-    canvas[banner_h:banner_h + vis.shape[0], :vis.shape[1]] = vis
+    canvas[banner_h : banner_h + vis.shape[0], : vis.shape[1]] = vis
     return canvas
 
 
@@ -179,9 +181,7 @@ class BarcodeSoftwareTrigger:
 
     def __init__(self, barcode=0, lhs=1, top=2, rhs=3, poll_sec=POLL_SEC, on_trigger=None, demo=False):
         self.demo = bool(demo)
-        self.indexes = {"BARCODE": barcode} if self.demo else {
-            "BARCODE": barcode, "LHS": lhs, "TOP": top, "RHS": rhs
-        }
+        self.indexes = {"BARCODE": barcode} if self.demo else {"BARCODE": barcode, "LHS": lhs, "TOP": top, "RHS": rhs}
         self.poll_sec = float(poll_sec)
         self.on_trigger = on_trigger or (self.show_demo_trigger if self.demo else self.run_inspection)
         self.caps = {}

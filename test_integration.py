@@ -1,5 +1,6 @@
 import os
 import sys
+
 from ultralytics import YOLO
 
 # Define paths
@@ -30,6 +31,8 @@ for r in results:
         cls_id = int(box.cls[0])
         conf = float(box.conf[0])
         xywh = box.xywh[0].tolist()
-        print(f"  [{i+1}] Class ID: {cls_id} ({model.names[cls_id]}), Confidence: {conf:.2f}, Box [cx, cy, w, h]: {[round(x, 2) for x in xywh]}")
+        print(
+            f"  [{i + 1}] Class ID: {cls_id} ({model.names[cls_id]}), Confidence: {conf:.2f}, Box [cx, cy, w, h]: {[round(x, 2) for x in xywh]}"
+        )
 
 print("\nIntegration test PASSED successfully!")
