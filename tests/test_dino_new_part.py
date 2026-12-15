@@ -12,8 +12,8 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from new_part.similarity import aggregate, cosine, pairwise_stats
-from new_part.validation import validate_box, validate_metadata
+from dino.feature_extractor import DinoFeatureExtractor
+from dino.preprocessing import crop_xyxy
 from new_part.embedding_manager import (
     delete_part,
     existing_ids,
@@ -21,8 +21,8 @@ from new_part.embedding_manager import (
     part_dir,
     register_part,
 )
-from dino.feature_extractor import DinoFeatureExtractor
-from dino.preprocessing import crop_xyxy
+from new_part.similarity import aggregate, cosine
+from new_part.validation import validate_box, validate_metadata
 
 
 class DinoNewPartTests(unittest.TestCase):
@@ -59,6 +59,7 @@ class DinoNewPartTests(unittest.TestCase):
 
     def test_register_and_match(self):
         from new_part.inspection import inspect_registered_parts, merge_into_yolo_results
+
         part_id = "PART_931"
         if part_id in existing_ids():
             delete_part(part_id)
@@ -92,13 +93,14 @@ class DinoNewPartTests(unittest.TestCase):
         self.assertIsNotNone(hit)
         self.assertEqual(hit["current_status"], "Present")
         yolo_cps = [{"id": 1, "name": "yolo", "status": "Common", "current_status": "Present"}]
-        merged, counts, _, _, _ = merge_into_yolo_results(yolo_cps, rows, {"Missing": 0, "RFQ Matched": 1}, query)
+        merged, _counts, _, _, _ = merge_into_yolo_results(yolo_cps, rows, {"Missing": 0, "RFQ Matched": 1}, query)
         self.assertEqual(merged[0]["id"], 1)
         self.assertTrue(any(r.get("source") == "dino" for r in merged))
         delete_part(part_id)
 
     def test_inspect_frame_yolo_still_defined(self):
         import ast
+
         src = open(os.path.join(ROOT, "app.py"), encoding="utf-8").read()
         self.assertIn("def inspect_frame_yolo(", src)
         tree = ast.parse(src)

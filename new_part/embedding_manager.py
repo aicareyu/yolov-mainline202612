@@ -135,14 +135,16 @@ def register_part(meta, refs, extractor):
         cv2.imwrite(img_dest, img)
         cv2.imwrite(crop_dest, crop)
         vectors.append(vec)
-        saved_refs.append({
-            "id": stamp,
-            "image": f"reference_images/{stamp}.jpg",
-            "crop": f"crops/{stamp}.jpg",
-            "bbox": [float(v) for v in box[:4]],
-            "label": (ref.get("label") or meta.get("part_label") or meta.get("part_name") or ""),
-            "image_wh": [int(img.shape[1]), int(img.shape[0])],
-        })
+        saved_refs.append(
+            {
+                "id": stamp,
+                "image": f"reference_images/{stamp}.jpg",
+                "crop": f"crops/{stamp}.jpg",
+                "bbox": [float(v) for v in box[:4]],
+                "label": (ref.get("label") or meta.get("part_label") or meta.get("part_name") or ""),
+                "image_wh": [int(img.shape[1]), int(img.shape[0])],
+            }
+        )
     if not vectors:
         raise ValueError("Embeddings were not generated.")
     arr = np.stack(vectors)
@@ -193,14 +195,16 @@ def append_references(part_id, refs, extractor):
         cv2.imwrite(os.path.join(pdir, "reference_images", f"{stamp}.jpg"), img)
         cv2.imwrite(os.path.join(pdir, "crops", f"{stamp}.jpg"), crop)
         vectors.append(vec)
-        saved.append({
-            "id": stamp,
-            "image": f"reference_images/{stamp}.jpg",
-            "crop": f"crops/{stamp}.jpg",
-            "bbox": [float(v) for v in ref["bbox"][:4]],
-            "label": (ref.get("label") or meta.get("part_label") or meta.get("part_name") or ""),
-            "image_wh": [int(img.shape[1]), int(img.shape[0])],
-        })
+        saved.append(
+            {
+                "id": stamp,
+                "image": f"reference_images/{stamp}.jpg",
+                "crop": f"crops/{stamp}.jpg",
+                "bbox": [float(v) for v in ref["bbox"][:4]],
+                "label": (ref.get("label") or meta.get("part_label") or meta.get("part_name") or ""),
+                "image_wh": [int(img.shape[1]), int(img.shape[0])],
+            }
+        )
     arr = np.stack(vectors)
     store_embeddings(part_id, arr)
     meta["references"] = saved
@@ -254,8 +258,17 @@ def update_fields(part_id, fields):
     meta = load_metadata(part_id)
     if not meta:
         raise ValueError("Part not found.")
-    for key in ("part_name", "model_name", "description", "orientation", "threshold",
-                "aggregation", "status", "checkpoint", "camera_view"):
+    for key in (
+        "part_name",
+        "model_name",
+        "description",
+        "orientation",
+        "threshold",
+        "aggregation",
+        "status",
+        "checkpoint",
+        "camera_view",
+    ):
         if key in fields and fields[key] is not None:
             meta[key] = fields[key]
     if "threshold" in fields:
