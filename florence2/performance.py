@@ -35,10 +35,8 @@ def device_report(torch_module=None):
             info["device"] = "cuda"
             try:
                 info["gpu_name"] = torch_mod.cuda.get_device_name(0)
-                info["gpu_memory_allocated_mb"] = round(
-                    torch_mod.cuda.memory_allocated(0) / (1024 * 1024), 1)
-                info["gpu_memory_reserved_mb"] = round(
-                    torch_mod.cuda.memory_reserved(0) / (1024 * 1024), 1)
+                info["gpu_memory_allocated_mb"] = round(torch_mod.cuda.memory_allocated(0) / (1024 * 1024), 1)
+                info["gpu_memory_reserved_mb"] = round(torch_mod.cuda.memory_reserved(0) / (1024 * 1024), 1)
             except Exception:
                 pass
     except Exception:
