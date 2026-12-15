@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Florence-2 new-part test cases (TC01–TC12). Production inspection is not modified here."""
 
-import json
 import os
 import sys
 import tempfile
@@ -61,6 +60,7 @@ class Florence2Tests(unittest.TestCase):
     def test_tc02_gpu_inference_or_skip(self):
         try:
             import torch
+
             cuda = torch.cuda.is_available()
         except Exception:
             cuda = False
@@ -142,7 +142,8 @@ class Florence2Tests(unittest.TestCase):
 
     def test_tc11_both_models_same_image(self):
         r = self.svc.run_test(
-            self.img, compare_existing=True,
+            self.img,
+            compare_existing=True,
             yolo_payload={
                 "detections": [{"bbox": [0.5, 0.5, 0.1, 0.1], "class": "Present", "checkpoint_id": 1}],
                 "checkpoint_results": [{"id": 1, "current_status": "Present"}],
@@ -162,14 +163,14 @@ class Florence2Tests(unittest.TestCase):
         vis = draw_florence_detections(img, [{"label": "bolt", "bbox": [10, 10, 80, 80], "confidence": 0.9}])
         self.assertEqual(vis.shape, img.shape)
         self.assertFalse(np.array_equal(vis, img))
-        parsed = parse_florence_output(
-            {"<OD>": {"bboxes": [[1, 2, 30, 40]], "labels": ["component"]}}, 100, 80)
+        parsed = parse_florence_output({"<OD>": {"bboxes": [[1, 2, 30, 40]], "labels": ["component"]}}, 100, 80)
         self.assertEqual(parsed["detections"][0]["label"], "component")
         unexpected = parse_florence_output("plain caption", 10, 10)
         self.assertEqual(unexpected["caption"], "plain caption")
 
     def test_parser_rejects_none(self):
         from florence2.exceptions import FlorenceInferenceError as E
+
         with self.assertRaises(E):
             parse_florence_output(None, 10, 10)
 

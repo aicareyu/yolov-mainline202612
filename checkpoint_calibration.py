@@ -1,4 +1,5 @@
 """Calibrate checkpoint ROIs and per-view detection settings from YOLO training labels."""
+
 import glob
 import json
 import os
@@ -14,9 +15,31 @@ COMMON_COUNTS = {"LHS": 11, "TOP": 3, "RHS": 8}
 DEFAULT_BOLT_WH = [0.036, 0.054]
 
 VIEW_DETECTION_CONFIG = {
-    "LHS": {"match_threshold": 0.18, "match_loose": 0.28, "dedup_dist": 0.015, "conf_default": 0.012, "iou_nms": 0.30, "display_matched_only": True},
-    "TOP": {"match_threshold": 0.16, "match_loose": 0.26, "dedup_dist": 0.012, "conf_default": 0.008, "iou_nms": 0.26, "display_matched_only": True, "imgsz_default": 1536},
-    "RHS": {"match_threshold": 0.13, "match_loose": 0.24, "dedup_dist": 0.015, "conf_default": 0.018, "iou_nms": 0.30, "display_matched_only": True},
+    "LHS": {
+        "match_threshold": 0.18,
+        "match_loose": 0.28,
+        "dedup_dist": 0.015,
+        "conf_default": 0.012,
+        "iou_nms": 0.30,
+        "display_matched_only": True,
+    },
+    "TOP": {
+        "match_threshold": 0.16,
+        "match_loose": 0.26,
+        "dedup_dist": 0.012,
+        "conf_default": 0.008,
+        "iou_nms": 0.26,
+        "display_matched_only": True,
+        "imgsz_default": 1536,
+    },
+    "RHS": {
+        "match_threshold": 0.13,
+        "match_loose": 0.24,
+        "dedup_dist": 0.015,
+        "conf_default": 0.018,
+        "iou_nms": 0.30,
+        "display_matched_only": True,
+    },
 }
 
 
@@ -67,8 +90,7 @@ def build_rois_from_training(view, checkpoints):
             for line in f:
                 parts = line.strip().split()
                 if len(parts) >= 5:
-                    pts.append([float(parts[1]), float(parts[2]),
-                                float(parts[3]), float(parts[4])])
+                    pts.append([float(parts[1]), float(parts[2]), float(parts[3]), float(parts[4])])
         if not pts:
             continue
 
