@@ -1,0 +1,25 @@
+{
+  "comment": "Experimental Florence-2 new-part test only. Production YOLO+ROI is unchanged when enable_florence_test is false. Default weights: florence-community/Florence-2-base (native transformers). Set FLORENCE2_MOCK=1 to run without downloading weights.",
+  "enable_florence_test": true,
+  "model_id": "florence-community/Florence-2-base",
+  "max_new_tokens": 1024,
+  "max_image_dim": 1024,
+  "use_mock": false,
+  "results_dir": "results/florence2",
+  "tasks": ["od", "caption", "dense_region_caption", "checkpoints"],
+  "new_parts": {
+    "new_part_001": {
+      "name": "Experimental new-part test (reuse LHS RFQ names as checkpoint text)",
+      "camera_view": "LHS",
+      "checkpoints": [
+        {"id": "cp1", "name": "handlebar bolt"},
+        {"id": "cp2", "name": "rear brake clamp"},
+        {"id": "cp3", "name": "side stand sensor"},
+        {"id": "cp4", "name": "stand spring"},
+        {"id": "cp5", "name": "center stand pivot nut"},
+        {"id": "cp6", "name": "pillion step bolt"},
+        {"id": "cp7", "name": "rear cushion bracket bolt"}
+      ]
+    }
+  }
+}

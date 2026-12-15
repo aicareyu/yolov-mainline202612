@@ -1,4 +1,7 @@
 # Repo-specific GitIgnore ----------------------------------------------------------------------------------------------
+.ollama-bin/
+.ollama-serve.log
+.ollama-pull.log
 *.jpg
 *.jpeg
 *.png
@@ -151,6 +154,10 @@ celerybeat-schedule
 
 # dotenv
 .env
+config/flask_secret.txt
+config/users.json
+yolo_detection.db
+*.db
 
 # virtualenv
 .venv*

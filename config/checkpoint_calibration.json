@@ -1,0 +1,39 @@
+{
+  "views": {
+    "LHS": {
+      "label_count": 63,
+      "detection": {
+        "match_threshold": 0.18,
+        "match_loose": 0.28,
+        "dedup_dist": 0.015,
+        "conf_default": 0.012,
+        "iou_nms": 0.3,
+        "display_matched_only": true
+      }
+    },
+    "TOP": {
+      "label_count": 35,
+      "detection": {
+        "match_threshold": 0.16,
+        "match_loose": 0.26,
+        "dedup_dist": 0.012,
+        "conf_default": 0.008,
+        "iou_nms": 0.26,
+        "display_matched_only": true,
+        "imgsz_default": 1536
+      }
+    },
+    "RHS": {
+      "label_count": 151,
+      "detection": {
+        "match_threshold": 0.13,
+        "match_loose": 0.24,
+        "dedup_dist": 0.015,
+        "conf_default": 0.018,
+        "iou_nms": 0.3,
+        "display_matched_only": true
+      }
+    }
+  },
+  "generated_from": "training_labels"
+}

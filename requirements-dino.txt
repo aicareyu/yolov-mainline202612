@@ -1,0 +1,3 @@
+# Optional: DINOv2 new-part embeddings (timm already used by Florence-2)
+timm>=0.9.0
+# faiss-cpu  # optional; NumPy cosine search is the fallback

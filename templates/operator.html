@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Care Yu Mainline Vision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0f2744;
+  --blue:#1d4ed8;
+  --blue2:#2563eb;
+  --bg:#e8eef5;
+  --card:#ffffff;
+  --line:#d5deea;
+  --text:#122033;
+  --muted:#5b6b80;
+  --pass:#15803d;
+  --fail:#b91c1c;
+  --warn:#b45309;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"IBM Plex Sans",Segoe UI,system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+}
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:url("/static/careyu-logo.png") center 46% / min(560px,68vw) no-repeat;
+  opacity:.11;
+  mix-blend-mode:multiply;
+  pointer-events:none;
+  z-index:0;
+}
+.topbar{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:16px;min-height:84px;padding:10px 22px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:16px;min-width:320px}
+.brand img{height:72px;width:auto;max-width:220px;object-fit:contain;background:#fff}
+.brand b{display:block;font-size:20px;letter-spacing:.04em;color:var(--navy);font-weight:700}
+.brand small{display:block;font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.nav-tabs{display:flex;gap:4px}
+.app-nav{display:contents}
+.app-nav button,.nav-tabs button{border:0;background:transparent;color:var(--muted);font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase;padding:10px 16px;border-radius:8px;cursor:pointer;font-family:inherit}
+.app-nav button.on,.nav-tabs button.on{background:var(--navy);color:#fff}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.andon{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;font-weight:700;font-size:12px;letter-spacing:.08em;border:1px solid var(--line);background:#f8fafc;color:var(--muted)}
+.andon.bad{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.andon.ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.andon .lbl{opacity:.75}
+.andon .val{font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.ok{background:#16a34a}.bad{background:#dc2626}.mid{background:#d97706}
+.userchip{font-size:12px;color:var(--muted);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 28px 56px}
+h1,h2,h3{color:var(--navy);margin:0 0 10px}
+h2{font-size:22px}
+.page-title{margin:0 0 6px;font-size:24px;font-weight:700}
+.lede{color:var(--muted);margin:0 0 22px;font-size:14px;max-width:42rem;line-height:1.5}
+.sub{color:var(--muted);margin:0 0 16px;font-size:13px}
+.section-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#64748b;font-weight:700;margin:22px 0 12px}
+#homeScreen{display:block}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dash-wide{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.dash,.dash-wide,.grid{grid-template-columns:1fr}.topbar{flex-wrap:wrap}}
+.tile{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto auto;column-gap:16px;row-gap:6px;align-items:start;text-align:left;padding:24px 22px;min-height:168px;height:auto;background:#fff;border:1px solid var(--line);border-left:3px solid var(--navy);border-radius:12px;box-shadow:none;cursor:pointer;font-family:inherit;color:inherit;width:100%;transition:border-color .12s ease,background .12s ease}
+.tile:hover{border-color:#93c5fd;border-left-color:var(--blue);background:#f8fbff;box-shadow:none;transform:none}
+.tile .ico{grid-row:1 / span 3;width:48px;height:48px;border-radius:10px;display:grid;place-items:center;background:#eef3f9;color:var(--navy);margin:2px 0 0;font-size:18px}
+.tile.primary{background:#fff;color:inherit;border-color:var(--line);border-left-color:var(--blue)}
+.tile.primary .title{color:var(--navy)}
+.tile.primary .desc{color:var(--muted)}
+.tile.primary .ico{background:#e8f0fe;color:var(--blue)}
+.tile.primary:hover{border-color:#93c5fd;border-left-color:var(--blue);box-shadow:none}
+.tile .kicker{grid-column:2;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#64748b;font-weight:700}
+.tile.primary .kicker{color:#2563eb}
+.tile .title{grid-column:2;font-size:18px;font-weight:650;letter-spacing:0;margin-top:2px}
+.tile .desc{grid-column:2;font-size:14px;color:var(--muted);line-height:1.5;font-weight:400;max-width:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border:0;border-radius:10px;font-size:14px;font-weight:650;cursor:pointer;letter-spacing:.02em;font-family:inherit}
+.btn-main{background:var(--blue);color:#fff}
+.btn-sec{background:#0f766e;color:#fff}
+.btn-ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn-pass{background:var(--pass);color:#fff}
+.btn-fail{background:var(--fail);color:#fff}
+.btn-warn{background:#d97706;color:#fff}
+.btn.small{padding:8px 12px;font-size:13px}
+label.btn{width:100%;display:block;text-align:center}
+.hidden{display:none !important}
+.screen{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 8px 24px rgba(15,39,68,.05)}
+.panel{margin-top:22px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+label{color:var(--muted);font-size:13px}
+select,input[type=text],input[type=number],input[type=file],input[type=password],textarea{background:#fff;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-family:inherit}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:800px){.pair{grid-template-columns:1fr}}
+img,video{max-width:100%;border-radius:10px;background:#0b1220}
+img.brand-logo{background:#fff;border-radius:8px;object-fit:contain}
+.login-card .brand-logo{display:block;margin:0 auto 14px;height:110px;width:auto;max-width:260px}
+.banner{text-align:center;font-size:2rem;font-weight:800;padding:16px;border-radius:12px;margin:12px 0;letter-spacing:.08em}
+.banner.pass{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.banner.fail{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.meta{color:var(--muted);font-size:13px;line-height:1.6}
+.msg{margin:10px 0;padding:10px;border-radius:8px}
+.msg.err{background:#fef2f2;color:#991b1b}
+.msg.ok{background:#f0fdf4;color:#166534}
+.notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin:12px 0;color:#1e3a8a;font-size:14px;line-height:1.55}
+.notice b{color:#1d4ed8}
+canvas#annoCanvas,#dinoCanvas{max-width:100%;background:#000;cursor:crosshair;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left}
+th{color:#64748b;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.live-box{position:relative}
+.overlay-status{position:absolute;left:12px;top:12px;background:rgba(0,0,0,.65);color:#fff;padding:8px 12px;border-radius:8px;font-size:13px}
+.cam-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cam-cell{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+.cam-cell h4{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.cam-cell video,.cam-cell img{width:100%;max-height:200px;object-fit:contain;background:#0b1220;border-radius:8px}
+.cam-cell select{width:100%;margin-bottom:8px}
+.bc-hit{outline:2px solid var(--pass);outline-offset:1px}
+.bc-miss{outline:2px solid #e2e8f0;outline-offset:1px}
+.bc-pulse{background:#ecfdf5 !important;border-color:#86efac !important}
+a.adv{color:var(--muted);display:block;text-align:center;margin-top:24px;font-size:12px}
+.busy{opacity:.6;pointer-events:none}
+#loginOverlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#0f2744,#1e3a5f)}
+#loginOverlay:after{content:"";position:absolute;inset:0;background:url("/static/careyu-logo.png") center 22% / min(420px,72vw) no-repeat;opacity:.16;pointer-events:none}
+.login-card{position:relative;z-index:1;background:#fff;border-radius:16px;padding:32px;width:min(400px,92vw);box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.login-card .btn{width:100%;margin-top:16px}
+.login-card h2{text-align:center}
+.role-tag{font-size:12px;color:var(--muted)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer}
+.thumbs img.on{border-color:var(--blue)}
+#advancedPane{display:none;height:calc(100vh - 68px)}
+#advancedPane iframe{width:100%;height:100%;border:0;background:#fff}
+body.mode-adv .wrap{display:none}
+body.mode-adv #advancedPane{display:block}
+#busy{color:#122033}
+#homeRoleLine{margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+#detImg{cursor:zoom-in}
+.zoom-modal{position:fixed;inset:0;z-index:140;background:rgba(8,15,28,.94);display:flex;flex-direction:column}
+.zoom-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#0f2744;color:#fff}
+.zoom-bar .ttl{font-weight:700;margin-right:8px}
+.zoom-bar .pct{min-width:52px;font-variant-numeric:tabular-nums}
+.zoom-stage{flex:1;overflow:hidden;position:relative;cursor:grab;touch-action:none}
+.zoom-stage.drag{cursor:grabbing}
+#zoomImg{max-width:none;width:auto;height:auto;border-radius:0;background:transparent;position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
+</style>
+</head>
+<body>
+<div id="loginOverlay">
+  <div class="login-card">
+    <img class="brand-logo" src="/static/careyu-logo.png" alt="Care Yu Automation">
+    <h2 style="margin-top:0;text-align:center">Care Yu Mainline Vision</h2>
+    <p class="meta" style="text-align:center">Factory assembly presence inspection</p>
+    <label>Username <input type="text" id="loginUser" value="maintenance"></label><br><br>
+    <label>Password <input type="password" id="loginPass" value="maint123"></label>
+    <button class="btn btn-main" style="margin-top:16px" onclick="doLogin()">Sign in</button>
+    <div id="loginMsg"></div>
+    <p class="meta">admin / admin123 · maintenance / maint123 · operator / operator123</p>
+  </div>
+</div>
+<header class="topbar">
+  <div class="brand">
+    <img src="/static/careyu-logo.png" alt="Care Yu Automation">
+    <div>
+      <b>Care Yu Mainline Vision</b>
+      <small>Care Yu Automation</small>
+    </div>
+  </div>
+  <nav class="app-nav">
+    <button type="button" class="on" id="tabOp" onclick="setMode('op')">Operator</button>
+    <button type="button" id="tabAdv" onclick="setMode('adv')">Advanced</button>
+  </nav>
+  <div class="top-right">
+    <div class="andon bad" id="camAndon">
+      <span class="dot bad" id="camDot"></span>
+      <span class="lbl">CAMERA</span>
+      <span class="val" id="camStat">Checking</span>
+    </div>
+    <div class="userchip" id="homeRoleLine">Signed in</div>
+  </div>
+</header>
+<div id="advancedPane"><iframe id="advFrame" title="Advanced tools"></iframe></div>
+<div class="wrap">
+  <div id="homeScreen">
+    <h1 class="page-title">Station</h1>
+    <p class="lede">Select a task. Offline inspection uses production checkpoints 1–29. Hybrid parts are extra checks from 30 upward.</p>
+    <div class="dash">
+      <button class="tile primary" onclick="showScreen('image')">
+        <span class="ico">▣</span>
+        <span class="kicker">Inspect</span>
+        <span class="title">Analyze image</span>
+        <span class="desc">Upload an LHS, TOP, or RHS still. Run offline or hybrid and review Present / Missing / Not Detected.</span>
+      </button>
+      <button class="tile" onclick="showScreen('live')">
+        <span class="ico">●</span>
+        <span class="kicker">Line camera</span>
+        <span class="title">Live capture</span>
+        <span class="desc">Barcode camera triggers Left, Top, and Right capture, then the software inspects.</span>
+      </button>
+      <button class="tile" onclick="showScreen('video')">
+        <span class="ico">▶</span>
+        <span class="kicker">Video</span>
+        <span class="title">Inspect video</span>
+        <span class="desc">Upload an LHS, TOP, or RHS line video. The software samples frames and returns a playable result.</span>
+      </button>
+      <button class="tile" onclick="openDinoAdd()">
+        <span class="ico">+</span>
+        <span class="kicker">New part</span>
+        <span class="title">Add new part</span>
+        <span class="desc">Register a part with 25 labeled photos. Does not retrain or replace checkpoints 1–29.</span>
+      </button>
+      <button class="tile" onclick="openDinoManage()">
+        <span class="ico">☰</span>
+        <span class="kicker">Registry</span>
+        <span class="title">Part management</span>
+        <span class="desc">Activate or archive hybrid parts for a camera view. Line weights stay unchanged.</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="toolsScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Hybrid model</h2>
+    <p class="meta">Hybrid model = Florence + DINOv2. They sit beside the <b>offline model</b> and do not replace checkpoints 1–29.</p>
+    <div class="pair">
+      <div class="screen">
+        <h3>Florence (hybrid)</h3>
+        <p class="meta">Open-vocabulary boxes + caption. Use to see what the image contains. Experimental — not the production PASS/FAIL path.</p>
+        <button class="btn btn-sec" onclick="showScreen('florence')">Open Florence</button>
+      </div>
+      <div class="screen">
+        <h3>DINOv2 (hybrid)</h3>
+        <p class="meta">Register a new part with embeddings. No full retrain. Extra checkpoints from 30 upward at inspection time.</p>
+        <button class="btn btn-warn" onclick="openDinoAdd()">Add part with hybrid model</button>
+        <button class="btn small btn-ghost" style="margin-top:8px" onclick="openDinoManage()">Part management</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="florenceScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Hybrid model — Florence</h2>
+    <p class="meta">Load Florence, upload an image, run open-vocab detection. Compare with the <b>offline model</b> on the same photo if you want. Production inspection is unchanged until you register a hybrid part or train the offline model.</p>
+    <div class="row">
+      <label>View <select id="flView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
+      <input type="file" id="flFile" accept="image/*">
+    </div>
+    <div class="row">
+      <button class="btn small btn-sec" onclick="flLoad()">Load hybrid Florence</button>
+      <button class="btn small btn-ghost" onclick="flUnload()">Unload</button>
+      <button class="btn small btn-main" onclick="flRun()">Run hybrid Florence</button>
+      <label><input type="checkbox" id="flBoxes" checked> Boxes</label>
+      <label><input type="checkbox" id="flCmp" checked> Compare offline model</label>
+    </div>
+    <div id="flLine" class="meta">Hybrid Florence: not loaded</div>
+    <div class="pair">
+      <div><h4>Hybrid model (Florence)</h4><img id="flImg" alt=""></div>
+      <div><h4>Offline model</h4><img id="flYolo" alt=""></div>
+    </div>
+    <div id="flCaption" class="meta"></div>
+    <div id="flMsg"></div>
+  </div>
+
+  <div id="imageScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Analyze image</h2>
+    <p class="meta"><b>Offline model</b> = local detection weights (<code>ws/best0-3.pt</code>). <b>Hybrid model</b> = offline model + Florence + DINOv2. Checkpoints 1–29 stay in the result.</p>
+    <div class="row">
+      <label>View <select id="imgView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
+      <label>Mode
+        <select id="analyzeMode">
+          <option value="offline">Offline model</option>
+          <option value="hybrid">Hybrid model (Florence + DINOv2)</option>
+        </select>
+      </label>
+      <input type="file" id="imgFile" accept="image/*">
+      <button class="btn small btn-main" onclick="runAnalyze()">Analyze</button>
+    </div>
+    <div class="row">
+      <button class="btn small btn-warn" onclick="openDinoAdd()">Add new part</button>
+    </div>
+    <div class="pair">
+      <div><h4>Original</h4><img id="origImg" alt=""></div>
+      <div><h4>Output (part names + model)</h4><img id="detImg" alt="" title="Zoom in" onclick="openZoom('detImg','Output')"></div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn small btn-sec hidden" id="zoomInBtn" onclick="openZoom('detImg','Output')">Zoom in</button>
+      <span class="meta hidden" id="zoomHint">Scroll to zoom. Drag to move around the part.</span>
+    </div>
+    <div id="imgBanner" class="banner hidden"></div>
+    <div id="imgMeta" class="meta"></div>
+    <table style="margin-top:12px"><thead><tr><th>Part</th><th>Status</th><th>Identified by</th></tr></thead>
+    <tbody id="partTable"></tbody></table>
+    <h3>If the result is wrong</h3>
+    <p class="meta">Describe the mistake. This is saved for retraining — it does not change the live model until you retrain/update.</p>
+    <textarea id="mistakeNotes" rows="3" style="width:100%;background:#0b1220;color:#e8eef8;border:1px solid #243049;border-radius:8px;padding:10px" placeholder="e.g. Handle bar LHS bolt is present but marked missing"></textarea>
+    <div class="row">
+      <button class="btn small btn-warn" onclick="submitMistake()">Report mistake</button>
+    </div>
+    <div id="imgMsg"></div>
+  </div>
+
+  <div id="videoScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Video inspection</h2>
+    <div class="row">
+      <label>View <select id="vidView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
+      <input type="file" id="vidFile" accept="video/*">
+    </div>
+    <video id="vidPreview" controls></video>
+    <img id="vidStill" class="hidden" alt="Annotated frame">
+    <div id="vidBanner" class="banner hidden"></div>
+    <div id="vidMeta" class="meta"></div>
+    <div id="vidMsg"></div>
+  </div>
+
+  <div id="liveScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Live inspection</h2>
+    <p class="meta">Barcode camera blinks every 5 seconds. The <b>first</b> successful read sends one trigger to Left, Top, and Right. The same barcode is then ignored — no second signal. A different barcode starts a new cycle.</p>
+    <div class="row">
+      <button class="btn small btn-sec" onclick="startLive()">Start station</button>
+      <button class="btn small btn-ghost" onclick="stopLive()">Stop</button>
+      <button class="btn small btn-warn" onclick="triggerStation(true)">Manual trigger</button>
+      <span class="andon" id="bcAndon"><span class="dot mid" id="bcDot"></span><span class="lbl">BARCODE</span><span class="val" id="bcStat">Idle</span></span>
+    </div>
+    <div class="cam-grid">
+      <div class="cam-cell" id="bcCell">
+        <h4>Barcode (trigger)</h4>
+        <select id="camBarcode"></select>
+        <video id="vidBarcode" autoplay playsinline muted></video>
+      </div>
+      <div class="cam-cell">
+        <h4>Left (LHS)</h4>
+        <select id="camLHS"></select>
+        <video id="vidLHS" autoplay playsinline muted></video>
+      </div>
+      <div class="cam-cell">
+        <h4>Top</h4>
+        <select id="camTOP"></select>
+        <video id="vidTOP" autoplay playsinline muted></video>
+      </div>
+      <div class="cam-cell">
+        <h4>Right (RHS)</h4>
+        <select id="camRHS"></select>
+        <video id="vidRHS" autoplay playsinline muted></video>
+      </div>
+    </div>
+    <div class="cam-grid" style="margin-top:12px">
+      <div class="cam-cell"><h4>LHS result</h4><img id="resLHS" alt=""></div>
+      <div class="cam-cell"><h4>TOP result</h4><img id="resTOP" alt=""></div>
+      <div class="cam-cell"><h4>RHS result</h4><img id="resRHS" alt=""></div>
+      <div class="cam-cell">
+        <h4>Station verdict</h4>
+        <div id="liveBanner" class="banner hidden"></div>
+        <div id="liveMeta" class="meta"></div>
+      </div>
+    </div>
+    <select id="camSelect" class="hidden"></select>
+    <select id="liveView" class="hidden"><option>LHS</option></select>
+    <img id="liveCap" class="hidden" alt="">
+    <img id="liveDet" class="hidden" alt="">
+    <video id="liveVideo" class="hidden" autoplay playsinline muted></video>
+    <div id="liveMsg"></div>
+  </div>
+
+  <div id="newpartScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Add new part (offline model train)</h2>
+    <div class="row">
+      <label>Part name <input type="text" id="npName" value="new_part_001"></label>
+      <label>View <select id="npView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
+    </div>
+    <p class="meta">Upload photos → draw a box on the part → assign a <b>label</b> → train → update the existing model.</p>
+    <div class="notice">Minimum <b>25 images of the same part</b> must be annotated (box) and labeled. Then train. After training, use <b>Update Existing Model</b> so production picks up the new part. Checkpoints 1–29 stay until you update.</div>
+    <div class="row">
+      <button class="btn small" onclick="npStep(1)">1 Upload</button>
+      <button class="btn small" onclick="npStep(2)">2 Draw / Label</button>
+      <button class="btn small" onclick="npStep(3)">3 Confirm</button>
+      <button class="btn small" onclick="npStep(4)">4 Train</button>
+      <button class="btn small" onclick="npStep(5)">5 Update</button>
+    </div>
+
+    <div id="np1">
+      <h3>Step 1 — Upload images to annotate</h3>
+      <p class="meta">This is the upload for training, not inspection. Choose photos, click Upload, then you will draw boxes on the next screen.</p>
+      <label class="btn btn-warn" for="npFiles" style="display:block;text-align:center;cursor:pointer">Choose photos</label>
+      <input type="file" id="npFiles" accept="image/*,.zip" multiple style="margin-top:10px;width:100%">
+      <div class="row">
+        <button class="btn btn-sec" onclick="npUpload()">Upload Images</button>
+      </div>
+      <h4>Or capture from camera</h4>
+      <div class="row">
+        <button class="btn small btn-ghost" onclick="npStartCam()">Start camera</button>
+        <button class="btn small btn-main" onclick="npSnap()">Capture photo</button>
+        <button class="btn small btn-ghost" onclick="npStopCam()">Stop camera</button>
+      </div>
+      <video id="npCam" autoplay playsinline muted style="width:100%;max-height:280px;background:#000"></video>
+      <div id="np1msg" class="meta"></div>
+      <button class="btn btn-main" onclick="npGoAnnotate()">Next: Draw boxes</button>
+    </div>
+
+    <div id="np2" class="hidden">
+      <h3>Step 2 — Draw the part, then label it</h3>
+      <p class="meta">Drag on the photo to box the part. Then choose or add a <b>label</b> name. Every image needs both a box and a label. Minimum 25 images of the same part.</p>
+      <div class="row">
+        <button class="btn small btn-ghost" onclick="npPrevImg()">Previous</button>
+        <span id="npIdx"></span>
+        <button class="btn small btn-ghost" onclick="npNextImg()">Next</button>
+      </div>
+      <div class="row">
+        <label>Part label
+          <select id="npClass"></select>
+        </label>
+        <input type="text" id="npNewClass" placeholder="New label name e.g. bolt_cover">
+        <button class="btn small btn-sec" onclick="npAddClass()">Add label</button>
+      </div>
+      <div class="row">
+        <button class="btn small btn-fail" onclick="npDeleteBox()">Delete selected box</button>
+        <button class="btn small btn-pass" onclick="npSaveAnno()">Save boxes</button>
+        <button class="btn small btn-main" onclick="npSaveAndNext()">Save &amp; next image</button>
+      </div>
+      <canvas id="annoCanvas"></canvas>
+      <p class="meta">Drag to draw. Click a box to select it. Drag inside to move. Drag a corner to resize.</p>
+    </div>
+
+    <div id="np3" class="hidden">
+      <h3>Step 3 — Confirm labels</h3>
+      <p class="meta">Review each photo. Green boxes are the labels that will be used for training.</p>
+      <div class="row">
+        <button class="btn small btn-ghost" onclick="npPrevImg()">Previous</button>
+        <button class="btn small btn-ghost" onclick="npNextImg()">Next</button>
+        <button class="btn small btn-warn" onclick="npStep(2)">Edit boxes</button>
+      </div>
+      <canvas id="verifyCanvas"></canvas>
+      <div id="np3msg" class="meta"></div>
+      <button class="btn btn-pass" onclick="npConfirmLabels()">Labels complete — continue to train</button>
+    </div>
+
+    <div id="np4" class="hidden">
+      <h3>Step 4 — Train</h3>
+      <div id="npSummary" class="meta"></div>
+      <label>Epochs <input type="number" id="npEpochs" value="10" min="1" max="200"></label>
+      <button class="btn btn-sec" onclick="npTrain()">Start Training</button>
+      <pre id="npTrainLog" class="meta" style="white-space:pre-wrap;background:#0b1220;padding:12px;border-radius:8px;min-height:80px"></pre>
+    </div>
+
+    <div id="np5" class="hidden">
+      <h3>Step 5 — Test then update production</h3>
+      <p class="meta">Production stays on the old model until you update.</p>
+      <input type="file" id="npTestFile" accept="image/*">
+      <div class="pair">
+        <div><h4>Current production</h4><img id="npOld" alt=""><div id="npOldMeta" class="meta"></div></div>
+        <div><h4>New model</h4><img id="npNew" alt=""><div id="npNewMeta" class="meta"></div></div>
+      </div>
+      <button class="btn btn-pass" onclick="npUpdate()">Update Existing Model</button>
+      <button class="btn small btn-ghost" onclick="rollbackActive()">Rollback Previous Model</button>
+      <div id="np5msg" class="meta"></div>
+    </div>
+    <div id="npMsg"></div>
+  </div>
+
+  <div id="dinoScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Add new part (hybrid model)</h2>
+    <div class="notice">
+      Annotate and <b>label at least 25 images of the same part</b> (box + part label on every photo).
+      Then click <b>Register part</b>. After register, click <b>Update existing model</b> so inspection includes this new part.
+      Offline model checkpoints 1–29 are not replaced — the new part is added as hybrid checkpoint 30+.
+    </div>
+    <div class="row">
+      <label>Part ID <input type="text" id="dPartId" placeholder="PART_030"></label>
+      <label>Part name <input type="text" id="dPartName" placeholder="Battery Bracket"></label>
+      <label>Model <input type="text" id="dModel" value="EV_MODEL_A"></label>
+      <label>Checkpoint <input type="number" id="dCp" min="30" value="30"></label>
+    </div>
+    <div class="row">
+      <label>View <select id="dView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
+      <label>Threshold <input type="number" id="dThr" step="0.01" min="0.1" max="0.99" value="0.80"></label>
+      <label>Score <select id="dAgg"><option value="max">max</option><option value="mean">mean</option><option value="topk">top-k mean</option></select></label>
+      <label>Status <select id="dStat"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+    </div>
+    <label>Description <input type="text" id="dDesc" style="width:100%"></label>
+    <label>Expected orientation <input type="text" id="dOri"></label>
+    <h3>1. Upload / capture images (minimum 25 of the same part)</h3>
+    <input type="file" id="dFiles" accept="image/*" multiple>
+    <div class="row">
+      <button class="btn small btn-sec" onclick="dUpload()">Upload images</button>
+      <button class="btn small btn-ghost" onclick="dStartCam()">Start camera</button>
+      <button class="btn small btn-main" onclick="dSnap()">Capture photo</button>
+    </div>
+    <video id="dCam" autoplay playsinline muted style="width:100%;max-height:220px;background:#000"></video>
+    <div class="thumbs" id="dThumbs"></div>
+    <h3>2. Annotate + label</h3>
+    <p class="meta">Draw a bounding box on the part, then set the label. Both are required on every image.</p>
+    <div class="row">
+      <label>Part label
+        <input type="text" id="dLabel" placeholder="e.g. battery_bracket" list="dLabelList">
+      </label>
+      <datalist id="dLabelList"></datalist>
+      <button class="btn small btn-sec" onclick="dApplyLabelAll()">Apply label to all boxed images</button>
+    </div>
+    <div class="row">
+      <span id="dIdx"></span>
+      <button class="btn small btn-ghost" onclick="dPrev()">Previous</button>
+      <button class="btn small btn-ghost" onclick="dNext()">Next</button>
+      <button class="btn small btn-fail" onclick="dClearBox()">Delete box</button>
+    </div>
+    <canvas id="dinoCanvas"></canvas>
+    <div id="dBoxMeta" class="meta"></div>
+    <div id="dProgress" class="meta"></div>
+    <h3>3. Register, then update existing model</h3>
+    <div class="row">
+      <button class="btn small btn-ghost" onclick="dPreview()">Registration summary</button>
+      <button class="btn btn-pass" id="dRegisterBtn" onclick="dRegister()">REGISTER PART</button>
+      <button class="btn btn-main" id="dUpdateBtn" onclick="dApplyModel()" disabled>Update existing model with this part</button>
+    </div>
+    <div id="dMsg"></div>
+  </div>
+
+  <div id="dinomanageScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Part management</h2>
+    <table><thead><tr><th>Part ID</th><th>Name</th><th>Model</th><th>Checkpoint</th><th>Images</th><th>Threshold</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="dTable"></tbody></table>
+    <div id="dManMsg"></div>
+  </div>
+
+  <div id="dinodebugScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Similarity debug</h2>
+    <div class="row">
+      <label>Part ID <input type="text" id="dbgPart" placeholder="PART_030"></label>
+      <input type="file" id="dbgFile" accept="image/*">
+    </div>
+    <div class="pair">
+      <div><h4>Query</h4><img id="dbgQ" alt=""></div>
+      <div><h4>Crop / best reference</h4><img id="dbgC" alt=""><img id="dbgR" alt=""></div>
+    </div>
+    <div id="dbgMeta" class="meta"></div>
+    <div id="dbgMsg"></div>
+  </div>
+
+  <div id="busy" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">Working…</div>
+</div>
+<div id="zoomModal" class="zoom-modal hidden">
+  <div class="zoom-bar">
+    <span class="ttl" id="zoomTitle">Output</span>
+    <button type="button" class="btn small btn-main" onclick="zoomStep(1.35)">Zoom in</button>
+    <button type="button" class="btn small btn-ghost" onclick="zoomStep(1/1.35)">Zoom out</button>
+    <button type="button" class="btn small btn-ghost" onclick="fitZoom()">Fit</button>
+    <span class="pct" id="zoomPct">100%</span>
+    <button type="button" class="btn small btn-warn" onclick="closeZoom()" style="margin-left:auto">Close</button>
+  </div>
+  <div id="zoomStage" class="zoom-stage"><img id="zoomImg" alt="Zoomed output" draggable="false"></div>
+</div>
+<script>
+let liveStream=null, liveRaf=null, lastFps=0, fpsTs=0, fpsN=0;
+let npImages=[], npI=0, npBoxes=[], drawing=null, npClasses=['present'];
+let currentView='LHS';
+
+function busy(on, label){
+  const el=document.getElementById('busy');
+  el.textContent = label || 'Working…';
+  el.classList.toggle('hidden', !on);
+}
+function showMsg(id, text, err){
+  const el=document.getElementById(id); if(!el) return;
+  el.innerHTML = text ? `<div class="msg ${err?'err':'ok'}">${text}</div>` : '';
+}
+function setMode(m){
+  document.body.classList.toggle('mode-adv', m==='adv');
+  document.getElementById('tabOp').classList.toggle('on', m==='op');
+  document.getElementById('tabAdv').classList.toggle('on', m==='adv');
+  const f=document.getElementById('advFrame');
+  if(m==='adv' && f && !f.getAttribute('src')) f.src='/advanced?embed=1';
+}
+function showScreen(name){
+  setMode('op');
+  ['home','image','video','live','newpart','dino','dinomanage','dinodebug','tools','florence'].forEach(s=>{
+    const el=document.getElementById(s+'Screen');
+    if(el) el.classList.toggle('hidden', s!==name);
+  });
+  if(name==='live') listCameras();
+  if(name==='newpart') npLoadSession();
+  if(name==='dinomanage') dLoadParts();
+  if(name==='florence') flStatus();
+  if(name==='newpart') location.hash='newpart';
+  else if(name==='home') location.hash='';
+}
+function openNewPartUpload(){
+  showScreen('newpart');
+  npStep(1);
+  const el=document.getElementById('npFiles');
+  if(el) el.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function setDot(id, ok){
+  const el=document.getElementById(id); if(!el) return;
+  el.className='dot '+(ok?'ok':'bad');
+}
+
+async function refreshStatus(){
+  try{
+    const r=await fetch('/operator/system_status'); const d=await r.json();
+    const camOk = barcodeTimer ? true : d.camera==='Connected';
+    const camEl=document.getElementById('camStat');
+    if(camEl){
+      if(barcodeTimer) camEl.textContent='Station live';
+      else if(d.camera_count) camEl.textContent=d.camera_count+' camera'+(d.camera_count===1?'':'s');
+      else camEl.textContent=d.camera || 'Unknown';
+    }
+    setDot('camDot', camOk);
+    const andon=document.getElementById('camAndon');
+    if(andon){
+      andon.classList.toggle('ok', camOk);
+      andon.classList.toggle('bad', !camOk);
+    }
+    const tb=document.getElementById('modelTable');
+    if(tb){
+      tb.innerHTML='';
+      const views=d.registry||{};
+      ['LHS','TOP','RHS'].forEach(v=>{
+        const e=views[v]||{};
+        tb.innerHTML += `<tr><td>${v}</td><td>${(e.active||'').split('/').pop()||'—'}</td><td>${e.version||'—'}</td><td>${e.updated||'—'}</td><td>${e.status||'—'}</td></tr>`;
+      });
+    }
+  }catch(e){
+    const camEl=document.getElementById('camStat');
+    if(camEl) camEl.textContent='Unavailable';
+  }
+}
+
+let lastAnalyze=null, lastAnalyzeFile=null;
+
+async function inspectFile(file, view, origEl, detEl, bannerEl, metaEl, msgId){
+  if(!file){ showMsg(msgId,'No image detected.',true); return; }
+  busy(true);
+  try{
+    const fd=new FormData(); fd.append('file', file);
+    const up=await (await fetch('/upload_image',{method:'POST',body:fd})).json();
+    if(!up.success){ showMsg(msgId, up.error||'Unable to load image.', true); return; }
+    if(origEl) origEl.src='data:image/jpeg;base64,'+up.image;
+    const t0=performance.now();
+    const det=await (await fetch('/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      filename: up.filename, camera_view: view, model_path:'auto', resolution: up.resolution||1280
+    })})).json();
+    const ms=Math.round(performance.now()-t0);
+    if(!det.success){ showMsg(msgId, det.error||'Inspection failed.', true); return; }
+    if(detEl) detEl.src='data:image/jpeg;base64,'+det.detected_image;
+    const pass=det.verdict==='OK';
+    bannerEl.className='banner '+(pass?'pass':'fail');
+    bannerEl.classList.remove('hidden');
+    bannerEl.textContent=pass?'PASS':'FAIL';
+    const dets=det.detections||[];
+    const lines=dets.slice(0,12).map(x=>`${x.class_name||x.class||'part'}`);
+    metaEl.innerHTML = `Time: ${ms} ms<br>Detections: ${dets.length}<br>RFQ matched: ${(det.counts&&det.counts['RFQ Matched'])||0}<br>${lines.join('<br>')}`;
+    showMsg(msgId,'Inspection complete.',false);
+  }catch(e){
+    showMsg(msgId,'Inspection failed. Please retry or contact administrator.',true);
+  }finally{ busy(false); }
+}
+
+document.getElementById('imgFile').addEventListener('change', async e=>{
+  const file=e.target.files[0]; if(!file){ showMsg('imgMsg','No image detected.',true); return; }
+  busy(true);
+  try{
+    const fd=new FormData(); fd.append('file', file);
+    const up=await (await fetch('/upload_image',{method:'POST',body:fd})).json();
+    if(!up.success){ showMsg('imgMsg', up.error||'Unable to load image.', true); return; }
+    lastAnalyzeFile=up.filename;
+    document.getElementById('origImg').src='data:image/jpeg;base64,'+up.image;
+    document.getElementById('detImg').src='';
+    document.getElementById('zoomInBtn').classList.add('hidden');
+    document.getElementById('zoomHint').classList.add('hidden');
+    document.getElementById('partTable').innerHTML='';
+    showMsg('imgMsg','Image uploaded. Choose Offline model or Hybrid model, then Analyze.', false);
+  }catch(err){ showMsg('imgMsg','Unable to load image.', true); }
+  finally{ busy(false); }
+});
+async function runAnalyze(){
+  if(!lastAnalyzeFile){ showMsg('imgMsg','Upload a file first.',true); return; }
+  busy(true, 'Analyzing…');
+  showMsg('imgMsg','Analyzing…', false);
+  try{
+    const mode=document.getElementById('analyzeMode').value;
+    const view=document.getElementById('imgView').value;
+    const det=await (await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      filename: lastAnalyzeFile,
+      camera_view: view,
+      analyze_mode: mode,
+      model_path: '/home/careyu/Desktop/yolov5-Mainline/ws/best0-3.pt'
+    })})).json();
+    if(!det.success){ showMsg('imgMsg', det.error||'Inspection failed.', true); return; }
+    lastAnalyze=det;
+    if(det.original_image) document.getElementById('origImg').src='data:image/jpeg;base64,'+det.original_image;
+    document.getElementById('detImg').src='data:image/jpeg;base64,'+det.detected_image;
+    document.getElementById('zoomInBtn').classList.remove('hidden');
+    document.getElementById('zoomHint').classList.remove('hidden');
+    const pass=det.verdict==='OK';
+    const b=document.getElementById('imgBanner');
+    b.className='banner '+(pass?'pass':'fail'); b.classList.remove('hidden'); b.textContent=pass?'PASS':'FAIL';
+    const modeLabel = (det.analyze_mode==='hybrid') ? 'Hybrid model' : 'Offline model';
+    document.getElementById('imgMeta').innerHTML =
+      `Mode: ${modeLabel} · Model: ${det.model_name} · Tools: ${(det.tools_used||[]).join(', ')}` +
+      (det.florence && det.florence.caption ? '<br>Hybrid Florence: '+det.florence.caption.slice(0,280) : '');
+    const tb=document.getElementById('partTable'); tb.innerHTML='';
+    (det.identified_parts||[]).forEach(p=>{
+      tb.innerHTML += `<tr><td>${p.name||'—'}</td><td>${p.status||'—'}</td><td>${p.source||'—'}</td></tr>`;
+    });
+    showMsg('imgMsg','Analyze complete.', false);
+  }catch(e){ showMsg('imgMsg','Inspection failed. Please retry or contact administrator.', true); }
+  finally{ busy(false); }
+}
+async function submitMistake(){
+  if(!lastAnalyzeFile || !lastAnalyze){ showMsg('imgMsg','Analyze an image first.',true); return; }
+  const notes=document.getElementById('mistakeNotes').value.trim();
+  if(!notes){ showMsg('imgMsg','Please describe the mistake.',true); return; }
+  const corrections=(lastAnalyze.checkpoint_results||[]).filter(c=>c.status==='Common').map(c=>({
+    id:c.id, name:c.name, model_status:c.current_status, correct_status:c.current_status, roi:c.roi, bbox:c.bbox
+  }));
+  const d=await (await fetch('/report_mistake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    filename: lastAnalyzeFile,
+    camera_view: lastAnalyze.camera_view || document.getElementById('imgView').value,
+    notes, corrections, model_output: {verdict:lastAnalyze.verdict, identified_parts:lastAnalyze.identified_parts, analyze_mode:lastAnalyze.analyze_mode}
+  })})).json();
+  showMsg('imgMsg', d.success?(d.message||'Mistake saved.'):(d.error||'Could not save mistake.'), !d.success);
+}
+document.getElementById('vidFile').addEventListener('change', async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const preview=document.getElementById('vidPreview');
+  try{ if(preview.src && preview.src.startsWith('blob:')) URL.revokeObjectURL(preview.src); }catch(_){}
+  preview.src = URL.createObjectURL(file);
+  document.getElementById('vidBanner').classList.add('hidden');
+  document.getElementById('vidMeta').innerHTML='';
+  busy(true);
+  showMsg('vidMsg','Inspecting video… this can take a minute.', false);
+  try{
+    const fd=new FormData();
+    fd.append('file', file);
+    fd.append('camera_view', document.getElementById('vidView').value || 'LHS');
+    fd.append('frame_stride', '3');
+    const res=await fetch('/inspect_video',{method:'POST',body:fd});
+    const text=await res.text();
+    let det;
+    try{ det=JSON.parse(text); }catch(_){
+      showMsg('vidMsg','Video inspection failed. Please retry or contact administrator.', true);
+      return;
+    }
+    if(!det.success){ showMsg('vidMsg', det.error||'Video inspection failed.', true); return; }
+    if(det.preview_image){
+      const still=document.getElementById('vidStill');
+      still.src='data:image/jpeg;base64,'+det.preview_image;
+      still.classList.remove('hidden');
+    }
+    if(det.preview_url || det.download_url){
+      preview.src = det.preview_url || det.download_url;
+    }
+    const pass=(det.verdict==='OK') && (det.ng_frames||0)===0;
+    const b=document.getElementById('vidBanner');
+    b.className='banner '+(pass?'pass':'fail'); b.classList.remove('hidden'); b.textContent=pass?'PASS':'FAIL';
+    document.getElementById('vidMeta').innerHTML=`Frames: ${det.total_frames||0} · Analyzed: ${det.processed_frames||0} · OK: ${det.ok_frames||0} · NG: ${det.ng_frames||0}<br>Clearest frame: ${det.verdict||'—'}`;
+    showMsg('vidMsg','Video inspection complete.',false);
+  }catch(err){ showMsg('vidMsg', (err && err.message) ? err.message : 'Video inspection failed.', true); }
+  finally{ busy(false); }
+});
+
+async function listCameras(){
+  try{
+    await navigator.mediaDevices.getUserMedia({video:true});
+    const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+    const ids=['camSelect','camBarcode','camLHS','camTOP','camRHS'];
+    ids.forEach((id, idx)=>{
+      const sel=document.getElementById(id); if(!sel) return;
+      const keep=localStorage.getItem('mainline_'+id) || sel.value;
+      sel.innerHTML='';
+      devs.forEach((d,i)=>{
+        const o=document.createElement('option');
+        o.value=d.deviceId;
+        o.textContent=d.label||('Camera '+(i+1));
+        sel.appendChild(o);
+      });
+      if(keep && [...sel.options].some(o=>o.value===keep)) sel.value=keep;
+      else if(sel.options[idx]) sel.selectedIndex=Math.min(idx, sel.options.length-1);
+      sel.onchange=()=>localStorage.setItem('mainline_'+id, sel.value);
+    });
+  }catch(e){ showMsg('liveMsg','Camera not connected.',true); }
+}
+
+const stationStreams={};
+let barcodeTimer=null;
+let lastBarcodeSeen='';
+let barcodeArmed='';
+let triggeredBarcode='';
+let stationBusy=false;
+
+async function openCam(selectId, videoId){
+  const id=document.getElementById(selectId).value;
+  if(stationStreams[selectId]){
+    stationStreams[selectId].getTracks().forEach(t=>t.stop());
+  }
+  const exact = id ? {exact:id} : undefined;
+  const tries = [
+    {video:{deviceId:exact, width:{ideal:1280}, height:{ideal:720}}},
+    {video:{deviceId:exact}}
+  ];
+  let stream=null, lastErr=null;
+  for(const constraints of tries){
+    try{ stream=await navigator.mediaDevices.getUserMedia(constraints); break; }
+    catch(err){ lastErr=err; }
+  }
+  if(!stream) throw lastErr || new Error(selectId+' did not open');
+  stationStreams[selectId]=stream;
+  const v=document.getElementById(videoId);
+  v.srcObject=stream;
+  await v.play().catch(()=>{});
+  if(!v.videoWidth){
+    await new Promise(resolve=>{
+      const done=()=>{ v.removeEventListener('loadedmetadata', done); resolve(); };
+      v.addEventListener('loadedmetadata', done);
+      setTimeout(done, 1500);
+    });
+  }
+}
+
+async function startLive(){
+  stopLive();
+  await listCameras();
+  const slots=[['camBarcode','Barcode'],['camLHS','Left'],['camTOP','Top'],['camRHS','Right']];
+  const chosen=slots.map(([id,label])=>({id, label, device:document.getElementById(id).value}));
+  if(chosen.some(s=>!s.device)){
+    showMsg('liveMsg','No camera found. Plug in the barcode, left, top, and right cameras, then start again.', true);
+    return;
+  }
+  const seen={};
+  for(const s of chosen){
+    if(seen[s.device]){
+      showMsg('liveMsg', s.label+' and '+seen[s.device]+' are the same camera. Pick a different device for each.', true);
+      return;
+    }
+    seen[s.device]=s.label;
+  }
+  try{
+    await openCam('camBarcode','vidBarcode');
+    await openCam('camLHS','vidLHS');
+    await openCam('camTOP','vidTOP');
+    await openCam('camRHS','vidRHS');
+    liveStream=stationStreams.camLHS||null;
+    lastBarcodeSeen=''; barcodeArmed=''; triggeredBarcode='';
+    setBarcodeStatus('Scanning every 5s', false);
+    showMsg('liveMsg','Station live. Barcode camera is the trigger.', false);
+    barcodeTimer=setInterval(barcodePoll, 5000);
+    barcodePoll();
+    refreshStatus();
+  }catch(e){
+    showMsg('liveMsg','A camera did not open. Use a different device for barcode, left, top, and right, then start again.', true);
+  }
+}
+
+function stopLive(){
+  if(liveRaf) cancelAnimationFrame(liveRaf);
+  if(barcodeTimer){ clearInterval(barcodeTimer); barcodeTimer=null; }
+  Object.keys(stationStreams).forEach(k=>{
+    stationStreams[k].getTracks().forEach(t=>t.stop());
+    delete stationStreams[k];
+  });
+  if(liveStream) liveStream.getTracks().forEach(t=>t.stop());
+  liveStream=null;
+  ['vidBarcode','vidLHS','vidTOP','vidRHS'].forEach(id=>{
+    const v=document.getElementById(id); if(v) v.srcObject=null;
+  });
+  setBarcodeStatus('Idle', false);
+}
+
+function setBarcodeStatus(text, ok){
+  const el=document.getElementById('bcStat'); if(el) el.textContent=text;
+  const dot=document.getElementById('bcDot');
+  if(dot) dot.className='dot '+(ok?'ok':'mid');
+}
+
+function grabFrame(video){
+  if(!video || !video.videoWidth) return null;
+  const c=document.createElement('canvas');
+  c.width=video.videoWidth; c.height=video.videoHeight;
+  c.getContext('2d').drawImage(video,0,0);
+  return new Promise(res=>c.toBlob(b=>res(b),'image/jpeg',0.92));
+}
+
+async function barcodePoll(){
+  const andon=document.getElementById('bcAndon');
+  const cell=document.getElementById('bcCell');
+  if(andon){ andon.classList.add('bc-pulse'); setTimeout(()=>andon.classList.remove('bc-pulse'), 400); }
+  const blob=await grabFrame(document.getElementById('vidBarcode'));
+  if(!blob){ setBarcodeStatus('No barcode camera', false); return; }
+  try{
+    const fd=new FormData(); fd.append('file', blob, 'barcode.jpg');
+    const d=await (await fetch('/barcode/decode',{method:'POST',body:fd})).json();
+    const code=(d.code||'').trim();
+    if(!code){
+      barcodeArmed='';
+      setBarcodeStatus(triggeredBarcode ? ('Idle · '+triggeredBarcode+' locked') : 'Waiting for code', false);
+      if(cell){ cell.classList.remove('bc-hit'); cell.classList.add('bc-miss'); }
+      return;
+    }
+    if(cell){ cell.classList.add('bc-hit'); cell.classList.remove('bc-miss'); }
+    if(code===triggeredBarcode){
+      setBarcodeStatus(code+' · ignore (already triggered)', true);
+      return;
+    }
+    lastBarcodeSeen=code;
+    barcodeArmed=code;
+    await triggerStation(false, code);
+  }catch(e){
+    setBarcodeStatus('Scan failed', false);
+  }
+}
+
+async function triggerCapture(){ await triggerStation(true); }
+
+async function triggerStation(manual, code){
+  if(stationBusy){ showMsg('liveMsg','Capture already running.', true); return; }
+  const views=['LHS','TOP','RHS'];
+  const vids={LHS:'vidLHS', TOP:'vidTOP', RHS:'vidRHS'};
+  for(const v of views){
+    if(!document.getElementById(vids[v]).videoWidth){
+      showMsg('liveMsg', (manual?'Cameras not ready.':'Left / Top / Right camera not ready.'), true);
+      return;
+    }
+  }
+  stationBusy=true;
+  busy(true);
+  try{
+    const tag=code || ('MANUAL-'+new Date().toISOString().slice(11,19));
+    showMsg('liveMsg','Trigger: '+tag+' — capturing Left, Top, Right…', false);
+    const files={};
+    for(const v of views){
+      const blob=await grabFrame(document.getElementById(vids[v]));
+      if(!blob) throw new Error(v+' capture failed');
+      files[v]=new File([blob], tag+'_'+v+'.jpg', {type:'image/jpeg'});
+    }
+    showMsg('liveMsg','Images captured. Running inspection…', false);
+    const results=[];
+    for(const v of views){
+      const fd=new FormData(); fd.append('file', files[v]);
+      const up=await (await fetch('/upload_image',{method:'POST',body:fd})).json();
+      if(!up.success) throw new Error(up.error||(v+' upload failed'));
+      const det=await (await fetch('/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        filename: up.filename, camera_view: v, model_path:'auto', resolution: up.resolution||1280,
+        vin: code||tag
+      })})).json();
+      if(!det.success) throw new Error(det.error||(v+' inspect failed'));
+      const img=document.getElementById('res'+v);
+      if(img) img.src='data:image/jpeg;base64,'+det.detected_image;
+      results.push({view:v, pass:det.verdict==='OK', verdict:det.verdict, missing:det.missing_parts||[]});
+    }
+    const allPass=results.every(r=>r.pass);
+    const b=document.getElementById('liveBanner');
+    b.className='banner '+(allPass?'pass':'fail');
+    b.classList.remove('hidden');
+    b.textContent=allPass?'PASS':'FAIL';
+    document.getElementById('liveMeta').innerHTML =
+      'Barcode: '+tag+'<br>'+results.map(r=>r.view+': '+(r.pass?'OK':(r.verdict||'NG'))).join('<br>');
+    if(code) triggeredBarcode=code;
+    showMsg('liveMsg','Station cycle complete for '+tag+'.', false);
+  }catch(e){
+    showMsg('liveMsg', e.message||'Station capture failed.', true);
+  }finally{
+    stationBusy=false;
+    busy(false);
+  }
+}
+
+let npCamStream=null, npSel=-1, npDrag=null, npImgNat={w:1,h:1}, npDrawImg=null;
+
+function npIds(){ return {camera_view:document.getElementById('npView').value, part_id:document.getElementById('npName').value||'new_part_001'}; }
+function npStep(n){
+  [1,2,3,4,5].forEach(i=>document.getElementById('np'+i).classList.toggle('hidden', i!==n));
+  if(n===2||n===3) npDraw();
+  if(n===4) npFillSummary();
+}
+function npFillClasses(){
+  const sel=document.getElementById('npClass'); if(!sel) return;
+  const keep=sel.value;
+  sel.innerHTML='';
+  npClasses.forEach((n,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=n; sel.appendChild(o); });
+  if(keep!=='') sel.value=keep;
+}
+async function npLoadSession(){
+  const keep=npI;
+  const q=new URLSearchParams(npIds());
+  const d=await (await fetch('/new_part/session?'+q)).json();
+  npImages=d.images||[]; npClasses=d.classes||['present'];
+  npFillClasses();
+  document.getElementById('np1msg').textContent = (d.total||0)+' images · boxed '+(d.annotated||0)+' · confirmed '+(d.approved||0);
+  if(npImages.length) npI=Math.min(keep, npImages.length-1);
+}
+async function npGoAnnotate(){
+  if(!npImages.length){ showMsg('npMsg','Upload images first.',true); return; }
+  const part=document.getElementById('npName').value.trim();
+  if(part){
+    document.getElementById('npNewClass').value=part;
+    await npAddClass();
+  }
+  npStep(2);
+}
+async function npUpload(fileList){
+  const files=fileList || document.getElementById('npFiles').files;
+  if(!files || !files.length){ showMsg('npMsg','No image detected.',true); return; }
+  busy(true);
+  const fd=new FormData(); [...files].forEach(f=>fd.append('files',f));
+  const ids=npIds(); fd.append('camera_view',ids.camera_view); fd.append('part_id',ids.part_id);
+  const d=await (await fetch('/new_part/upload',{method:'POST',body:fd})).json();
+  busy(false);
+  showMsg('npMsg', d.success?d.message:(d.error||'Upload failed.'), !d.success);
+  await npLoadSession();
+  if(d.success) npGoAnnotate();
+}
+async function npStartCam(){
+  npStopCam();
+  try{
+    npCamStream=await navigator.mediaDevices.getUserMedia({video:true});
+    document.getElementById('npCam').srcObject=npCamStream;
+  }catch(e){ showMsg('npMsg','Camera not connected.',true); }
+}
+function npStopCam(){
+  if(npCamStream) npCamStream.getTracks().forEach(t=>t.stop());
+  npCamStream=null;
+  const v=document.getElementById('npCam'); if(v) v.srcObject=null;
+}
+function npSnap(){
+  const v=document.getElementById('npCam');
+  if(!v || !v.videoWidth){ showMsg('npMsg','Camera not connected.',true); return; }
+  const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  c.toBlob(blob=>{
+    if(!blob){ showMsg('npMsg','No image detected.',true); return; }
+    npUpload([new File([blob],'capture.jpg',{type:'image/jpeg'})]);
+  },'image/jpeg',0.92);
+}
+async function npAddClass(){
+  const name=document.getElementById('npNewClass').value.trim() || document.getElementById('npName').value;
+  if(!name){ showMsg('npMsg','Enter a part label name.',true); return; }
+  const d=await (await fetch('/new_part/class',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...npIds(), name})})).json();
+  if(!d.success){ showMsg('npMsg', d.error||'Unable to add part label.', true); return; }
+  npClasses=d.classes||npClasses;
+  npFillClasses();
+  document.getElementById('npClass').value=String(npClasses.length-1);
+  document.getElementById('npNewClass').value='';
+  showMsg('npMsg','Label ready. Draw a box on the part.',false);
+}
+function npNorm(e, canvas){
+  const r=canvas.getBoundingClientRect();
+  return {x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))};
+}
+function npBoxRect(b){
+  return {x:b.cx-b.w/2, y:b.cy-b.h/2, w:b.w, h:b.h};
+}
+function npHit(nx, ny){
+  const pad=0.012;
+  for(let i=npBoxes.length-1;i>=0;i--){
+    const r=npBoxRect(npBoxes[i]);
+    const corners=[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]];
+    for(let c=0;c<4;c++){
+      if(Math.abs(nx-corners[c][0])<pad && Math.abs(ny-corners[c][1])<pad) return {i, mode:'resize', corner:c};
+    }
+    if(nx>=r.x && nx<=r.x+r.w && ny>=r.y && ny<=r.y+r.h) return {i, mode:'move'};
+  }
+  return null;
+}
+function npPaint(canvas, preview){
+  if(!canvas || !npDrawImg) return;
+  canvas.width=npDrawImg.width; canvas.height=npDrawImg.height;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(npDrawImg,0,0);
+  const lw=Math.max(3, npDrawImg.width/400);
+  npBoxes.forEach((b,i)=>{
+    const x=(b.cx-b.w/2)*npDrawImg.width, y=(b.cy-b.h/2)*npDrawImg.height, w=b.w*npDrawImg.width, h=b.h*npDrawImg.height;
+    ctx.strokeStyle=i===npSel?'#facc15':'#22c55e';
+    ctx.lineWidth=lw;
+    ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle=ctx.strokeStyle;
+    ctx.font=Math.max(14, npDrawImg.width/70)+'px Arial';
+    ctx.fillText(npClasses[b.class_id]||('part '+b.class_id), x, Math.max(16,y-6));
+    if(i===npSel){
+      [[x,y],[x+w,y],[x,y+h],[x+w,y+h]].forEach(([hx,hy])=>{
+        ctx.fillRect(hx-5,hy-5,10,10);
+      });
+    }
+  });
+  if(preview){
+    ctx.strokeStyle='#38bdf8'; ctx.setLineDash([8,6]);
+    ctx.strokeRect(preview.x*npDrawImg.width, preview.y*npDrawImg.height, preview.w*npDrawImg.width, preview.h*npDrawImg.height);
+    ctx.setLineDash([]);
+  }
+}
+function npPrevImg(){ if(npI>0){ npI--; npDraw(); } }
+function npNextImg(){ if(npI<npImages.length-1){ npI++; npDraw(); } }
+async function npDraw(){
+  if(!npImages.length) return;
+  const imgName=npImages[npI].file;
+  document.getElementById('npIdx').textContent=(npI+1)+' / '+npImages.length+'  '+(npImages[npI].annotated?'boxed':'not boxed');
+  const ids=npIds();
+  const url=`/new_part/media/${ids.camera_view}/${ids.part_id}/${imgName}`;
+  const boxData=await (await fetch(`/new_part/boxes?camera_view=${ids.camera_view}&part_id=${ids.part_id}&image=${encodeURIComponent(imgName)}`)).json();
+  npBoxes=boxData.boxes||[];
+  if(boxData.classes){ npClasses=boxData.classes; npFillClasses(); }
+  npSel=-1;
+  const im=new Image(); im.crossOrigin='anonymous';
+  im.onload=()=>{
+    npDrawImg=im; npImgNat={w:im.width,h:im.height};
+    npPaint(document.getElementById('annoCanvas'));
+    npPaint(document.getElementById('verifyCanvas'));
+  };
+  im.src=url;
+}
+(function bindAnno(){
+  const c=document.getElementById('annoCanvas');
+  c.addEventListener('mousedown', e=>{
+    const p=npNorm(e,c);
+    const hit=npHit(p.x,p.y);
+    if(hit){
+      npSel=hit.i;
+      npDrag={mode:hit.mode, corner:hit.corner, x:p.x, y:p.y, box:{...npBoxes[hit.i]}};
+      npPaint(c); return;
+    }
+    npSel=-1;
+    npDrag={mode:'draw', x:p.x, y:p.y};
+  });
+  c.addEventListener('mousemove', e=>{
+    if(!npDrag) return;
+    const p=npNorm(e,c);
+    if(npDrag.mode==='draw'){
+      npPaint(c,{x:Math.min(npDrag.x,p.x), y:Math.min(npDrag.y,p.y), w:Math.abs(p.x-npDrag.x), h:Math.abs(p.y-npDrag.y)});
+    }else if(npDrag.mode==='move'){
+      const b=npBoxes[npSel];
+      b.cx=Math.min(1,Math.max(0, npDrag.box.cx+(p.x-npDrag.x)));
+      b.cy=Math.min(1,Math.max(0, npDrag.box.cy+(p.y-npDrag.y)));
+      npPaint(c);
+    }else if(npDrag.mode==='resize'){
+      const orig=npDrag.box;
+      let x1=orig.cx-orig.w/2, y1=orig.cy-orig.h/2, x2=orig.cx+orig.w/2, y2=orig.cy+orig.h/2;
+      if(npDrag.corner===0){ x1=p.x; y1=p.y; }
+      if(npDrag.corner===1){ x2=p.x; y1=p.y; }
+      if(npDrag.corner===2){ x1=p.x; y2=p.y; }
+      if(npDrag.corner===3){ x2=p.x; y2=p.y; }
+      const w=Math.abs(x2-x1), h=Math.abs(y2-y1);
+      npBoxes[npSel]={class_id:orig.class_id, cx:(x1+x2)/2, cy:(y1+y2)/2, w, h};
+      npPaint(c);
+    }
+  });
+  window.addEventListener('mouseup', e=>{
+    if(!npDrag) return;
+    if(npDrag.mode==='draw'){
+      const p=npNorm(e,c);
+      const w=Math.abs(p.x-npDrag.x), h=Math.abs(p.y-npDrag.y);
+      if(w>=0.005 && h>=0.005){
+        npBoxes.push({class_id:parseInt(document.getElementById('npClass').value||'0',10), cx:(p.x+npDrag.x)/2, cy:(p.y+npDrag.y)/2, w, h});
+        npSel=npBoxes.length-1;
+      }
+    }
+    npDrag=null;
+    npPaint(c);
+  });
+})();
+function npDeleteBox(){
+  if(npSel>=0) npBoxes.splice(npSel,1);
+  else npBoxes.pop();
+  npSel=-1;
+  npPaint(document.getElementById('annoCanvas'));
+}
+async function npSaveAnno(){
+  const ids=npIds(); if(!npImages[npI]) return false;
+  const d=await (await fetch('/new_part/boxes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    ...ids, image: npImages[npI].file, boxes: npBoxes
+  })})).json();
+  showMsg('npMsg', d.success?'Boxes saved.':(d.error||'Save failed'), !d.success);
+  await npLoadSession();
+  return d.success;
+}
+async function npSaveAndNext(){
+  const ok=await npSaveAnno();
+  if(ok) npNextImg();
+}
+async function npConfirmLabels(){
+  const d=await (await fetch('/new_part/approve_all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(npIds())})).json();
+  document.getElementById('np3msg').textContent = d.all_verified ? 'All labels confirmed' : (d.error||'');
+  showMsg('npMsg', d.success?'Labels complete. You can train now.':(d.error||'Annotation verification is incomplete.'), !d.success);
+  await npLoadSession();
+  if(d.success) npStep(4);
+}
+function npFillSummary(){
+  const s=document.getElementById('npSummary');
+  const n=npImages.length, a=npImages.filter(i=>i.annotated).length, v=npImages.filter(i=>i.verified==='approved').length;
+  s.innerHTML=`New Part: ${npIds().part_id}<br>View: ${npIds().camera_view}<br>Images: ${n} (minimum 25 of the same part)<br>Annotated + labeled: ${a}<br>Verified: ${v}<br>Existing model: ${npIds().camera_view.toLowerCase()}_best.pt — use Update Existing Model after train`;
+}
+async function npTrain(){
+  const a=npImages.filter(i=>i.annotated).length;
+  if(a<25){
+    showMsg('npMsg','Minimum 25 images of the same part must be annotated and labeled before training.',true);
+    return;
+  }
+  busy(true);
+  const d=await (await fetch('/new_part/train',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    ...npIds(), epochs: parseInt(document.getElementById('npEpochs').value||'10',10)
+  })})).json();
+  busy(false);
+  document.getElementById('npTrainLog').textContent=d.message||d.error||'';
+  showMsg('npMsg', d.success?d.message:(d.error||'Training failed. Check dataset annotations.'), !d.success);
+  if(d.success) pollTrain();
+}
+async function pollTrain(){
+  const q=new URLSearchParams(npIds());
+  const tick=async()=>{
+    const d=await (await fetch('/new_part/status?'+q)).json();
+    const p=d.training_progress||{};
+    document.getElementById('npTrainLog').textContent =
+      `Status: ${p.status||'—'}  Epoch: ${p.epoch||'—'}/${p.epochs||'—'}\nLoss: ${p.box_loss||'—'}  P: ${p.precision||'—'}  R: ${p.recall||'—'}  mAP: ${p.map50||'—'}\nGPU: ${(d.gpu&&d.gpu.name)||'—'}\n${p.log_tail||''}`;
+    if(p.done){ showMsg('npMsg','Training Complete',false); return; }
+    if(p.status==='running') setTimeout(tick, 2500);
+  };
+  tick();
+}
+document.getElementById('npTestFile').addEventListener('change', async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  busy(true);
+  try{
+    const fd=new FormData(); fd.append('file',file);
+    const up=await (await fetch('/upload_image',{method:'POST',body:fd})).json();
+    const view=npIds().camera_view;
+    const oldP=await (await fetch('/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filename:up.filename,camera_view:view,model_path:'auto'})})).json();
+    const st=await (await fetch('/new_part/status?'+new URLSearchParams(npIds()))).json();
+    const newPath=st.trained_weights_path;
+    let neu=oldP;
+    if(newPath){
+      neu=await (await fetch('/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filename:up.filename,camera_view:view,model_path:newPath})})).json();
+    }
+    document.getElementById('npOld').src='data:image/jpeg;base64,'+(oldP.detected_image||up.image);
+    document.getElementById('npNew').src='data:image/jpeg;base64,'+(neu.detected_image||up.image);
+    document.getElementById('npOldMeta').textContent='Production: '+(oldP.verdict||'—')+' · '+(oldP.total_detections||0)+' boxes';
+    document.getElementById('npNewMeta').textContent='New: '+(neu.verdict||'—')+' · '+(neu.total_detections||0)+' boxes';
+  }finally{ busy(false); }
+});
+async function npUpdate(){
+  busy(true);
+  const d=await (await fetch('/new_part/update_model',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(npIds())})).json();
+  busy(false);
+  document.getElementById('np5msg').textContent=d.message||d.error||'';
+  showMsg('npMsg', d.success?d.message:(d.error||'Update failed. Previous model kept.'), !d.success);
+  refreshStatus();
+}
+async function rollbackActive(){
+  const view=document.getElementById('npView')?document.getElementById('npView').value:'LHS';
+  const d=await (await fetch('/models/rollback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({camera_view:view})})).json();
+  alert(d.message||d.error||'Rollback');
+  refreshStatus();
+}
+refreshStatus();
+if(location.hash==='#advanced') setMode('adv');
+authCheck();
+
+let currentUser=null, dSid=null, dImgs=[], dI=0, dBoxes={}, dImg=null, dDrag=null, dCamStream=null, dLastPart=null;
+const MIN_PART_IMAGES=25;
+function dCurrentLabel(){
+  return (document.getElementById('dLabel').value || document.getElementById('dPartName').value || '').trim();
+}
+function dGetAnno(name){
+  const v=dBoxes[name];
+  if(!v) return null;
+  if(Array.isArray(v)) return {bbox:v, label:dCurrentLabel()};
+  const box=v.bbox||v.box;
+  if(!box) return null;
+  return {bbox:box, label:(v.label||dCurrentLabel())};
+}
+function dSetAnno(name, bbox, label){
+  dBoxes[name]={bbox:bbox, label:(label||dCurrentLabel())};
+}
+function dLabeledCount(){
+  return dImgs.filter(n=>{
+    const a=dGetAnno(n);
+    return a && a.bbox && (a.bbox[2]-a.bbox[0]>=4) && (a.label||'').trim();
+  }).length;
+}
+function dUpdateProgress(){
+  const n=dLabeledCount();
+  const el=document.getElementById('dProgress');
+  if(el) el.textContent = `Labeled ${n} / ${MIN_PART_IMAGES} images of the same part (box + label required on each).`;
+  const btn=document.getElementById('dRegisterBtn');
+  if(btn) btn.disabled = n < MIN_PART_IMAGES || !dCurrentLabel();
+  const up=document.getElementById('dUpdateBtn');
+  if(up) up.disabled = !dLastPart;
+}
+function dApplyLabelAll(){
+  const lab=dCurrentLabel();
+  if(!lab){ showMsg('dMsg','Enter a part label first.',true); return; }
+  dImgs.forEach(n=>{
+    const a=dGetAnno(n);
+    if(a && a.bbox) dSetAnno(n, a.bbox, lab);
+  });
+  const list=document.getElementById('dLabelList');
+  if(list && ![...list.options].some(o=>o.value===lab)){
+    const o=document.createElement('option'); o.value=lab; list.appendChild(o);
+  }
+  dPaint(); dUpdateProgress();
+  showMsg('dMsg','Label "'+lab+'" applied to all boxed images.',false);
+}
+
+async function authCheck(){
+  try{
+    const d=await (await fetch('/auth/me')).json();
+    applyAuth(d.authenticated?d:null);
+  }catch(e){ applyAuth(null); }
+}
+function applyAuth(user){
+  currentUser=user;
+  document.getElementById('loginOverlay').style.display = user ? 'none' : 'flex';
+  const line=document.getElementById('homeRoleLine');
+  if(line && user) line.textContent = user.username+' · '+user.role;
+}
+async function doLogin(){
+  const d=await (await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    username:document.getElementById('loginUser').value, password:document.getElementById('loginPass').value
+  })})).json();
+  if(!d.success){ showMsg('loginMsg', d.error||'Sign-in failed.', true); return; }
+  applyAuth(d);
+}
+async function openDinoAdd(){
+  if(!(currentUser && (currentUser.role==='admin'||currentUser.role==='maintenance'))){
+    alert('Only maintenance or admin can add parts.'); return;
+  }
+  const def=await (await fetch('/dino/part/defaults')).json();
+  document.getElementById('dPartId').value=def.part_id||'PART_030';
+  document.getElementById('dCp').value=def.checkpoint||30;
+  const s=await (await fetch('/dino/session/create',{method:'POST'})).json();
+  dSid=s.session_id; dImgs=[]; dI=0; dBoxes={}; dLastPart=null;
+  const pn=document.getElementById('dPartName');
+  const lab=document.getElementById('dLabel');
+  if(lab && pn && !lab.value) lab.value=pn.value||'';
+  document.getElementById('dThumbs').innerHTML='';
+  showScreen('dino');
+  dUpdateProgress();
+}
+function openDinoManage(){ showScreen('dinomanage'); }
+
+async function dUpload(){
+  const files=document.getElementById('dFiles').files;
+  if(!files.length){ showMsg('dMsg','No image detected.',true); return; }
+  const fd=new FormData(); fd.append('session_id', dSid);
+  [...files].forEach(f=>fd.append('files', f));
+  busy(true);
+  const d=await (await fetch('/dino/session/upload',{method:'POST',body:fd})).json();
+  busy(false);
+  if(!d.success){ showMsg('dMsg', d.error, true); return; }
+  dImgs=dImgs.concat((d.images||[]).map(x=>x.file||x));
+  dRenderThumbs(); dDraw();
+  showMsg('dMsg', (d.count||0)+' image(s) added. Draw a box and set a label on each. Minimum 25 of the same part.', false);
+}
+async function dStartCam(){
+  try{
+    dCamStream=await navigator.mediaDevices.getUserMedia({video:true});
+    document.getElementById('dCam').srcObject=dCamStream;
+  }catch(e){ showMsg('dMsg','Camera not connected.',true); }
+}
+function dSnap(){
+  const v=document.getElementById('dCam');
+  if(!v.videoWidth){ showMsg('dMsg','Camera not connected.',true); return; }
+  const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  c.toBlob(blob=>{
+    const dt=new DataTransfer(); dt.items.add(new File([blob],'cap.jpg',{type:'image/jpeg'}));
+    document.getElementById('dFiles').files=dt.files; dUpload();
+  },'image/jpeg',0.92);
+}
+function dRenderThumbs(){
+  const box=document.getElementById('dThumbs'); box.innerHTML='';
+  dImgs.forEach((name,i)=>{
+    const im=document.createElement('img');
+    im.src='/dino/session/media/'+dSid+'/'+name;
+    im.className=i===dI?'on':'';
+    im.onclick=()=>{ dI=i; dDraw(); dRenderThumbs(); };
+    box.appendChild(im);
+  });
+}
+function dPrev(){ if(dI>0){ dI--; dDraw(); dRenderThumbs(); } }
+function dNext(){ if(dI<dImgs.length-1){ dI++; dDraw(); dRenderThumbs(); } }
+function dNorm(e,c){
+  const r=c.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/r.width*c.width, y:(e.clientY-r.top)/r.height*c.height};
+}
+function dPaint(preview){
+  const c=document.getElementById('dinoCanvas'); if(!c || !dImg) return;
+  c.width=dImg.width; c.height=dImg.height;
+  const ctx=c.getContext('2d'); ctx.drawImage(dImg,0,0);
+  const anno=dGetAnno(dImgs[dI]);
+  const drawB=(box,color,text)=>{
+    ctx.strokeStyle=color; ctx.lineWidth=Math.max(3, dImg.width/400);
+    ctx.strokeRect(box[0],box[1],box[2]-box[0],box[3]-box[1]);
+    if(text){
+      ctx.font=`bold ${Math.max(16, dImg.width/50)}px Arial`;
+      ctx.fillStyle=color;
+      ctx.fillText(text, box[0]+4, Math.max(18, box[1]-8));
+    }
+  };
+  if(anno) drawB(anno.bbox,'#22c55e', anno.label||'(no label)');
+  if(preview) drawB(preview,'#38bdf8', dCurrentLabel());
+  const el=document.getElementById('dBoxMeta');
+  if(anno){
+    const b=anno.bbox;
+    el.textContent=`label=${anno.label||'—'}  x1=${b[0].toFixed(0)} y1=${b[1].toFixed(0)} x2=${b[2].toFixed(0)} y2=${b[3].toFixed(0)}`;
+  } else el.textContent='No box on this image — draw the part, then set the label';
+  dUpdateProgress();
+}
+async function dDraw(){
+  if(!dImgs.length) return;
+  document.getElementById('dIdx').textContent=(dI+1)+' / '+dImgs.length;
+  const im=new Image(); im.crossOrigin='anonymous';
+  im.onload=()=>{ dImg=im; dPaint(); };
+  im.src='/dino/session/media/'+dSid+'/'+dImgs[dI];
+  dRenderThumbs();
+}
+(function bindDino(){
+  const c=document.getElementById('dinoCanvas');
+  c.addEventListener('mousedown', e=>{
+    const p=dNorm(e,c);
+    const anno=dGetAnno(dImgs[dI]);
+    const b=anno && anno.bbox;
+    if(b){
+      const corners=[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]];
+      for(let i=0;i<4;i++){
+        if(Math.hypot(p.x-corners[i][0], p.y-corners[i][1])<12){
+          dDrag={mode:'resize', corner:i, start:p, box:b.slice()}; return;
+        }
+      }
+      if(p.x>=b[0]&&p.x<=b[2]&&p.y>=b[1]&&p.y<=b[3]){
+        dDrag={mode:'move', start:p, box:b.slice()}; return;
+      }
+    }
+    dDrag={mode:'draw', start:p};
+  });
+  c.addEventListener('mousemove', e=>{
+    if(!dDrag) return;
+    const p=dNorm(e,c);
+    if(dDrag.mode==='draw'){
+      dPaint([Math.min(dDrag.start.x,p.x), Math.min(dDrag.start.y,p.y), Math.max(dDrag.start.x,p.x), Math.max(dDrag.start.y,p.y)]);
+    }else if(dDrag.mode==='move'){
+      const dx=p.x-dDrag.start.x, dy=p.y-dDrag.start.y;
+      const b=dDrag.box;
+      dSetAnno(dImgs[dI], [b[0]+dx,b[1]+dy,b[2]+dx,b[3]+dy]);
+      dPaint();
+    }else{
+      const b=dDrag.box.slice();
+      if(dDrag.corner===0){ b[0]=p.x; b[1]=p.y; }
+      if(dDrag.corner===1){ b[2]=p.x; b[1]=p.y; }
+      if(dDrag.corner===2){ b[0]=p.x; b[3]=p.y; }
+      if(dDrag.corner===3){ b[2]=p.x; b[3]=p.y; }
+      dSetAnno(dImgs[dI], b);
+      dPaint();
+    }
+  });
+  window.addEventListener('mouseup', e=>{
+    if(!dDrag || dDrag.mode!=='draw'){ dDrag=null; return; }
+    const p=dNorm(e,c);
+    const box=[Math.min(dDrag.start.x,p.x), Math.min(dDrag.start.y,p.y), Math.max(dDrag.start.x,p.x), Math.max(dDrag.start.y,p.y)];
+    dDrag=null;
+    if(box[2]-box[0]<8 || box[3]-box[1]<8) return;
+    if(!dCurrentLabel()){ showMsg('dMsg','Enter a part label, then draw the box.',true); }
+    dSetAnno(dImgs[dI], box);
+    dPaint();
+  });
+})();
+function dClearBox(){ delete dBoxes[dImgs[dI]]; dPaint(); }
+async function dPreview(){
+  const d=await (await fetch('/dino/part/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:dSid, boxes:dBoxes, part_label:dCurrentLabel()})})).json();
+  if(!d.success){ showMsg('dMsg', d.error, true); return; }
+  const s=d.stats||{};
+  showMsg('dMsg', `Labeled images: ${d.images} · Embeddings: ${d.embeddings} · min ${s.min?.toFixed?.(2)} · max ${s.max?.toFixed?.(2)} · mean ${s.mean?.toFixed?.(2)} · median ${s.median?.toFixed?.(2)} · need ${MIN_PART_IMAGES} labeled`, false);
+}
+async function dRegister(){
+  const lab=dCurrentLabel();
+  if(!lab){ showMsg('dMsg','Enter a part label.',true); return; }
+  if(dLabeledCount()<MIN_PART_IMAGES){
+    showMsg('dMsg',`Annotate and label at least ${MIN_PART_IMAGES} images of the same part (currently ${dLabeledCount()}).`, true);
+    return;
+  }
+  if(!document.getElementById('dPartName').value.trim()){
+    document.getElementById('dPartName').value=lab;
+  }
+  busy(true);
+  const d=await (await fetch('/dino/part/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    session_id:dSid, boxes:dBoxes, part_label:lab, label:lab,
+    part_id:document.getElementById('dPartId').value,
+    part_name:document.getElementById('dPartName').value,
+    model_name:document.getElementById('dModel').value,
+    checkpoint:parseInt(document.getElementById('dCp').value,10),
+    description:document.getElementById('dDesc').value,
+    orientation:document.getElementById('dOri').value,
+    threshold:parseFloat(document.getElementById('dThr').value),
+    status:document.getElementById('dStat').value,
+    camera_view:document.getElementById('dView').value,
+    aggregation:document.getElementById('dAgg').value
+  })})).json();
+  busy(false);
+  if(!d.success){ showMsg('dMsg', d.error||'Registration failed.', true); return; }
+  const p=d.part||{};
+  dLastPart=p.part_id;
+  dUpdateProgress();
+  showMsg('dMsg', (d.message||`READY ${p.part_id}`) + ` · ${p.images} labeled images. Now click Update existing model.`, false);
+}
+async function dApplyModel(){
+  if(!dLastPart){ showMsg('dMsg','Register the part first.',true); return; }
+  busy(true);
+  const d=await (await fetch('/dino/part/'+dLastPart+'/apply_to_model',{method:'POST'})).json();
+  busy(false);
+  showMsg('dMsg', d.success?(d.message||'Existing model updated with the new part.'):(d.error||'Update failed.'), !d.success);
+}
+async function dLoadParts(){
+  const d=await (await fetch('/dino/part/list')).json();
+  const tb=document.getElementById('dTable'); tb.innerHTML='';
+  (d.parts||[]).forEach(p=>{
+    tb.innerHTML += `<tr><td>${p.part_id}</td><td>${p.part_name||''}</td><td>${p.model_name||''}</td><td>${p.checkpoint||''}</td><td>${p.images||0}</td><td>${p.threshold||''}</td><td>${p.status||''}</td><td>
+      <button class="btn small btn-ghost" onclick="dAct('${p.part_id}','${p.status==='active'?'inactive':'active'}')">${p.status==='active'?'Deactivate':'Activate'}</button>
+      <button class="btn small btn-ghost" onclick="dRecalc('${p.part_id}')">Recalculate</button>
+      <button class="btn small btn-fail" onclick="dDel('${p.part_id}')">Delete</button>
+    </td></tr>`;
+  });
+}
+async function dAct(id, status){
+  await fetch('/dino/part/'+id+'/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});
+  dLoadParts();
+}
+async function dRecalc(id){
+  busy(true);
+  const d=await (await fetch('/dino/part/'+id+'/recalculate',{method:'POST'})).json();
+  busy(false);
+  showMsg('dManMsg', d.success?'Embeddings rebuilt.':(d.error||'Failed'), !d.success);
+  dLoadParts();
+}
+async function dDel(id){
+  if(!confirm('Archive '+id+'? Offline model inspection will not change.')) return;
+  const d=await (await fetch('/dino/part/'+id+'/delete',{method:'POST'})).json();
+  showMsg('dManMsg', d.message||d.error, !d.success);
+  dLoadParts();
+}
+document.getElementById('dbgFile').addEventListener('change', async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const fd=new FormData(); fd.append('file', file);
+  const up=await (await fetch('/upload_image',{method:'POST',body:fd})).json();
+  if(!up.success){ showMsg('dbgMsg', up.error, true); return; }
+  const d=await (await fetch('/dino/debug',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    filename: up.filename, part_id: document.getElementById('dbgPart').value
+  })})).json();
+  if(!d.success){ showMsg('dbgMsg', d.error, true); return; }
+  if(d.query_image) document.getElementById('dbgQ').src='data:image/jpeg;base64,'+d.query_image;
+  if(d.crop_image) document.getElementById('dbgC').src='data:image/jpeg;base64,'+d.crop_image;
+  if(d.best_reference) document.getElementById('dbgR').src='data:image/jpeg;base64,'+d.best_reference;
+  document.getElementById('dbgMeta').innerHTML = `${d.part_id} · similarity ${Number(d.similarity).toFixed(2)} · threshold ${d.threshold} · <b>${d.decision}</b><br>${d.reason||''}`;
+});
+
+let flLastFile=null;
+const zoomState={scale:1,x:0,y:0,drag:false,lx:0,ly:0};
+function applyZoom(){
+  const img=document.getElementById('zoomImg');
+  img.style.transform=`translate(${zoomState.x}px,${zoomState.y}px) scale(${zoomState.scale})`;
+  document.getElementById('zoomPct').textContent=Math.round(zoomState.scale*100)+'%';
+}
+function openZoom(imgId, title){
+  const src=document.getElementById(imgId).src;
+  if(!src){ showMsg('imgMsg','Analyze an image first.', true); return; }
+  const img=document.getElementById('zoomImg');
+  document.getElementById('zoomTitle').textContent=title||'Output';
+  document.getElementById('zoomModal').classList.remove('hidden');
+  img.onload=()=>fitZoom();
+  img.src=src;
+  if(img.complete && img.naturalWidth) fitZoom();
+}
+function closeZoom(){
+  document.getElementById('zoomModal').classList.add('hidden');
+}
+function fitZoom(){
+  const stage=document.getElementById('zoomStage');
+  const img=document.getElementById('zoomImg');
+  if(!img.naturalWidth) return;
+  const s=Math.min(stage.clientWidth/img.naturalWidth, stage.clientHeight/img.naturalHeight);
+  zoomState.scale=s||1;
+  zoomState.x=(stage.clientWidth-img.naturalWidth*zoomState.scale)/2;
+  zoomState.y=(stage.clientHeight-img.naturalHeight*zoomState.scale)/2;
+  applyZoom();
+}
+function zoomStep(factor){
+  const stage=document.getElementById('zoomStage');
+  const cx=stage.clientWidth/2, cy=stage.clientHeight/2;
+  const next=Math.min(16, Math.max(0.15, zoomState.scale*factor));
+  const k=next/zoomState.scale;
+  zoomState.x=cx-(cx-zoomState.x)*k;
+  zoomState.y=cy-(cy-zoomState.y)*k;
+  zoomState.scale=next;
+  applyZoom();
+}
+function zoomAt(cx, cy, factor){
+  const next=Math.min(16, Math.max(0.15, zoomState.scale*factor));
+  const k=next/zoomState.scale;
+  zoomState.x=cx-(cx-zoomState.x)*k;
+  zoomState.y=cy-(cy-zoomState.y)*k;
+  zoomState.scale=next;
+  applyZoom();
+}
+document.getElementById('zoomStage').addEventListener('wheel', e=>{
+  if(document.getElementById('zoomModal').classList.contains('hidden')) return;
+  e.preventDefault();
+  const rect=e.currentTarget.getBoundingClientRect();
+  zoomAt(e.clientX-rect.left, e.clientY-rect.top, e.deltaY<0?1.15:1/1.15);
+},{passive:false});
+document.getElementById('zoomStage').addEventListener('pointerdown', e=>{
+  zoomState.drag=true;
+  zoomState.lx=e.clientX;
+  zoomState.ly=e.clientY;
+  e.currentTarget.classList.add('drag');
+  e.currentTarget.setPointerCapture(e.pointerId);
+});
+document.getElementById('zoomStage').addEventListener('pointermove', e=>{
+  if(!zoomState.drag) return;
+  zoomState.x+=e.clientX-zoomState.lx;
+  zoomState.y+=e.clientY-zoomState.ly;
+  zoomState.lx=e.clientX;
+  zoomState.ly=e.clientY;
+  applyZoom();
+});
+function endZoomDrag(e){
+  zoomState.drag=false;
+  document.getElementById('zoomStage').classList.remove('drag');
+}
+document.getElementById('zoomStage').addEventListener('pointerup', endZoomDrag);
+document.getElementById('zoomStage').addEventListener('pointercancel', endZoomDrag);
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape') closeZoom();
+});
+async function flStatus(){
+  try{
+    const d=await (await fetch('/florence2/status')).json();
+    document.getElementById('flLine').textContent = d.loaded ? ('Loaded · '+(d.device||d.model_id||'')) : (d.message||'Not loaded');
+  }catch(e){ document.getElementById('flLine').textContent='Hybrid Florence unavailable'; }
+}
+async function flLoad(){
+  busy(true);
+  const d=await (await fetch('/florence2/load',{method:'POST'})).json();
+  busy(false);
+  showMsg('flMsg', d.success?'Hybrid Florence loaded.':(d.error||'Unable to load hybrid Florence.'), !d.success);
+  flStatus(); refreshStatus();
+}
+async function flUnload(){
+  await fetch('/florence2/unload',{method:'POST'});
+  flStatus(); refreshStatus();
+}
+document.getElementById('flFile').addEventListener('change', async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const fd=new FormData(); fd.append('file', file);
+  const up=await (await fetch('/upload_image',{method:'POST',body:fd})).json();
+  if(!up.success){ showMsg('flMsg', up.error, true); return; }
+  flLastFile=up.filename;
+  if(up.image) document.getElementById('flYolo').src='data:image/jpeg;base64,'+up.image;
+  showMsg('flMsg','Image ready. Click Run hybrid Florence.', false);
+});
+async function flRun(){
+  if(!flLastFile){ showMsg('flMsg','Upload an image first.',true); return; }
+  busy(true);
+  try{
+    const d=await (await fetch('/florence2/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      filename: flLastFile,
+      camera_view: document.getElementById('flView').value,
+      show_boxes: document.getElementById('flBoxes').checked,
+      compare_existing: document.getElementById('flCmp').checked
+    })})).json();
+    if(!d.success){ showMsg('flMsg', d.error||'Hybrid Florence failed.', true); return; }
+    if(d.detected_image) document.getElementById('flImg').src='data:image/jpeg;base64,'+d.detected_image;
+    const y=d.existing_model||{};
+    if(y.detected_image) document.getElementById('flYolo').src='data:image/jpeg;base64,'+y.detected_image;
+    document.getElementById('flCaption').textContent = d.caption || (d.components?JSON.stringify(d.components).slice(0,400):'');
+    showMsg('flMsg','Hybrid Florence complete. This does not change production PASS/FAIL.', false);
+  }catch(e){ showMsg('flMsg','Hybrid Florence failed.', true); }
+  finally{ busy(false); }
+}
+</script>
+</body>
+</html>
