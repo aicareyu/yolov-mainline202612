@@ -53,13 +53,15 @@ def _pairs_from_od_dict(payload, width, height, task="od"):
                 conf = float(scores[i])
             except (TypeError, ValueError):
                 conf = None
-        detections.append({
-            "label": str(label),
-            "bbox": xyxy,
-            "bbox_xywhn": xyxy_to_xywhn(xyxy, width, height),
-            "confidence": conf,
-            "source_task": task,
-        })
+        detections.append(
+            {
+                "label": str(label),
+                "bbox": xyxy,
+                "bbox_xywhn": xyxy_to_xywhn(xyxy, width, height),
+                "confidence": conf,
+                "source_task": task,
+            }
+        )
     return detections
 
 
@@ -86,8 +88,13 @@ def parse_florence_output(parsed, image_width, image_height):
                 caption = value.strip()
             elif isinstance(value, dict) and "caption" in value:
                 caption = str(value["caption"])
-        elif k in ("<OD>", "<DENSE_REGION_CAPTION>", "<REGION_PROPOSAL>",
-                   "<OPEN_VOCABULARY_DETECTION>", "<CAPTION_TO_PHRASE_GROUNDING>"):
+        elif k in (
+            "<OD>",
+            "<DENSE_REGION_CAPTION>",
+            "<REGION_PROPOSAL>",
+            "<OPEN_VOCABULARY_DETECTION>",
+            "<CAPTION_TO_PHRASE_GROUNDING>",
+        ):
             task = k.strip("<>").lower()
             if isinstance(value, dict):
                 detections.extend(_pairs_from_od_dict(value, image_width, image_height, task))
