@@ -1,4 +1,5 @@
 """Import user-uploaded annotated datasets (Roboflow YOLOv8 zip) into train folders."""
+
 import glob
 import os
 import shutil
@@ -27,10 +28,7 @@ def count_dataset(view):
         img_dir = os.path.join(base, split, "images")
         lbl_dir = os.path.join(base, split, "labels")
         if os.path.isdir(img_dir):
-            stats[split] = len([
-                f for f in os.listdir(img_dir)
-                if f.lower().endswith((".jpg", ".jpeg", ".png"))
-            ])
+            stats[split] = len([f for f in os.listdir(img_dir) if f.lower().endswith((".jpg", ".jpeg", ".png"))])
         if os.path.isdir(lbl_dir):
             for lf in glob.glob(os.path.join(lbl_dir, "*.txt")):
                 with open(lf) as f:
@@ -101,12 +99,10 @@ def write_view_data_yaml(dest_base, roboflow_yaml_path=None, extra_label_dirs=No
 
 
 def import_roboflow_zip(zip_path, view):
-    """
-    Extract Roboflow YOLOv8 zip and merge images+labels into datasets/{view}/train/.
+    """Extract Roboflow YOLOv8 zip and merge images+labels into datasets/{view}/train/.
 
-    Historical production path: all imported splits are merged into train/ so the
-    existing booth dataset stays one training pool. The new-part operator workflow
-    writes approved images into train/ and a subset into valid/ instead.
+    Historical production path: all imported splits are merged into train/ so the existing booth dataset stays one
+    training pool. The new-part operator workflow writes approved images into train/ and a subset into valid/ instead.
     Returns summary dict.
     """
     view = view.lower()
@@ -187,6 +183,7 @@ def import_image_label_pair(image_path, label_path, view):
     os.makedirs(train_lbl, exist_ok=True)
 
     from datetime import datetime
+
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     ext = os.path.splitext(image_path)[1]
     base = f"user_{view}_{ts}"
