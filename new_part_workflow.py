@@ -1,6 +1,5 @@
 """New-part addition: staging, YOLO labels, verify, export, versioned production weights."""
 
-import glob
 import json
 import os
 import shutil
@@ -25,6 +24,7 @@ IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff", ".gif"}
 def torch_device():
     try:
         import torch
+
         if torch.cuda.is_available():
             return "0"
     except Exception:
@@ -36,6 +36,7 @@ def gpu_status():
     info = {"cuda": False, "device": "cpu", "name": "CPU"}
     try:
         import torch
+
         if torch.cuda.is_available():
             info["cuda"] = True
             info["device"] = "cuda"
@@ -184,10 +185,7 @@ def _sync_manifest_images(view, part_id):
     img_dir = os.path.join(staging_dir(view, part_id), "images")
     lbl_dir = os.path.join(staging_dir(view, part_id), "labels")
     known = {item.get("file"): item for item in man.get("images") or [] if item.get("file")}
-    files = sorted(
-        n for n in os.listdir(img_dir)
-        if os.path.splitext(n)[1].lower() in IMAGE_EXTS
-    )
+    files = sorted(n for n in os.listdir(img_dir) if os.path.splitext(n)[1].lower() in IMAGE_EXTS)
     images = []
     for name in files:
         item = known.get(name) or {"file": name, "annotated": False, "verified": None}
@@ -221,21 +219,22 @@ def list_part_images(view, part_id):
 
 
 def read_label_file(view, part_id, image_name):
-    lbl = os.path.join(
-        staging_dir(view, part_id), "labels", os.path.splitext(image_name)[0] + ".txt")
+    lbl = os.path.join(staging_dir(view, part_id), "labels", os.path.splitext(image_name)[0] + ".txt")
     boxes = []
     if os.path.isfile(lbl):
         with open(lbl, encoding="utf-8") as f:
             for line in f:
                 parts = line.strip().split()
                 if len(parts) >= 5:
-                    boxes.append({
-                        "class_id": int(float(parts[0])),
-                        "cx": float(parts[1]),
-                        "cy": float(parts[2]),
-                        "w": float(parts[3]),
-                        "h": float(parts[4]),
-                    })
+                    boxes.append(
+                        {
+                            "class_id": int(float(parts[0])),
+                            "cx": float(parts[1]),
+                            "cy": float(parts[2]),
+                            "w": float(parts[3]),
+                            "h": float(parts[4]),
+                        }
+                    )
     return boxes
 
 
@@ -303,8 +302,8 @@ def verification_summary(man):
 def export_verified_to_dataset(view, part_id):
     """Copy approved labeled images into datasets/{view} train (and some to valid).
 
-    Existing dataset_importer still merges Roboflow zips into train/ only.
-    This path keeps train/valid split for new-part verified images.
+    Existing dataset_importer still merges Roboflow zips into train/ only. This path keeps train/valid split for
+    new-part verified images.
     """
     man = _sync_manifest_images(view, part_id)
     summary = verification_summary(man)
@@ -402,6 +401,7 @@ def parse_train_log(log_path):
     elif lines:
         progress["status"] = "running"
     import re
+
     for line in reversed(lines):
         m = re.search(r"(\d+)/(\d+).*(?:box_loss|box)[^\d]*([\d.]+)", line)
         if m:
@@ -415,13 +415,13 @@ def parse_train_log(log_path):
             progress["epochs"] = int(m.group(2))
             break
     for line in reversed(lines):
-        m = re.search(r"\b(P|precision)[^\d]*([\d.]+)", line, re.I)
+        m = re.search(r"\b(P|precision)[^\d]*([\d.]+)", line, re.IGNORECASE)
         if m and progress["precision"] is None:
             try:
                 progress["precision"] = float(m.group(2))
             except Exception:
                 pass
-        m = re.search(r"\b(R|recall)[^\d]*([\d.]+)", line, re.I)
+        m = re.search(r"\b(R|recall)[^\d]*([\d.]+)", line, re.IGNORECASE)
         if m and progress["recall"] is None:
             try:
                 progress["recall"] = float(m.group(2))
@@ -491,8 +491,10 @@ def validate_weights(path):
         return False, "best.pt does not exist"
     try:
         from ultralytics import YOLO
+
         model = YOLO(path)
         import numpy as np
+
         dummy = np.zeros((64, 64, 3), dtype=np.uint8)
         model.predict(dummy, imgsz=64, verbose=False, device=torch_device())
         return True, "ok"
@@ -524,11 +526,13 @@ def update_production_model(view):
         backup = os.path.join(ARCHIVE_DIR, f"{view.lower()}_{entry.get('version', 'v1')}_{stamp}.pt")
         shutil.copy2(dest, backup)
         shutil.copy2(dest, dest + ".bak")
-        entry.setdefault("history", []).append({
-            "path": backup,
-            "version": entry.get("version", "v1"),
-            "archived": stamp,
-        })
+        entry.setdefault("history", []).append(
+            {
+                "path": backup,
+                "version": entry.get("version", "v1"),
+                "archived": stamp,
+            }
+        )
     shutil.copy2(src, dest)
     ver_num = 1
     try:
@@ -541,11 +545,13 @@ def update_production_model(view):
     entry["status"] = "ACTIVE"
     entry["source"] = src
     save_registry(reg)
-    save_state({
-        "last_update": entry["updated"],
-        "production_model": dest,
-        "message": f"Production model updated: {dest}",
-    })
+    save_state(
+        {
+            "last_update": entry["updated"],
+            "production_model": dest,
+            "message": f"Production model updated: {dest}",
+        }
+    )
     return {
         "success": True,
         "message": f"{view_u} model is now {entry['version']} and ACTIVE.",
