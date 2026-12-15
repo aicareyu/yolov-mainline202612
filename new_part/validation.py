@@ -2,7 +2,7 @@
 
 import re
 
-PART_ID_RE = re.compile(r"^PART_\d{3,}$", re.I)
+PART_ID_RE = re.compile(r"^PART_\d{3,}$", re.IGNORECASE)
 
 
 def sanitize_part_id(part_id):
@@ -70,10 +70,7 @@ def validate_references(refs, min_images=MIN_LABELED_IMAGES, require_label=True)
         if label:
             labels.add(label.lower())
     if len(ready) < min_images:
-        errors.append(
-            f"Annotate and label at least {min_images} images of the same part "
-            f"(currently {len(ready)})."
-        )
+        errors.append(f"Annotate and label at least {min_images} images of the same part (currently {len(ready)}).")
     unlabeled = [r for r in refs if validate_box(r.get("bbox")) and not (r.get("label") or "").strip()]
     if require_label and unlabeled:
         errors.append("Every boxed image needs a part label.")
