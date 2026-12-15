@@ -64,10 +64,7 @@ def check_vlm_status():
                 "message": f"Ollama returned HTTP {r.status_code}",
             }
         models = [m.get("name", "") for m in r.json().get("models", [])]
-        model_ready = any(
-            name == VLM_MODEL or name.startswith(f"{VLM_MODEL}:")
-            for name in models
-        )
+        model_ready = any(name == VLM_MODEL or name.startswith(f"{VLM_MODEL}:") for name in models)
         if model_ready:
             return {
                 "configured": True,
@@ -106,7 +103,7 @@ def build_reasoning_prompt(camera_view, checkpoint_results, view_description):
         status = cp.get("current_status", "Not Detected")
         roi = cp.get("roi", [0, 0])
         lines.append(
-            f"  - id={cp['id']}, acpd={cp.get('acpd', '')}: \"{cp['name']}\" "
+            f'  - id={cp["id"]}, acpd={cp.get("acpd", "")}: "{cp["name"]}" '
             f"[YOLO+ROI status: {status}] at ROI ({roi[0]:.2f}, {roi[1]:.2f})"
         )
     checkpoint_block = "\n".join(lines)
