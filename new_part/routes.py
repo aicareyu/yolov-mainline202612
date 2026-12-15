@@ -1,7 +1,6 @@
 """Flask routes for DINO new-part registration. YOLO routes are unchanged."""
 
 import os
-import shutil
 import uuid
 from datetime import datetime
 
@@ -96,13 +95,15 @@ def register_dino_part_routes(app):
     @app.route("/dino/status")
     def dino_status():
         from dino.feature_extractor import extractor_status
+
         st = extractor_status()
         return jsonify({"success": True, **st, "production_untouched": True})
 
     @app.route("/dino/load", methods=["POST"])
     @login_required
     def dino_load():
-        from dino.feature_extractor import get_extractor, extractor_status
+        from dino.feature_extractor import extractor_status, get_extractor
+
         try:
             get_extractor()
             return jsonify({"success": True, **extractor_status()})
@@ -113,28 +114,33 @@ def register_dino_part_routes(app):
     @app.route("/dino/part/defaults")
     @login_required
     def dino_defaults():
-        return jsonify({
-            "success": True,
-            "part_id": next_part_id(),
-            "checkpoint": next_checkpoint(),
-        })
+        return jsonify(
+            {
+                "success": True,
+                "part_id": next_part_id(),
+                "checkpoint": next_checkpoint(),
+            }
+        )
 
     @app.route("/dino/part/list")
     @login_required
     def dino_list():
         rows = list_parts()
-        slim = [{
-            "part_id": r.get("part_id"),
-            "part_name": r.get("part_name"),
-            "model_name": r.get("model_name"),
-            "checkpoint": r.get("checkpoint"),
-            "images": r.get("images"),
-            "threshold": r.get("threshold"),
-            "status": r.get("status"),
-            "camera_view": r.get("camera_view"),
-            "updated": r.get("updated"),
-            "similarity_stats": r.get("similarity_stats"),
-        } for r in rows]
+        slim = [
+            {
+                "part_id": r.get("part_id"),
+                "part_name": r.get("part_name"),
+                "model_name": r.get("model_name"),
+                "checkpoint": r.get("checkpoint"),
+                "images": r.get("images"),
+                "threshold": r.get("threshold"),
+                "status": r.get("status"),
+                "camera_view": r.get("camera_view"),
+                "updated": r.get("updated"),
+                "similarity_stats": r.get("similarity_stats"),
+            }
+            for r in rows
+        ]
         return jsonify({"success": True, "parts": slim})
 
     @app.route("/dino/part/<part_id>")
@@ -183,11 +189,13 @@ def register_dino_part_routes(app):
             if img is None:
                 os.remove(path)
                 continue
-            saved.append({
-                "file": name,
-                "width": int(img.shape[1]),
-                "height": int(img.shape[0]),
-            })
+            saved.append(
+                {
+                    "file": name,
+                    "width": int(img.shape[1]),
+                    "height": int(img.shape[0]),
+                }
+            )
         return jsonify({"success": True, "images": saved, "count": len(saved)})
 
     @app.route("/dino/session/images")
@@ -195,8 +203,7 @@ def register_dino_part_routes(app):
     def dino_session_images():
         sid = request.args.get("session_id")
         folder = os.path.join(_stage_dir(sid), "images")
-        names = sorted(n for n in os.listdir(folder) if n.lower().endswith(
-            (".jpg", ".jpeg", ".png", ".bmp", ".webp")))
+        names = sorted(n for n in os.listdir(folder) if n.lower().endswith((".jpg", ".jpeg", ".png", ".bmp", ".webp")))
         return jsonify({"success": True, "images": names})
 
     @app.route("/dino/session/media/<sid>/<filename>")
@@ -232,34 +239,51 @@ def register_dino_part_routes(app):
         refs = _refs_from_session(data.get("session_id"), data.get("boxes") or {}, part_label)
         errs += validate_references(refs, min_images=MIN_LABELED_IMAGES, require_label=True)
         if errs:
-            return jsonify({"success": False, "error": errs[0], "errors": errs, "labeled": len(refs), "required": MIN_LABELED_IMAGES})
+            return jsonify(
+                {
+                    "success": False,
+                    "error": errs[0],
+                    "errors": errs,
+                    "labeled": len(refs),
+                    "required": MIN_LABELED_IMAGES,
+                }
+            )
         try:
             extractor = get_extractor()
             record = register_part(meta, refs, extractor)
         except Exception as e:
             print(e)
-            return jsonify({"success": False, "error": "Unable to generate embeddings. Existing inspection is unchanged."})
-        audit(current_user(), "Added " + part_id, images=record.get("images"),
-              embeddings=record.get("embeddings"), status="SUCCESS")
-        return jsonify({
-            "success": True,
-            "message": (
-                f"{part_id} registered with label '{part_label}'. "
-                "Click Update existing model to include this part in inspection. "
-                "Offline model checkpoints 1–29 were not replaced."
-            ),
-            "part": {
-                "part_id": record["part_id"],
-                "part_name": record["part_name"],
-                "images": record["images"],
-                "embeddings": record["embeddings"],
-                "similarity_stats": record.get("similarity_stats"),
-                "threshold": record.get("threshold"),
-                "status": record.get("status") or "READY",
-                "checkpoint": record.get("checkpoint"),
-                "part_label": record.get("part_label") or part_label,
-            },
-        })
+            return jsonify(
+                {"success": False, "error": "Unable to generate embeddings. Existing inspection is unchanged."}
+            )
+        audit(
+            current_user(),
+            "Added " + part_id,
+            images=record.get("images"),
+            embeddings=record.get("embeddings"),
+            status="SUCCESS",
+        )
+        return jsonify(
+            {
+                "success": True,
+                "message": (
+                    f"{part_id} registered with label '{part_label}'. "
+                    "Click Update existing model to include this part in inspection. "
+                    "Offline model checkpoints 1–29 were not replaced."
+                ),
+                "part": {
+                    "part_id": record["part_id"],
+                    "part_name": record["part_name"],
+                    "images": record["images"],
+                    "embeddings": record["embeddings"],
+                    "similarity_stats": record.get("similarity_stats"),
+                    "threshold": record.get("threshold"),
+                    "status": record.get("status") or "READY",
+                    "checkpoint": record.get("checkpoint"),
+                    "part_label": record.get("part_label") or part_label,
+                },
+            }
+        )
 
     @app.route("/dino/part/preview", methods=["POST"])
     @editor_required
@@ -276,6 +300,7 @@ def register_dino_part_routes(app):
                 vec, _ = extractor.embed_image_box(img, ref["bbox"])
                 vecs.append(vec)
             from new_part.similarity import pairwise_stats
+
             stats = pairwise_stats(vecs)
         except Exception as e:
             print(e)
@@ -301,15 +326,17 @@ def register_dino_part_routes(app):
         if not meta:
             return jsonify({"success": False, "error": "Register the part first."})
         audit(current_user(), "Apply to existing model " + pid)
-        return jsonify({
-            "success": True,
-            "message": (
-                f"{pid} ({meta.get('part_label') or meta.get('part_name')}) is now included in inspection "
-                f"as extra checkpoint {meta.get('checkpoint')}. "
-                "Existing offline model checkpoints 1–29 were not replaced."
-            ),
-            "part": meta,
-        })
+        return jsonify(
+            {
+                "success": True,
+                "message": (
+                    f"{pid} ({meta.get('part_label') or meta.get('part_name')}) is now included in inspection "
+                    f"as extra checkpoint {meta.get('checkpoint')}. "
+                    "Existing offline model checkpoints 1–29 were not replaced."
+                ),
+                "part": meta,
+            }
+        )
 
     @app.route("/dino/part/<part_id>/update", methods=["POST"])
     @editor_required
@@ -356,4 +383,5 @@ def register_dino_part_routes(app):
         if img is None:
             return jsonify({"success": False, "error": "No image detected."})
         from new_part.inspection import debug_match
+
         return jsonify(debug_match(img, part_id))
