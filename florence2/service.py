@@ -83,13 +83,16 @@ class Florence2Service:
         if not checkpoints:
             try:
                 from app import CHASSIS_CHECKPOINTS
+
                 for cp in CHASSIS_CHECKPOINTS.get(view, []):
                     if cp.get("status") == "Common":
-                        checkpoints.append({
-                            "id": cp.get("id"),
-                            "name": cp.get("name"),
-                            "roi": cp.get("roi"),
-                        })
+                        checkpoints.append(
+                            {
+                                "id": cp.get("id"),
+                                "name": cp.get("name"),
+                                "roi": cp.get("roi"),
+                            }
+                        )
             except Exception:
                 pass
         return part_id or "new_part_001", view, checkpoints
@@ -114,7 +117,9 @@ class Florence2Service:
         if phrases:
             try:
                 grounding = run_task(
-                    self.loader, proc_bgr, "phrase_grounding",
+                    self.loader,
+                    proc_bgr,
+                    "phrase_grounding",
                     extra_text=" ".join(phrases[:12]),
                     max_new_tokens=max_new_tokens,
                 )
@@ -136,26 +141,34 @@ class Florence2Service:
             if roi and len(roi) >= 2:
                 try:
                     crop, crop_box = crop_roi_box(orig_bgr, float(roi[0]), float(roi[1]))
-                    crop_out = run_task(
-                        self.loader, crop, "caption", max_new_tokens=min(max_new_tokens, 256))
+                    crop_out = run_task(self.loader, crop, "caption", max_new_tokens=min(max_new_tokens, 256))
                     crop_caption = crop_out.get("caption") or ""
                 except Exception as e:
                     crop_caption = f"(ROI caption failed: {e})"
             identified = bool(matched) or bool(crop_caption)
-            results.append({
-                "id": cp.get("id"),
-                "name": name,
-                "roi": roi,
-                "identified": identified,
-                "matched_detections": matched[:5],
-                "region_crop_xyxy": crop_box,
-                "region_description": crop_caption,
-            })
+            results.append(
+                {
+                    "id": cp.get("id"),
+                    "name": name,
+                    "roi": roi,
+                    "identified": identified,
+                    "matched_detections": matched[:5],
+                    "region_crop_xyxy": crop_box,
+                    "region_description": crop_caption,
+                }
+            )
         return results, g_dets, (grounding or {}).get("inference_time_ms")
 
-    def run_test(self, image_source, part_id=None, camera_view="LHS",
-                 show_boxes=True, compare_existing=False, yolo_payload=None,
-                 image_id=None):
+    def run_test(
+        self,
+        image_source,
+        part_id=None,
+        camera_view="LHS",
+        show_boxes=True,
+        compare_existing=False,
+        yolo_payload=None,
+        image_id=None,
+    ):
         t_total = time.perf_counter()
         self.reload_config()
         self._ensure_loaded()
@@ -194,8 +207,7 @@ class Florence2Service:
         part_key, view, checkpoints = self._checkpoints_for_part(part_id, camera_view)
         checkpoint_results = []
         if "checkpoints" in tasks and checkpoints:
-            checkpoint_results, g_dets, g_ms = self._checkpoint_eval(
-                orig, proc, scale, checkpoints, max_tok)
+            checkpoint_results, g_dets, g_ms = self._checkpoint_eval(orig, proc, scale, checkpoints, max_tok)
             all_dets.extend(g_dets)
             if g_ms is not None:
                 infer_times.append(g_ms)
@@ -210,7 +222,9 @@ class Florence2Service:
         total_ms = round((time.perf_counter() - t_total) * 1000.0, 1)
         result = {
             "part_id": part_key,
-            "image_id": image_id or os.path.basename(str(image_source)) if isinstance(image_source, str) else str(uuid.uuid4())[:8],
+            "image_id": image_id or os.path.basename(str(image_source))
+            if isinstance(image_source, str)
+            else str(uuid.uuid4())[:8],
             "model": "Florence-2",
             "model_id": self.loader.model_id,
             "device": self.loader.device,
@@ -268,21 +282,28 @@ class Florence2Service:
                 r = self.run_test(path, **kwargs)
                 times.append(r.get("inference_time_ms"))
                 ok += 1
-                results.append({
-                    "image": path,
-                    "inference_time_ms": r.get("inference_time_ms"),
-                    "detections": len(r.get("detections") or []),
-                    "saved_json": r.get("saved_json"),
-                })
+                results.append(
+                    {
+                        "image": path,
+                        "inference_time_ms": r.get("inference_time_ms"),
+                        "detections": len(r.get("detections") or []),
+                        "saved_json": r.get("saved_json"),
+                    }
+                )
             except (FlorenceImageError, FlorenceInferenceError, Florence2Unavailable) as e:
                 fail += 1
                 errors.append({"image": path, "error": str(e)})
                 print(f"[Florence-2] Batch item failed {path}: {e}")
         device = self.loader.device if self.loader.loaded else "unknown"
         summary = summarize_runs(
-            times, device, ok, fail,
-            extra={"wall_time_ms": round((time.perf_counter() - t0) * 1000.0, 1),
-                   "model_load_time_ms": self.loader.load_time_ms},
+            times,
+            device,
+            ok,
+            fail,
+            extra={
+                "wall_time_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "model_load_time_ms": self.loader.load_time_ms,
+            },
         )
         summary["text"] = format_performance_summary(summary)
         return {"summary": summary, "results": results, "errors": errors}
