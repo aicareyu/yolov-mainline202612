@@ -44,8 +44,7 @@ def run_task(loader, image_bgr, task_key, extra_text="", max_new_tokens=1024):
             generated = loader.model.generate(inputs, **generate_kwargs)
         decoded = loader.processor.batch_decode(generated, skip_special_tokens=False)[0]
         task_tag = prompt.split(">")[0] + ">" if prompt.startswith("<") else prompt
-        parsed = loader.processor.post_process_generation(
-            decoded, task=task_tag, image_size=(pil.width, pil.height))
+        parsed = loader.processor.post_process_generation(decoded, task=task_tag, image_size=(pil.width, pil.height))
         structured = parse_florence_output(parsed, w, h)
     except FlorenceInferenceError:
         raise
