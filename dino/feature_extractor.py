@@ -21,6 +21,7 @@ EMBED_DIM = 384
 def _device():
     try:
         import torch
+
         if torch.cuda.is_available():
             return "cuda"
     except Exception:
@@ -56,8 +57,8 @@ class DinoFeatureExtractor:
             self._load()
 
     def _load(self):
-        import torch
         import timm
+
         self.device = _device()
         self.model = timm.create_model(self.model_name, pretrained=True, num_classes=0)
         self.model.eval()
@@ -70,6 +71,7 @@ class DinoFeatureExtractor:
         if self.use_mock or self.model is None:
             return _mock_embed(crop_bgr)
         import torch
+
         tensor = to_tensor(crop_bgr, size=224)
         x = torch.from_numpy(tensor).unsqueeze(0).to(self.device)
         with torch.no_grad():
@@ -79,6 +81,7 @@ class DinoFeatureExtractor:
 
     def embed_image_box(self, image_bgr, xyxy):
         from dino.preprocessing import crop_xyxy
+
         crop = crop_xyxy(image_bgr, xyxy)
         if crop is None:
             raise ValueError("Invalid bounding box")

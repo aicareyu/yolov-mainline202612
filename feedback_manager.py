@@ -1,4 +1,5 @@
 """Save user mistake reports and export them for YOLO retraining."""
+
 import csv
 import json
 import os
@@ -18,16 +19,24 @@ def ensure_dirs():
         os.makedirs(d, exist_ok=True)
     if not os.path.exists(FEEDBACK_QUEUE):
         with open(FEEDBACK_QUEUE, "w", newline="") as f:
-            csv.writer(f).writerow([
-                "timestamp", "view", "image_file", "label_file", "report_file",
-                "present_count", "missing_count", "notes", "exported"
-            ])
+            csv.writer(f).writerow(
+                [
+                    "timestamp",
+                    "view",
+                    "image_file",
+                    "label_file",
+                    "report_file",
+                    "present_count",
+                    "missing_count",
+                    "notes",
+                    "exported",
+                ]
+            )
 
 
 def save_mistake_report(image_path, camera_view, checkpoint_corrections, model_output, notes=""):
-    """
-    Save a mistake report with user-corrected checkpoint statuses.
-    checkpoint_corrections: list of {id, name, model_status, correct_status, bbox?}
+    """Save a mistake report with user-corrected checkpoint statuses. checkpoint_corrections: list of {id, name,
+    model_status, correct_status, bbox?}.
     """
     ensure_dirs()
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -74,10 +83,9 @@ def save_mistake_report(image_path, camera_view, checkpoint_corrections, model_o
         json.dump(report, f, indent=2)
 
     with open(FEEDBACK_QUEUE, "a", newline="") as f:
-        csv.writer(f).writerow([
-            ts, camera_view, dest_image, label_file, report_file,
-            present_count, missing_count, notes, "no"
-        ])
+        csv.writer(f).writerow(
+            [ts, camera_view, dest_image, label_file, report_file, present_count, missing_count, notes, "no"]
+        )
 
     return {
         "success": True,

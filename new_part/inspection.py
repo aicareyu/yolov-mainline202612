@@ -36,6 +36,7 @@ def _aspect_ok(query_box, ref_box, tol=0.55):
         w = max(float(b[2] - b[0]), 1.0)
         h = max(float(b[3] - b[1]), 1.0)
         return w / h
+
     if not query_box or not ref_box:
         return True
     a, b = ar(query_box), ar(ref_box)
@@ -76,9 +77,19 @@ def inspect_registered_parts(frame_bgr, camera_view, model_name=None, vin=None):
         thr = float(meta.get("threshold") or 0.8)
         best_i = int(np.argmax(scores)) if scores else 0
         if refs and not _aspect_ok(box, refs[min(best_i, len(refs) - 1)].get("bbox")):
-            results.append(_row(meta, "Missing", score, box, vin,
-                                reason="Size/aspect ratio outside expected range",
-                                best_ref=best_i, scores=scores, crop=crop))
+            results.append(
+                _row(
+                    meta,
+                    "Missing",
+                    score,
+                    box,
+                    vin,
+                    reason="Size/aspect ratio outside expected range",
+                    best_ref=best_i,
+                    scores=scores,
+                    crop=crop,
+                )
+            )
             continue
         if score >= thr:
             status = "Present"
@@ -86,8 +97,7 @@ def inspect_registered_parts(frame_bgr, camera_view, model_name=None, vin=None):
         else:
             status = "Missing"
             reason = f"Similarity {score:.2f} below threshold {thr:.2f} (UNKNOWN / NOT MATCHED)"
-        results.append(_row(meta, status, score, box, vin, reason=reason,
-                            best_ref=best_i, scores=scores, crop=crop))
+        results.append(_row(meta, status, score, box, vin, reason=reason, best_ref=best_i, scores=scores, crop=crop))
     _log_history(results, camera_view, vin)
     return results
 
@@ -122,6 +132,7 @@ def _log_history(results, camera_view, vin):
         return
     os.makedirs(os.path.dirname(HIST), exist_ok=True)
     import json
+
     rec = {
         "time": datetime.now().isoformat(timespec="seconds"),
         "vin": vin,
@@ -144,6 +155,7 @@ def _log_history(results, camera_view, vin):
 
 def debug_match(frame_bgr, part_id):
     from new_part.embedding_manager import load_metadata
+
     meta = load_metadata(part_id)
     if not meta:
         return {"success": False, "error": "Part not found."}
@@ -155,6 +167,7 @@ def debug_match(frame_bgr, part_id):
     query_b64 = None
     ref_b64 = None
     import base64
+
     if frame_bgr is not None:
         ok, buf = cv2.imencode(".jpg", frame_bgr)
         if ok:
@@ -201,7 +214,7 @@ def merge_into_yolo_results(checkpoint_results, dino_rows, counts, annotated_bgr
     counts["RFQ Matched"] = int(counts.get("RFQ Matched") or 0) + extra_present
     counts["DINO Parts"] = len(dino_rows)
     if annotated_bgr is not None:
-        h, w = annotated_bgr.shape[:2]
+        _h, w = annotated_bgr.shape[:2]
         for row in dino_rows:
             box = row.get("bbox_xyxy") or []
             if len(box) < 4:
@@ -210,10 +223,13 @@ def merge_into_yolo_results(checkpoint_results, dino_rows, counts, annotated_bgr
             color = (0, 200, 0) if row.get("current_status") == "Present" else (0, 0, 220)
             cv2.rectangle(annotated_bgr, (x1, y1), (x2, y2), color, max(2, w // 500))
             label = f"DINO #{row.get('id')} {row.get('similarity', 0):.2f}"
-            cv2.putText(annotated_bgr, label, (x1, max(20, y1 - 8)),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2, cv2.LINE_AA)
-    present = [{"id": r["id"], "acpd": r["acpd"], "name": r["name"]}
-               for r in dino_rows if r.get("current_status") == "Present"]
-    missing = [{"id": r["id"], "acpd": r["acpd"], "name": r["name"]}
-               for r in dino_rows if r.get("current_status") == "Missing"]
+            cv2.putText(
+                annotated_bgr, label, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2, cv2.LINE_AA
+            )
+    present = [
+        {"id": r["id"], "acpd": r["acpd"], "name": r["name"]} for r in dino_rows if r.get("current_status") == "Present"
+    ]
+    missing = [
+        {"id": r["id"], "acpd": r["acpd"], "name": r["name"]} for r in dino_rows if r.get("current_status") == "Missing"
+    ]
     return merged, counts, annotated_bgr, present, missing
