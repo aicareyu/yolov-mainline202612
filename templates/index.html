@@ -853,9 +853,16 @@
 
                 <div class="control-section" style="background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 16px; padding: 20px; box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);">
                     <h4 class="section-title" style="color: #475569; font-weight: 700; font-size: 1.1rem; margin-bottom: 15px; border-bottom: 2px solid rgba(99, 102, 241, 0.15); padding-bottom: 8px; display: flex; align-items: center; gap: 8px;">⚡ Inspection Method</h4>
+                    <div class="input-group">
+                        <label class="input-label" for="engineSelect">Inspection engine</label>
+                        <select id="engineSelect" class="input-field">
+                            <option value="yolo" selected>YOLO inspection / analyze</option>
+                            <option value="dfine">D-FINE inspection / analyze</option>
+                        </select>
+                    </div>
                     <div style="padding: 14px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; text-align: center;">
-                        <div style="font-size: 1.2rem; font-weight: 700; margin-bottom: 6px;">Offline model</div>
-                        <small style="font-size: 0.8rem; opacity: 0.95;">Local detection with calibrated checkpoint regions — no external AI on client</small>
+                        <div style="font-size: 1.2rem; font-weight: 700; margin-bottom: 6px;" id="engineTitle">YOLO offline model</div>
+                        <small style="font-size: 0.8rem; opacity: 0.95;" id="engineHelp">Local YOLO detection with calibrated checkpoint regions — no external AI on client</small>
                     </div>
                     <div id="vlmStatusLine" style="margin-top:12px;font-size:12px;color:#64748b;">Checking local VLM (Llama 3.2)…</div>
                 </div>
@@ -886,7 +893,7 @@
                         <label class="input-label" for="frameStride">Video Frame Stride (<span id="strideDisplay">3</span> — process every Nth frame)</label>
                         <input type="range" id="frameStride" min="1" max="15" step="1" value="3" style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 3px; outline: none; margin: 15px 0; -webkit-appearance: none; cursor: pointer;" oninput="document.getElementById('strideDisplay').textContent=this.value">
                     </div>
-                    <button id="detectBtn" class="btn btn-secondary" disabled>🔍 Run Offline model</button>
+                    <button id="detectBtn" class="btn btn-secondary" disabled>🔍 Run YOLO inspection</button>
                 <button id="vlmReasonBtn" class="btn btn-secondary" disabled title="Optional: local Llama 3.2 reasoning over Offline results">🧠 VLM Reason</button>
                 </div>
             </div>
@@ -1207,6 +1214,9 @@
             if (captureBtn) captureBtn.addEventListener('click', captureImage);
             if (stopCameraBtn) stopCameraBtn.addEventListener('click', stopCamera);
             if (detectBtn) detectBtn.addEventListener('click', runDetection);
+            const engineSelect = document.getElementById('engineSelect');
+            if (engineSelect) engineSelect.addEventListener('change', syncEngineUi);
+            syncEngineUi();
             if (vlmReasonBtn) vlmReasonBtn.addEventListener('click', runVlmReasoning);
             if (downloadBtn) downloadBtn.addEventListener('click', downloadResult);
             if (imageUpload) imageUpload.addEventListener('change', uploadImage);
@@ -1772,6 +1782,43 @@
             }
         }
 
+        // Model and part names are chosen by users.
+        function plainText(text) {
+            const box = document.createElement('span');
+            box.textContent = text == null ? '' : String(text);
+            return box.innerHTML;
+        }
+
+        async function showDfineModel() {
+            const help = document.getElementById('engineHelp');
+            const engine = document.getElementById('engineSelect');
+            try {
+                const data = await (await fetch('/dfine/status')).json();
+                if (!help || !engine || engine.value !== 'dfine') return;
+                const chosen = data.project_model;
+                help.textContent = chosen && !chosen.problem
+                    ? `Separate D-FINE path using the active model of the open project: ${chosen.name}. YOLO weights are not loaded.`
+                    : `Separate D-FINE path using the station model ${data.weights_name}. YOLO weights are not loaded.`;
+            } catch (e) { /* The text stays as it is. */ }
+        }
+
+        function syncEngineUi() {
+            const engine = (document.getElementById('engineSelect') || {}).value || 'yolo';
+            const title = document.getElementById('engineTitle');
+            const help = document.getElementById('engineHelp');
+            const detectBtn = document.getElementById('detectBtn');
+            if (engine === 'dfine') {
+                if (title) title.textContent = 'D-FINE model';
+                if (help) help.textContent = 'Separate D-FINE path. YOLO weights are not loaded.';
+                showDfineModel();
+                if (detectBtn && !currentVideoFilename) detectBtn.textContent = '🔍 Run D-FINE inspection';
+            } else {
+                if (title) title.textContent = 'YOLO offline model';
+                if (help) help.textContent = 'Local YOLO detection with calibrated checkpoint regions — no external AI on client';
+                if (detectBtn && !currentVideoFilename) detectBtn.textContent = '🔍 Run YOLO inspection';
+            }
+        }
+
         async function loadAvailableModels() {
             try {
                 const response = await fetch('/get_available_models');
@@ -2105,7 +2152,10 @@
             
             try {
                 console.log('Sending Offline+ROI detection request...');
-                const response = await fetch('/detect', {
+                const engineSelect = document.getElementById('engineSelect');
+                const engine = engineSelect ? engineSelect.value : 'yolo';
+                const detectUrl = engine === 'dfine' ? '/detect_dfine' : '/detect';
+                const response = await fetch(detectUrl, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -2115,7 +2165,7 @@
                         resolution: imgSize,
                         model_path: modelPath,
                         camera_view: cameraView,
-                        confidence: confidence
+                        confidence: engine === 'dfine' ? 0.4 : confidence
                     })
                 });
                 
@@ -2321,10 +2371,10 @@
             if (data.present_parts || data.missing_parts) {
                 partsSummary.style.display = 'block';
                 presentList.innerHTML = (data.present_parts || []).length
-                    ? data.present_parts.map(p => `<li><strong>#${p.id}</strong> ${p.name}</li>`).join('')
+                    ? data.present_parts.map(p => `<li>${p.id == null ? '' : `<strong>#${plainText(p.id)}</strong> `}${plainText(p.name)}</li>`).join('')
                     : '<li style="color:#64748b;">None detected</li>';
                 missingList.innerHTML = (data.missing_parts || []).length
-                    ? data.missing_parts.map(p => `<li><strong>#${p.id}</strong> ${p.name}</li>`).join('')
+                    ? data.missing_parts.map(p => `<li>${p.id == null ? '' : `<strong>#${plainText(p.id)}</strong> `}${plainText(p.name)}</li>`).join('')
                     : '<li style="color:#64748b;">None — all parts OK</li>';
             }
             

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0",
+  "status": "draft",
+  "fusionEnabled": false,
+  "cameras": {
+    "R1": {
+      "deviceUserId": "CAM-03_R1",
+      "view": "RHS",
+      "checkpointIds": []
+    },
+    "R2": {
+      "deviceUserId": "CAM-04_R2",
+      "view": "RHS",
+      "checkpointIds": []
+    }
+  }
+}

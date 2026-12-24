@@ -45,8 +45,24 @@ def gpu_status():
     return info
 
 
+def _view(view):
+    """Camera view as used in paths. Anything else could lead to another folder."""
+    name = str(view or "").lower()
+    if name not in ("lhs", "top", "rhs"):
+        raise ValueError("camera_view must be LHS, TOP, or RHS")
+    return name
+
+
+def _plain_name(name, label):
+    """One folder or file name, never a path."""
+    text = str(name)
+    if text.startswith(".") or any(mark in text for mark in "/\\\0"):
+        raise ValueError(f"{label} is not valid.")
+    return text
+
+
 def _run_dir(view):
-    return os.path.join(WORKSPACE, "runs", "detect", f"newpart_{view.lower()}")
+    return os.path.join(WORKSPACE, "runs", "detect", f"newpart_{_view(view)}")
 
 
 def _weights_path(view):
@@ -54,7 +70,7 @@ def _weights_path(view):
 
 
 def production_weights_path(view):
-    return os.path.join(WS_DIR, f"{view.lower()}_best.pt")
+    return os.path.join(WS_DIR, f"{_view(view)}_best.pt")
 
 
 def sanitize_class_name(name):
@@ -123,7 +139,7 @@ def approve_all_annotated(view, part_id):
 
 
 def view_class_names(view):
-    yaml_path = os.path.join(WORKSPACE, "datasets", view.lower(), "data.yaml")
+    yaml_path = os.path.join(WORKSPACE, "datasets", _view(view), "data.yaml")
     names = ["present"]
     if yaml and os.path.isfile(yaml_path):
         try:
@@ -140,8 +156,8 @@ def view_class_names(view):
 
 
 def staging_dir(view, part_id):
-    part_id = (part_id or "new_part_001").strip() or "new_part_001"
-    path = os.path.join(NEW_PART_ROOT, view.lower(), part_id)
+    part_id = _plain_name((part_id or "new_part_001").strip() or "new_part_001", "The part name")
+    path = os.path.join(NEW_PART_ROOT, _view(view), part_id)
     os.makedirs(os.path.join(path, "images"), exist_ok=True)
     os.makedirs(os.path.join(path, "labels"), exist_ok=True)
     return path
@@ -222,7 +238,7 @@ def list_part_images(view, part_id):
 
 def read_label_file(view, part_id, image_name):
     lbl = os.path.join(
-        staging_dir(view, part_id), "labels", os.path.splitext(image_name)[0] + ".txt")
+        staging_dir(view, part_id), "labels", os.path.splitext(_plain_name(image_name, "The image name"))[0] + ".txt")
     boxes = []
     if os.path.isfile(lbl):
         with open(lbl, encoding="utf-8") as f:
@@ -242,7 +258,7 @@ def read_label_file(view, part_id, image_name):
 def save_label_file(view, part_id, image_name, boxes):
     lbl_dir = os.path.join(staging_dir(view, part_id), "labels")
     os.makedirs(lbl_dir, exist_ok=True)
-    lbl = os.path.join(lbl_dir, os.path.splitext(image_name)[0] + ".txt")
+    lbl = os.path.join(lbl_dir, os.path.splitext(_plain_name(image_name, "The image name"))[0] + ".txt")
     lines = []
     for box in boxes or []:
         cid = int(box.get("class_id", 0))

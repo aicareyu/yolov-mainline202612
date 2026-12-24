@@ -18,12 +18,16 @@ def _hash(password, salt):
 
 
 def default_users():
+    """Build accounts only from environment passwords. Never writes a known password."""
     out = {}
-    for username, role, password in (
-        ("admin", "admin", "admin123"),
-        ("maintenance", "maintenance", "maint123"),
-        ("operator", "operator", "operator123"),
+    for username, role, env_name in (
+        ("admin", "admin", "AIE_ADMIN_PASSWORD"),
+        ("maintenance", "maintenance", "AIE_MAINTENANCE_PASSWORD"),
+        ("operator", "operator", "AIE_OPERATOR_PASSWORD"),
     ):
+        password = (os.environ.get(env_name) or "").strip()
+        if not password:
+            continue
         salt = secrets.token_hex(8)
         out[username] = {
             "username": username,
@@ -44,6 +48,8 @@ def load_users():
         except Exception:
             pass
     users = default_users()
+    if not users:
+        return {}
     os.makedirs(os.path.dirname(USERS_FILE), exist_ok=True)
     tmp = USERS_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:

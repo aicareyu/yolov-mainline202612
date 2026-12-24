@@ -120,6 +120,7 @@ th{color:#64748b;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .cam-cell h4{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .cam-cell video,.cam-cell img{width:100%;max-height:200px;object-fit:contain;background:#0b1220;border-radius:8px}
 .cam-cell select{width:100%;margin-bottom:8px}
+tr.diff-row td{background:#fff7ed}
 .bc-hit{outline:2px solid var(--pass);outline-offset:1px}
 .bc-miss{outline:2px solid #e2e8f0;outline-offset:1px}
 .bc-pulse{background:#ecfdf5 !important;border-color:#86efac !important}
@@ -149,6 +150,23 @@ body.mode-adv #advancedPane{display:block}
 .zoom-stage{flex:1;overflow:hidden;position:relative;cursor:grab;touch-action:none}
 .zoom-stage.drag{cursor:grabbing}
 #zoomImg{max-width:none;width:auto;height:auto;border-radius:0;background:transparent;position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
+.ann-layout{display:grid;grid-template-columns:240px minmax(0,1fr) 270px;gap:12px;align-items:start}
+.ann-side,.ann-detail{max-height:680px;overflow:auto}
+#annStage{height:560px;background:#0b1220;border-radius:10px;overflow:hidden;touch-action:none}
+#annCanvas{width:100%;height:100%;display:block;cursor:crosshair}
+#annStage.pan #annCanvas{cursor:grab}
+.ann-item{display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font:inherit}
+.ann-item.on{border-color:var(--blue);background:#eff6ff}
+.ann-item.draft{border-left:4px solid #f59e0b}
+.ann-item.accepted{border-left:4px solid #16a34a}
+.ann-item.rejected{border-left:4px solid #dc2626}
+.ann-item.small{background:#fff7ed}
+.ann-item.overlap{box-shadow:inset 0 0 0 1px #7c3aed}
+.ann-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ann-legend{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
+.ann-legend span{font-size:12px}
+.ann-swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+@media(max-width:1100px){.ann-layout{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -158,10 +176,9 @@ body.mode-adv #advancedPane{display:block}
     <h2 style="margin-top:0;text-align:center">Care Yu Mainline Vision</h2>
     <p class="meta" style="text-align:center">Factory assembly presence inspection</p>
     <label>Username <input type="text" id="loginUser" value="maintenance"></label><br><br>
-    <label>Password <input type="password" id="loginPass" value="maint123"></label>
+    <label>Password <input type="password" id="loginPass" value=""></label>
     <button class="btn btn-main" style="margin-top:16px" onclick="doLogin()">Sign in</button>
     <div id="loginMsg"></div>
-    <p class="meta">admin / admin123 · maintenance / maint123 · operator / operator123</p>
   </div>
 </div>
 <header class="topbar">
@@ -189,19 +206,55 @@ body.mode-adv #advancedPane{display:block}
 <div class="wrap">
   <div id="homeScreen">
     <h1 class="page-title">Station</h1>
-    <p class="lede">Select a task. Offline inspection uses production checkpoints 1–29. Hybrid parts are extra checks from 30 upward.</p>
+    <p class="lede">Select a task. YOLO inspection uses production checkpoints 1–29. D-FINE inspection is a separate option and uses the trained D-FINE weights.</p>
     <div class="dash">
-      <button class="tile primary" onclick="showScreen('image')">
+      <button class="tile primary" onclick="openAnalyze('yolo')">
         <span class="ico">▣</span>
-        <span class="kicker">Inspect</span>
-        <span class="title">Analyze image</span>
-        <span class="desc">Upload an LHS, TOP, or RHS still. Run offline or hybrid and review Present / Missing / Not Detected.</span>
+        <span class="kicker">YOLO inspect</span>
+        <span class="title">YOLO analyze</span>
+        <span class="desc">Upload an LHS, TOP, or RHS still. Run the YOLO offline or hybrid model and review Present / Missing / Not Detected.</span>
+      </button>
+      <button class="tile" onclick="openAnalyze('dfine')">
+        <span class="ico">▣</span>
+        <span class="kicker">D-FINE inspect</span>
+        <span class="title">D-FINE analyze</span>
+        <span class="desc">Upload a still and run the trained D-FINE weights. This path is separate from YOLO.</span>
       </button>
       <button class="tile" onclick="showScreen('live')">
         <span class="ico">●</span>
         <span class="kicker">Line camera</span>
         <span class="title">Live capture</span>
-        <span class="desc">Barcode camera triggers Left, Top, and Right capture, then the software inspects.</span>
+        <span class="desc">Barcode camera triggers Left, Top, and Right capture, then the selected engine inspects.</span>
+      </button>
+      <button class="tile" onclick="showScreen('projects')">
+        <span class="ico">☰</span>
+        <span class="kicker">Projects</span>
+        <span class="title">Project list</span>
+        <span class="desc">Create, open, save, copy, import, and export inspection projects. Station inspection stays available.</span>
+      </button>
+      <button class="tile" onclick="showScreen('training')">
+        <span class="ico">▦</span>
+        <span class="kicker">Training</span>
+        <span class="title">Training configuration</span>
+        <span class="desc">Prepare a future training configuration. This screen does not train a model.</span>
+      </button>
+      <button class="tile" onclick="showScreen('annotate')">
+        <span class="ico">✎</span>
+        <span class="kicker">Dataset</span>
+        <span class="title">Annotate</span>
+        <span class="desc">Draw and review manual boxes for the open project. This does not inspect or score a cycle.</span>
+      </button>
+      <button class="tile" onclick="location.href='/platform'">
+        <span class="ico">⇪</span>
+        <span class="kicker">Dataset</span>
+        <span class="title">Dataset platform</span>
+        <span class="desc">Import, organise, and split datasets, and see progress across projects.</span>
+      </button>
+      <button class="tile" onclick="showScreen('cameras')">
+        <span class="ico">◎</span>
+        <span class="kicker">Simulation</span>
+        <span class="title">Camera simulator</span>
+        <span class="desc">Folder playback for R1 (CAM-03) and R2 (CAM-04). This is not a physical Basler camera.</span>
       </button>
       <button class="tile" onclick="showScreen('video')">
         <span class="ico">▶</span>
@@ -222,6 +275,337 @@ body.mode-adv #advancedPane{display:block}
         <span class="desc">Activate or archive hybrid parts for a camera view. Line weights stay unchanged.</span>
       </button>
     </div>
+  </div>
+
+  <div id="trainingScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Training configuration</h2>
+    <p class="meta">To train a D-FINE model, use <a href="/platform#training">Model Training</a> on the dataset platform.</p>
+    <p class="meta">Training execution is not available in this development phase.</p>
+    <div id="trainMsg"></div>
+    <button class="btn small btn-sec" type="button" onclick="trainShowOverview()">Show overview</button>
+    <button class="btn small btn-sec" type="button" onclick="trainShowEnvironment()">Check environment</button>
+    <p class="meta" id="trainOverview" style="white-space:pre-line"></p>
+    <p class="meta" id="trainEnvironment" style="white-space:pre-line"></p>
+    <div id="trainList"></div>
+    <div id="trainEditor" class="screen" style="margin-top:8px">
+      <b>Configuration editor</b>
+      <div class="row">
+        <input id="trainName" type="text" maxlength="80" placeholder="Configuration name">
+        <select id="trainTrainer" onchange="trainRenderArchitectures()"></select>
+        <select id="trainArchitecture"></select>
+        <select id="trainDataset" onchange="trainShowClasses()"></select>
+      </div>
+      <div class="row">
+        <input id="trainWidth" type="number" value="640" placeholder="Width">
+        <input id="trainHeight" type="number" value="640" placeholder="Height">
+        <input id="trainBatch" type="number" value="4" placeholder="Batch size">
+        <input id="trainEpochs" type="number" value="20" placeholder="Epochs">
+        <input id="trainRate" type="number" value="0.001" step="0.0001" placeholder="Learning rate">
+      </div>
+      <div class="row">
+        <select id="trainOptimizer"></select>
+        <select id="trainScheduler"></select>
+        <input id="trainDecay" type="number" value="0.0005" step="0.0001" placeholder="Weight decay">
+        <input id="trainWarmup" type="number" value="1" placeholder="Warmup epochs">
+        <input id="trainSeed" type="number" value="7" placeholder="Seed">
+      </div>
+      <div class="row">
+        <select id="trainPrecision"><option value="off">Mixed precision off</option><option value="fp16">fp16</option></select>
+        <select id="trainDevice"><option value="auto">Device auto</option><option value="cpu">CPU</option><option value="cuda">CUDA</option></select>
+        <input id="trainWorkers" type="number" value="2" placeholder="Workers">
+        <input id="trainCheckpoint" type="number" value="5" placeholder="Checkpoint interval">
+        <input id="trainValidation" type="number" value="1" placeholder="Validation interval">
+      </div>
+      <div class="row">
+        <label class="meta"><input id="trainStop" type="checkbox"> Early stopping</label>
+        <input id="trainPatience" type="number" value="5" placeholder="Patience">
+      </div>
+      <p class="meta" id="trainClasses" style="white-space:pre-line"></p>
+      <div class="row">
+        <span id="trainEditActions">
+          <button class="btn small btn-main" type="button" onclick="trainSave()">Save draft</button>
+          <button class="btn small btn-sec" type="button" onclick="trainNew()">New draft</button>
+          <button class="btn small btn-sec" type="button" onclick="trainValidate()">Validate</button>
+          <button class="btn small btn-ghost" type="button" onclick="trainArchive()">Archive</button>
+        </span>
+        <button class="btn small btn-sec" type="button" onclick="trainPreflight()">Run preflight</button>
+      </div>
+    </div>
+    <p class="meta" id="trainDetail" style="white-space:pre-line"></p>
+    <div id="trainRevisions"></div>
+    <p class="meta" id="trainPreflightResult" style="white-space:pre-line"></p>
+    <h3>Training jobs</h3>
+    <p class="meta">Training execution is not available in this development phase. Jobs are created for configuration validation and queue-management testing only.</p>
+    <p class="meta">Running, Failed, and Completed are unsupported future capabilities.</p>
+    <button class="btn small btn-sec" type="button" onclick="jobShowDashboard()">Show jobs</button>
+    <p class="meta" id="jobDashboard" style="white-space:pre-line"></p>
+    <div id="jobEditActions">
+      <div class="row">
+        <select id="jobConfiguration"></select>
+        <select id="jobPriority">
+          <option value="low">Low</option>
+          <option value="normal" selected>Normal</option>
+          <option value="high">High</option>
+          <option value="critical">Critical</option>
+        </select>
+        <button class="btn small btn-main" type="button" onclick="jobCreate()">Create job</button>
+      </div>
+    </div>
+    <div id="jobList"></div>
+    <p class="meta" id="jobQueue" style="white-space:pre-line"></p>
+    <p class="meta" id="jobDetail" style="white-space:pre-line"></p>
+    <h3>Training execution architecture</h3>
+    <p class="meta">Real training execution is disabled. This phase implements execution infrastructure and simulation-only lifecycle testing.</p>
+    <button class="btn small btn-sec" type="button" onclick="executionShow()">Show execution</button>
+    <p class="meta" id="executionStatus" style="white-space:pre-line"></p>
+    <div id="executionSim"></div>
+    <h3>Model packages</h3>
+    <p class="meta">Model packages describe family and outputs. Registration does not train a model or run inference.</p>
+    <p class="meta">YOLO-style is a model family. Its implementation licence is not approved for commercial use until it is verified separately.</p>
+    <button class="btn small btn-sec" type="button" onclick="modelShow()">Show models</button>
+    <p class="meta" id="modelStatus" style="white-space:pre-line"></p>
+  </div>
+
+  <div id="annotateScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Annotate</h2>
+    <p class="meta">Manual boxes are stored in the open project. SAM 2.1 can preview a mask from points or a box. A preview stays temporary until you keep it, and a kept mask is a draft until you accept it.</p>
+    <p class="meta" id="annSamStatus">SAM 2.1 is not loaded.</p>
+    <div id="annMsg"></div>
+    <div id="annUnsaved" class="screen hidden" style="margin-top:8px">
+      <p class="meta" id="annUnsavedText"></p>
+      <div class="row">
+        <button class="btn small btn-main" type="button" onclick="annDiscardUnsaved()">Discard unsaved boxes</button>
+        <button class="btn small btn-ghost" type="button" onclick="annCancelDiscard()">Keep editing</button>
+      </div>
+    </div>
+    <div class="ann-layout">
+      <div class="ann-side">
+        <label>Dataset <select id="annDataset" onchange="annDatasetChanged(this.value)"></select></label>
+        <div class="row">
+          <input type="text" id="annDatasetName" placeholder="Dataset name">
+          <select id="annDatasetView"><option>RHS</option><option>LHS</option><option>TOP</option></select>
+          <button class="btn small btn-sec" type="button" onclick="annCreateDataset()">Create dataset</button>
+        </div>
+        <div class="row">
+          <select id="annSplit"><option value="capture">capture</option><option value="train">train</option><option value="valid">valid</option><option value="test">test</option></select>
+          <input type="file" id="annFile" accept="image/*">
+          <button class="btn small btn-sec" type="button" onclick="annUpload()">Add image</button>
+        </div>
+        <div class="screen" id="annImport" style="margin-top:8px">
+          <b>Import existing dataset</b>
+          <p class="meta">Copy RHS Roboflow images into this project as draft boxes. The original files stay unchanged.</p>
+          <button class="btn small btn-sec" type="button" onclick="annPreviewImport()">Select RHS Roboflow</button>
+          <p class="meta" id="annImportSummary" style="white-space:pre-line"></p>
+          <div class="row" id="annImportActions"></div>
+        </div>
+        <div class="screen" id="annExport" style="margin-top:8px">
+          <b>COCO export</b>
+          <p class="meta">Export accepted annotations for the selected dataset. Drafts and rejected boxes stay in the project.</p>
+          <button class="btn small btn-sec" type="button" onclick="annPreviewExport()">Preview COCO export</button>
+          <p class="meta" id="annExportSummary" style="white-space:pre-line"></p>
+          <div class="row" id="annExportActions"></div>
+        </div>
+        <div class="screen" id="annQuality" style="margin-top:8px">
+          <b>Dataset quality review</b>
+          <p class="meta">Inspect whether accepted annotations are structurally ready for further preparation. This review does not change boxes, images, or status.</p>
+          <button class="btn small btn-sec" type="button" onclick="annReviewQuality()">Review dataset quality</button>
+          <p class="meta" id="annQualitySummary" style="white-space:pre-line"></p>
+          <div class="row" id="annQualityActions"></div>
+          <div id="annQualityImages"></div>
+        </div>
+        <div class="screen" id="annTraining" style="margin-top:8px">
+          <b>Training dataset readiness</b>
+          <p class="meta">Inspect every dataset in this project before preparing a training set. This assessment does not change boxes, images, or status, and it does not select a dataset.</p>
+          <button class="btn small btn-sec" type="button" onclick="annAssessTraining()">Assess training readiness</button>
+          <p class="meta" id="annTrainingSummary" style="white-space:pre-line"></p>
+          <div class="row" id="annTrainingActions"></div>
+        </div>
+        <div class="screen" id="annBuilder" style="margin-top:8px">
+          <b>Training dataset builder</b>
+          <p class="meta">Prepare a YOLO dataset from accepted annotations in the selected dataset. Drafts, rejected boxes, and capture images stay out. This does not train a model.</p>
+          <button class="btn small btn-sec" type="button" onclick="annPreviewDataset()">Preview dataset</button>
+          <p class="meta" id="annBuilderSummary" style="white-space:pre-line"></p>
+          <div class="row" id="annBuilderActions"></div>
+          <div id="annBuilderVersions"></div>
+        </div>
+        <div class="screen" id="annCocoMaster" style="margin-top:8px">
+          <b>COCO master version</b>
+          <p class="meta">Publish one immutable COCO version for both trainers. YOLO text and the D-FINE COCO reference are derived from that version. A published version cannot be edited. This does not train a model.</p>
+          <label class="meta">Version name
+            <input id="annMasterName" type="text" maxlength="80" placeholder="Comparison set">
+          </label>
+          <label class="meta">Split
+            <select id="annMasterSplit">
+              <option value="preserve">Keep the current train, validation, and test assignments</option>
+              <option value="seeded">Create a seeded split</option>
+            </select>
+          </label>
+          <label class="meta">Seed
+            <input id="annMasterSeed" type="number" min="0" step="1" value="17">
+          </label>
+          <div class="row">
+            <button class="btn small btn-sec" type="button" onclick="annValidateMaster()">Validate master</button>
+            <button class="btn small btn-main" type="button" onclick="annPublishMaster()">Publish version</button>
+          </div>
+          <p class="meta" id="annMasterSummary" style="white-space:pre-line"></p>
+          <div id="annMasterList"></div>
+        </div>
+        <div class="screen" id="annVersions" style="margin-top:8px">
+          <b>Training dataset versions</b>
+          <p class="meta">Review generated dataset versions, compare them, and choose one verified version for later training preparation. This does not train a model, load weights, or change annotations.</p>
+          <button class="btn small btn-sec" type="button" onclick="annLoadVersions()">Show versions</button>
+          <p class="meta" id="annVersionSummary" style="white-space:pre-line"></p>
+          <div id="annVersionList"></div>
+          <div class="row" id="annVersionComparePick"></div>
+          <p class="meta" id="annVersionDetails" style="white-space:pre-line"></p>
+          <label class="meta">Archive reason
+            <input id="annArchiveReason" type="text" maxlength="240" placeholder="Why this version is archived">
+          </label>
+        </div>
+        <div class="ann-filters" id="annFilters">
+          <button class="btn small btn-sec" type="button" data-ann-filter="all" onclick="annSetFilter('all')">All</button>
+          <button class="btn small btn-ghost" type="button" data-ann-filter="draft" onclick="annSetFilter('draft')">Draft</button>
+          <button class="btn small btn-ghost" type="button" data-ann-filter="accepted" onclick="annSetFilter('accepted')">Accepted</button>
+          <button class="btn small btn-ghost" type="button" data-ann-filter="rejected" onclick="annSetFilter('rejected')">Rejected</button>
+          <button class="btn small btn-ghost" type="button" data-ann-filter="small" onclick="annSetFilter('small')">Small boxes</button>
+          <button class="btn small btn-ghost" type="button" data-ann-filter="overlap" onclick="annSetFilter('overlap')">Partial overlap</button>
+        </div>
+        <p class="meta" id="annFilterSummary">Review filters do not change annotation status.</p>
+        <div id="annImages"></div>
+      </div>
+      <div>
+        <div class="row">
+          <button class="btn small btn-main" type="button" id="annDrawBtn" onclick="annSetTool('draw')">Draw box</button>
+          <button class="btn small btn-sec" type="button" id="annPanBtn" onclick="annSetTool('pan')">Pan</button>
+          <button class="btn small btn-sec" type="button" id="annPosBtn" onclick="annSetTool('positive')">Positive point</button>
+          <button class="btn small btn-sec" type="button" id="annNegBtn" onclick="annSetTool('negative')">Negative point</button>
+          <button class="btn small btn-sec" type="button" id="annBoxBtn" onclick="annSetTool('box')">Box prompt</button>
+          <button class="btn small btn-sec" type="button" onclick="annSegment()">Segment</button>
+          <button class="btn small btn-ghost" type="button" onclick="annClearPrompts()">Clear prompts</button>
+          <button class="btn small btn-ghost" type="button" onclick="annStepImage(-1)">Previous image</button>
+          <button class="btn small btn-ghost" type="button" onclick="annStepImage(1)">Next image</button>
+          <button class="btn small btn-ghost" type="button" onclick="annZoom(1.2)">Zoom in</button>
+          <button class="btn small btn-ghost" type="button" onclick="annZoom(1/1.2)">Zoom out</button>
+          <button class="btn small btn-ghost" type="button" onclick="annFit()">Fit</button>
+          <button class="btn small btn-ghost" type="button" onclick="annZoomToBox()">Zoom to box</button>
+        </div>
+        <p class="meta" id="annImageMeta">Open a project, then choose an image.</p>
+        <div class="ann-legend" id="annLegend">
+          <span><i class="ann-swatch" style="background:#f59e0b"></i>Draft</span>
+          <span><i class="ann-swatch" style="background:#16a34a"></i>Accepted</span>
+          <span><i class="ann-swatch" style="background:#dc2626"></i>Rejected</span>
+          <span><i class="ann-swatch" style="background:#fb923c"></i>Small box</span>
+          <span><i class="ann-swatch" style="background:#7c3aed"></i>Partial overlap</span>
+        </div>
+        <div id="annStage"><canvas id="annCanvas"></canvas></div>
+      </div>
+      <div class="ann-detail">
+        <b>Annotation</b>
+        <label>Class <select id="annClass"></select></label>
+        <div class="row">
+          <input type="number" id="annCx" step="0.001" min="0" max="1" placeholder="cx">
+          <input type="number" id="annCy" step="0.001" min="0" max="1" placeholder="cy">
+          <input type="number" id="annBw" step="0.001" min="0" max="1" placeholder="width">
+          <input type="number" id="annBh" step="0.001" min="0" max="1" placeholder="height">
+          <button class="btn small btn-ghost" type="button" onclick="annApplyBox()">Apply box</button>
+        </div>
+        <p class="meta" id="annBoxMeta">Draw a box, then save or accept it.</p>
+        <p class="meta" id="annRevisionMeta">Select a saved annotation to see its revision history.</p>
+        <p class="meta" id="annSamScore"></p>
+        <div id="annCandidates"></div>
+        <div class="row">
+          <button class="btn small btn-main" type="button" onclick="annAcceptMask()">Keep mask</button>
+          <button class="btn small btn-ghost" type="button" onclick="annRejectMask()">Reject mask</button>
+        </div>
+        <div class="row">
+          <button class="btn small btn-sec" type="button" onclick="annSave()">Save draft</button>
+          <button class="btn small btn-main" type="button" onclick="annAccept()">Accept</button>
+          <button class="btn small btn-ghost" type="button" onclick="annReject()">Reject</button>
+          <button class="btn small btn-ghost" type="button" onclick="annDelete()">Delete</button>
+        </div>
+        <div id="annList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="camerasScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Camera simulator</h2>
+    <p class="msg err" style="font-weight:700">SIMULATION MODE — folder playback for two cameras. This is not a physical Basler camera.</p>
+    <div class="screen" style="margin-top:12px;border-color:#1d4ed8">
+      <b>PHYSICAL CAMERA MODE</b>
+      <p class="meta" id="hubSummary">The .NET Camera Hub is a separate process. This panel shows hardware status only. It does not use the folder simulator.</p>
+      <div class="row">
+        <button class="btn small btn-main" onclick="hubArm(false)">Arm open project</button>
+        <button class="btn small btn-sec" onclick="hubArm(true)">Arm station storage</button>
+        <button class="btn small btn-ghost" onclick="hubDisarm()">Disarm</button>
+      </div>
+      <p class="meta" id="hubDetail"></p>
+    </div>
+    <div class="screen" style="margin-top:12px">
+      <b>Checkpoint map</b>
+      <p class="meta" id="cameraMapDetail" style="white-space:pre-line">Loading checkpoint map.</p>
+    </div>
+    <p class="meta" id="camSimSummary">R1 is CAM-03. R2 is CAM-04. Each image stays separate and uses the existing RHS checkpoints. Results are not fused.</p>
+    <div class="row">
+      <button class="btn small btn-main" onclick="camSimTrigger('manual')">Manual Trigger</button>
+      <button class="btn small btn-sec" onclick="camSimTrigger('playback')">Next Image</button>
+      <button class="btn small btn-sec" onclick="camSimAuto(true)">Start Automatic Trigger</button>
+      <button class="btn small btn-ghost" onclick="camSimAuto(false)">Stop Automatic Trigger</button>
+      <button class="btn small btn-ghost" onclick="camSimReset()">Reset Simulator</button>
+    </div>
+    <div class="row" id="camSimCards"></div>
+    <p class="meta" id="camSimCycle"></p>
+    <div id="camSimMsg"></div>
+    <div class="screen" id="cycleViewer" style="margin-top:12px">
+      <b>Cycle observations</b>
+      <p class="meta">Stored R1 and R2 checkpoint rows for one cycle. Status differences are highlighted. No combined verdict is calculated.</p>
+      <div class="row">
+        <input type="text" id="cycleViewId" placeholder="Cycle ID">
+        <button class="btn small btn-sec" type="button" onclick="loadCycleObservations(true)">View cycle</button>
+      </div>
+      <p class="meta" id="cycleViewSummary" style="white-space:pre-line">Select a cycle to view observations.</p>
+      <div id="cycleViewMsg"></div>
+      <div class="pair" id="cycleViewPanels"></div>
+      <div id="cycleViewCompare" style="margin-top:12px;overflow-x:auto"></div>
+    </div>
+  </div>
+
+  <div id="projectsScreen" class="screen hidden">
+    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
+    <h2>Projects</h2>
+    <p class="meta" id="pmRoot"></p>
+    <div class="row">
+      <input type="text" id="pmName" placeholder="Project name">
+      <input type="text" id="pmDesc" placeholder="Description">
+      <button class="btn small btn-main" onclick="pmCreate()">New project</button>
+    </div>
+    <div class="row">
+      <input type="text" id="pmRename" placeholder="New name">
+      <button class="btn small btn-sec" onclick="pmRename()">Rename</button>
+      <button class="btn small btn-sec" onclick="pmDuplicate()">Save as copy</button>
+      <button class="btn small btn-sec" onclick="pmSave()">Save</button>
+      <button class="btn small btn-ghost" onclick="pmClose(false)">Close</button>
+      <button class="btn small btn-ghost" onclick="pmClose(true)">Discard and close</button>
+    </div>
+    <div class="row">
+      <input type="text" id="pmEditDesc" placeholder="Description of the open project">
+      <button class="btn small btn-sec" onclick="pmUpdate()">Update description</button>
+      <button class="btn small btn-ghost" onclick="pmRecover()">Restore latest backup</button>
+    </div>
+    <div class="row">
+      <input type="file" id="pmFile" accept=".aiepkg,.zip">
+      <input type="text" id="pmImportName" placeholder="Import under a new name">
+      <button class="btn small btn-sec" onclick="pmImport()">Import package</button>
+      <button class="btn small btn-sec" onclick="pmExport()">Export package</button>
+      <button class="btn small btn-warn" onclick="pmDelete()">Delete</button>
+    </div>
+    <p class="meta">Delete asks for the project name. Export leaves out locks, secrets, and backups. Station inspection still runs when no project is open.</p>
+    <table><thead><tr><th>Name</th><th>ID</th><th>Description</th><th>Created</th><th>Modified</th><th>Opened</th><th>Status</th><th>Tools</th><th>Models</th><th></th></tr></thead>
+    <tbody id="pmTable"></tbody></table>
+    <div id="pmMsg"></div>
   </div>
 
   <div id="toolsScreen" class="screen hidden">
@@ -269,11 +653,17 @@ body.mode-adv #advancedPane{display:block}
 
   <div id="imageScreen" class="screen hidden">
     <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Analyze image</h2>
-    <p class="meta"><b>Offline model</b> = local detection weights (<code>ws/best0-3.pt</code>). <b>Hybrid model</b> = offline model + Florence + DINOv2. Checkpoints 1–29 stay in the result.</p>
+    <h2 id="analyzeTitle">YOLO analyze</h2>
+    <p class="meta" id="analyzeHelp"><b>YOLO offline model</b> = local detection weights (<code>ws/best0-3.pt</code>). <b>Hybrid model</b> = YOLO + Florence + DINOv2. Checkpoints 1–29 stay in the result. D-FINE is a separate option.</p>
     <div class="row">
+      <label>Engine
+        <select id="analyzeEngine" onchange="syncAnalyzeEngine()">
+          <option value="yolo">YOLO inspection / analyze</option>
+          <option value="dfine">D-FINE inspection / analyze</option>
+        </select>
+      </label>
       <label>View <select id="imgView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
-      <label>Mode
+      <label id="analyzeModeWrap">Mode
         <select id="analyzeMode">
           <option value="offline">Offline model</option>
           <option value="hybrid">Hybrid model (Florence + DINOv2)</option>
@@ -323,8 +713,14 @@ body.mode-adv #advancedPane{display:block}
   <div id="liveScreen" class="screen hidden">
     <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
     <h2>Live inspection</h2>
-    <p class="meta">Barcode camera blinks every 5 seconds. The <b>first</b> successful read sends one trigger to Left, Top, and Right. The same barcode is then ignored — no second signal. A different barcode starts a new cycle.</p>
+    <p class="meta">Barcode camera blinks every 5 seconds. The <b>first</b> successful read sends one trigger to Left, Top, and Right. The same barcode is then ignored — no second signal. A different barcode starts a new cycle. YOLO and D-FINE inspection are separate options.</p>
     <div class="row">
+      <label>Engine
+        <select id="liveEngine">
+          <option value="yolo">YOLO inspection</option>
+          <option value="dfine">D-FINE inspection</option>
+        </select>
+      </label>
       <button class="btn small btn-sec" onclick="startLive()">Start station</button>
       <button class="btn small btn-ghost" onclick="stopLive()">Stop</button>
       <button class="btn small btn-warn" onclick="triggerStation(true)">Manual trigger</button>
@@ -560,6 +956,7 @@ body.mode-adv #advancedPane{display:block}
   </div>
   <div id="zoomStage" class="zoom-stage"><img id="zoomImg" alt="Zoomed output" draggable="false"></div>
 </div>
+<script src="/static/platform/shapes.js"></script>
 <script>
 let liveStream=null, liveRaf=null, lastFps=0, fpsTs=0, fpsN=0;
 let npImages=[], npI=0, npBoxes=[], drawing=null, npClasses=['present'];
@@ -581,9 +978,31 @@ function setMode(m){
   const f=document.getElementById('advFrame');
   if(m==='adv' && f && !f.getAttribute('src')) f.src='/advanced?embed=1';
 }
+function openAnalyze(engine){
+  const sel=document.getElementById('analyzeEngine');
+  if(sel) sel.value = engine==='dfine' ? 'dfine' : 'yolo';
+  syncAnalyzeEngine();
+  showScreen('image');
+}
+function syncAnalyzeEngine(){
+  const engine=(document.getElementById('analyzeEngine')||{}).value || 'yolo';
+  const title=document.getElementById('analyzeTitle');
+  const help=document.getElementById('analyzeHelp');
+  const modeWrap=document.getElementById('analyzeModeWrap');
+  if(engine==='dfine'){
+    if(title) title.textContent='D-FINE analyze';
+    if(help) help.innerHTML='<b>D-FINE</b> is separate from YOLO and does not load <code>ws/best0-3.pt</code>.';
+    showDfineModel();
+    if(modeWrap) modeWrap.classList.add('hidden');
+  }else{
+    if(title) title.textContent='YOLO analyze';
+    if(help) help.innerHTML='<b>YOLO offline model</b> = local detection weights (<code>ws/best0-3.pt</code>). <b>Hybrid model</b> = YOLO + Florence + DINOv2. Checkpoints 1–29 stay in the result. D-FINE is a separate option.';
+    if(modeWrap) modeWrap.classList.remove('hidden');
+  }
+}
 function showScreen(name){
   setMode('op');
-  ['home','image','video','live','newpart','dino','dinomanage','dinodebug','tools','florence'].forEach(s=>{
+  ['home','image','video','live','newpart','dino','dinomanage','dinodebug','tools','florence','projects','cameras','annotate','training'].forEach(s=>{
     const el=document.getElementById(s+'Screen');
     if(el) el.classList.toggle('hidden', s!==name);
   });
@@ -591,6 +1010,15 @@ function showScreen(name){
   if(name==='newpart') npLoadSession();
   if(name==='dinomanage') dLoadParts();
   if(name==='florence') flStatus();
+  if(name==='projects') pmLoad();
+  if(window.camSimTimer){ clearInterval(window.camSimTimer); window.camSimTimer=null; }
+  if(name==='annotate'){ annRefresh(); annSamStatus(); }
+  if(name==='cameras'){
+    camSimRefresh();
+    hubRefresh();
+    cameraMapRefresh();
+    window.camSimTimer=setInterval(function(){ camSimRefresh(); hubRefresh(); cameraMapRefresh(); }, 1000);
+  }
   if(name==='newpart') location.hash='newpart';
   else if(name==='home') location.hash='';
 }
@@ -637,6 +1065,18 @@ async function refreshStatus(){
 }
 
 let lastAnalyze=null, lastAnalyzeFile=null;
+// Model and part names are chosen by users.
+function plain(text){ const box=document.createElement('span'); box.textContent=text==null?'':String(text); return box.innerHTML; }
+async function showDfineModel(){
+  const help=document.getElementById('analyzeHelp'), engine=document.getElementById('analyzeEngine');
+  try{
+    const d=await (await fetch('/dfine/status')).json(), chosen=d.project_model;
+    if(!help || !engine || engine.value!=='dfine') return;
+    const own='the station model <code>'+plain(d.weights_name)+'</code>';
+    help.innerHTML='<b>D-FINE</b> uses '+(!chosen ? own : chosen.problem ? own+'. The active model of this project, '+plain(chosen.name)+', cannot inspect: '+plain(chosen.problem)
+      : 'the active model of this project, <b>'+plain(chosen.name)+'</b>')+(chosen&&chosen.problem?'':'.')+' This path is separate from YOLO and does not load <code>ws/best0-3.pt</code>.';
+  }catch(e){ /* The text stays as it is. */ }
+}
 
 async function inspectFile(file, view, origEl, detEl, bannerEl, metaEl, msgId){
   if(!file){ showMsg(msgId,'No image detected.',true); return; }
@@ -647,7 +1087,9 @@ async function inspectFile(file, view, origEl, detEl, bannerEl, metaEl, msgId){
     if(!up.success){ showMsg(msgId, up.error||'Unable to load image.', true); return; }
     if(origEl) origEl.src='data:image/jpeg;base64,'+up.image;
     const t0=performance.now();
-    const det=await (await fetch('/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    const engine=((document.getElementById('liveEngine')||{}).value)||'yolo';
+    const detUrl=engine==='dfine'?'/detect_dfine':'/detect';
+    const det=await (await fetch(detUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
       filename: up.filename, camera_view: view, model_path:'auto', resolution: up.resolution||1280
     })})).json();
     const ms=Math.round(performance.now()-t0);
@@ -658,7 +1100,7 @@ async function inspectFile(file, view, origEl, detEl, bannerEl, metaEl, msgId){
     bannerEl.classList.remove('hidden');
     bannerEl.textContent=pass?'PASS':'FAIL';
     const dets=det.detections||[];
-    const lines=dets.slice(0,12).map(x=>`${x.class_name||x.class||'part'}`);
+    const lines=dets.slice(0,12).map(x=>plain(x.class_name||x.class||'part'));
     metaEl.innerHTML = `Time: ${ms} ms<br>Detections: ${dets.length}<br>RFQ matched: ${(det.counts&&det.counts['RFQ Matched'])||0}<br>${lines.join('<br>')}`;
     showMsg(msgId,'Inspection complete.',false);
   }catch(e){
@@ -679,7 +1121,7 @@ document.getElementById('imgFile').addEventListener('change', async e=>{
     document.getElementById('zoomInBtn').classList.add('hidden');
     document.getElementById('zoomHint').classList.add('hidden');
     document.getElementById('partTable').innerHTML='';
-    showMsg('imgMsg','Image uploaded. Choose Offline model or Hybrid model, then Analyze.', false);
+    showMsg('imgMsg','Image uploaded. Choose YOLO or D-FINE, then Analyze.', false);
   }catch(err){ showMsg('imgMsg','Unable to load image.', true); }
   finally{ busy(false); }
 });
@@ -688,13 +1130,15 @@ async function runAnalyze(){
   busy(true, 'Analyzing…');
   showMsg('imgMsg','Analyzing…', false);
   try{
+    const engine=(document.getElementById('analyzeEngine')||{}).value || 'yolo';
     const mode=document.getElementById('analyzeMode').value;
     const view=document.getElementById('imgView').value;
-    const det=await (await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    const analyzeUrl=engine==='dfine'?'/analyze_dfine':'/analyze';
+    const det=await (await fetch(analyzeUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
       filename: lastAnalyzeFile,
       camera_view: view,
-      analyze_mode: mode,
-      model_path: '/home/careyu/Desktop/yolov5-Mainline/ws/best0-3.pt'
+      analyze_mode: engine==='dfine' ? 'dfine' : mode,
+      model_path: 'auto'
     })})).json();
     if(!det.success){ showMsg('imgMsg', det.error||'Inspection failed.', true); return; }
     lastAnalyze=det;
@@ -705,13 +1149,13 @@ async function runAnalyze(){
     const pass=det.verdict==='OK';
     const b=document.getElementById('imgBanner');
     b.className='banner '+(pass?'pass':'fail'); b.classList.remove('hidden'); b.textContent=pass?'PASS':'FAIL';
-    const modeLabel = (det.analyze_mode==='hybrid') ? 'Hybrid model' : 'Offline model';
+    const modeLabel = engine==='dfine' ? 'D-FINE' : ((det.analyze_mode==='hybrid') ? 'Hybrid model' : 'YOLO offline model');
     document.getElementById('imgMeta').innerHTML =
-      `Mode: ${modeLabel} · Model: ${det.model_name} · Tools: ${(det.tools_used||[]).join(', ')}` +
+      `Mode: ${modeLabel} · Model: ${plain(det.model_name)} · Tools: ${plain((det.tools_used||[]).join(', '))}` +
       (det.florence && det.florence.caption ? '<br>Hybrid Florence: '+det.florence.caption.slice(0,280) : '');
     const tb=document.getElementById('partTable'); tb.innerHTML='';
     (det.identified_parts||[]).forEach(p=>{
-      tb.innerHTML += `<tr><td>${p.name||'—'}</td><td>${p.status||'—'}</td><td>${p.source||'—'}</td></tr>`;
+      tb.innerHTML += `<tr><td>${plain(p.name||'—')}</td><td>${plain(p.status||'—')}</td><td>${plain(p.source||'—')}</td></tr>`;
     });
     showMsg('imgMsg','Analyze complete.', false);
   }catch(e){ showMsg('imgMsg','Inspection failed. Please retry or contact administrator.', true); }
@@ -949,14 +1393,16 @@ async function triggerStation(manual, code){
       const fd=new FormData(); fd.append('file', files[v]);
       const up=await (await fetch('/upload_image',{method:'POST',body:fd})).json();
       if(!up.success) throw new Error(up.error||(v+' upload failed'));
-      const det=await (await fetch('/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      const engine=((document.getElementById('liveEngine')||{}).value)||'yolo';
+      const detUrl=engine==='dfine'?'/detect_dfine':'/detect';
+      const det=await (await fetch(detUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
         filename: up.filename, camera_view: v, model_path:'auto', resolution: up.resolution||1280,
         vin: code||tag
       })})).json();
       if(!det.success) throw new Error(det.error||(v+' inspect failed'));
       const img=document.getElementById('res'+v);
       if(img) img.src='data:image/jpeg;base64,'+det.detected_image;
-      results.push({view:v, pass:det.verdict==='OK', verdict:det.verdict, missing:det.missing_parts||[]});
+      results.push({view:v, pass:det.verdict==='OK', verdict:det.verdict, missing:det.missing_parts||[], model:engine==='dfine'?det.model_name:''});
     }
     const allPass=results.every(r=>r.pass);
     const b=document.getElementById('liveBanner');
@@ -964,7 +1410,7 @@ async function triggerStation(manual, code){
     b.classList.remove('hidden');
     b.textContent=allPass?'PASS':'FAIL';
     document.getElementById('liveMeta').innerHTML =
-      'Barcode: '+tag+'<br>'+results.map(r=>r.view+': '+(r.pass?'OK':(r.verdict||'NG'))).join('<br>');
+      'Barcode: '+tag+'<br>'+results.map(r=>r.view+': '+(r.pass?'OK':(r.verdict||'NG'))).join('<br>')+(results[0].model?'<br>Model: '+plain(results[0].model):'');
     if(code) triggeredBarcode=code;
     showMsg('liveMsg','Station cycle complete for '+tag+'.', false);
   }catch(e){
@@ -1309,6 +1755,70 @@ function dApplyLabelAll(){
   showMsg('dMsg','Label "'+lab+'" applied to all boxed images.',false);
 }
 
+let pmSelected='';
+async function pmLoad(){
+  const r=await fetch('/projects');
+  const d=await r.json();
+  if(!d.success){ showMsg('pmMsg', d.error||'Could not load projects.', true); return; }
+  document.getElementById('pmRoot').textContent = 'Projects root: '+(d.projectsRoot||'');
+  const tb=document.getElementById('pmTable'); tb.innerHTML='';
+  (d.projects||[]).forEach(p=>{
+    const tr=document.createElement('tr');
+    const id=(p.projectId||'').slice(0,8);
+    tr.innerHTML=`<td>${p.name||''}</td><td>${id}</td><td>${p.description||''}</td><td>${p.created||''}</td><td>${p.modified||''}</td><td>${p.lastOpened||''}</td><td>${p.status||''}${p.dirty?' · unsaved':''}</td><td>${p.toolCount||0}</td><td>${(p.activeModels||[]).join(', ')}</td><td><button class="btn small btn-sec" type="button">Open</button></td>`;
+    tr.querySelector('button').onclick=()=>{ pmSelected=p.projectId; pmOpen(false); };
+    tb.appendChild(tr);
+  });
+  showMsg('pmMsg', d.current && d.current.name ? ('Open: '+d.current.name+(d.current.dirty?' · unsaved':'')) : '', false);
+}
+async function pmSend(url, body){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const d=await r.json();
+  showMsg('pmMsg', d.success ? 'Done.' : (d.error||'Project action failed.'), !d.success);
+  if(d.success) pmLoad();
+  return d;
+}
+function pmCreate(){ pmSend('/projects',{name:document.getElementById('pmName').value, description:document.getElementById('pmDesc').value}); }
+async function pmOpen(discard){
+  if(!pmSelected){ showMsg('pmMsg','Select a project.',true); return; }
+  if(annHasUnsaved()){ annPromptDiscard('project', pmSelected); return; }
+  const result = await pmSend('/projects/open',{projectId:pmSelected, discard:!!discard});
+  if(result && result.success) await annClearEditor();
+}
+function pmSave(){ pmSend('/projects/save',{}); }
+function pmRename(){ if(!pmSelected){ showMsg('pmMsg','Select a project.',true); return; } pmSend('/projects/rename',{projectId:pmSelected, name:document.getElementById('pmRename').value}); }
+function pmDuplicate(){ if(!pmSelected){ showMsg('pmMsg','Select a project.',true); return; } pmSend('/projects/duplicate',{projectId:pmSelected, name:document.getElementById('pmRename').value}); }
+async function pmClose(discard){
+  if(annHasUnsaved()){ annPromptDiscard('close', !!discard); return; }
+  const result = await pmSend('/projects/close',{discard:!!discard});
+  if(result && result.success) await annClearEditor();
+}
+function pmUpdate(){ pmSend('/projects/current',{description:document.getElementById('pmEditDesc').value}); }
+function pmRecover(){ if(!pmSelected){ showMsg('pmMsg','Select a project.',true); return; } pmSend('/projects/recover',{projectId:pmSelected}); }
+function pmDelete(){
+  if(!pmSelected){ showMsg('pmMsg','Select a project.',true); return; }
+  const name=prompt('Type the project name to delete it.');
+  if(!name) return;
+  pmSend('/projects/delete',{projectId:pmSelected, name:name});
+}
+async function pmExport(){
+  if(!pmSelected){ showMsg('pmMsg','Select a project.',true); return; }
+  const r=await fetch('/projects/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({projectId:pmSelected, include:{images:true, labels:true, models:false, results:false}})});
+  if(!r.ok){ const d=await r.json(); showMsg('pmMsg', d.error||'Export failed.', true); return; }
+  const blob=await r.blob();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='project.aiepkg'; a.click();
+  showMsg('pmMsg','Package downloaded.', false);
+}
+async function pmImport(){
+  const file=document.getElementById('pmFile').files[0];
+  if(!file){ showMsg('pmMsg','Choose a package.',true); return; }
+  const body=new FormData(); body.append('file', file); body.append('name', document.getElementById('pmImportName').value||'');
+  const r=await fetch('/projects/import',{method:'POST', body});
+  const d=await r.json();
+  showMsg('pmMsg', d.success?'Imported.':(d.error||'Import failed.'), !d.success);
+  if(d.success) pmLoad();
+}
+
 async function authCheck(){
   try{
     const d=await (await fetch('/auth/me')).json();
@@ -1320,6 +1830,11 @@ function applyAuth(user){
   document.getElementById('loginOverlay').style.display = user ? 'none' : 'flex';
   const line=document.getElementById('homeRoleLine');
   if(line && user) line.textContent = user.username+' · '+user.role;
+  const canEdit = user && (user.role==='admin' || user.role==='maintenance');
+  const trainEdit = document.getElementById('trainEditActions');
+  if(trainEdit) trainEdit.style.display = canEdit ? '' : 'none';
+  const jobEdit = document.getElementById('jobEditActions');
+  if(jobEdit) jobEdit.style.display = canEdit ? '' : 'none';
 }
 async function doLogin(){
   const d=await (await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
@@ -1682,6 +2197,2374 @@ async function flRun(){
     showMsg('flMsg','Hybrid Florence complete. This does not change production PASS/FAIL.', false);
   }catch(e){ showMsg('flMsg','Hybrid Florence failed.', true); }
   finally{ busy(false); }
+}
+async function cameraMapRefresh(){
+  const el = document.getElementById('cameraMapDetail');
+  if(!el) return;
+  try{
+    const response = await fetch('/inspection/camera-map');
+    const body = await response.json();
+    if(!body.success){
+      el.textContent = body.error || 'Checkpoint map unavailable.';
+      return;
+    }
+    window.cameraMapCameras = body.cameras || {};
+    window.cameraMapStatus = body.status || 'draft';
+    window.cameraMapFusion = !!body.fusionEnabled;
+    const r1 = window.cameraMapCameras.R1 || {};
+    const r2 = window.cameraMapCameras.R2 || {};
+    const mapping = body.checkpointMapping === 'not_confirmed' ? 'Not confirmed' : (body.checkpointMapping || 'Not confirmed');
+    const behavior = body.fullRhsCheckpointSet
+      ? 'Current behavior: Both cameras inspect the full RHS checkpoint set'
+      : 'Current behavior: A checkpoint subset is configured';
+    el.textContent = [
+      'R1 device user ID: ' + (r1.deviceUserId || ''),
+      'R2 device user ID: ' + (r2.deviceUserId || ''),
+      'R1 view: ' + (r1.view || ''),
+      'R2 view: ' + (r2.view || ''),
+      'Mapping status: ' + (body.status === 'draft' ? 'Draft' : (body.status || 'Draft')),
+      'Fusion: ' + (body.fusionEnabled ? 'Enabled' : 'Disabled'),
+      'Checkpoint mapping: ' + mapping,
+      behavior
+    ].join('\n');
+    if(window.lastCycleObservationBody) renderCycleObservations(window.lastCycleObservationBody);
+  }catch(error){
+    el.textContent = 'Checkpoint map could not be read.';
+  }
+}
+async function camSimRefresh(){
+  try{
+    const response = await fetch('/camera-simulator/status');
+    const body = await response.json();
+    const cards = document.getElementById('camSimCards');
+    const cycle = document.getElementById('camSimCycle');
+    if(!body.success){
+      showMsg('camSimMsg', body.error || 'Simulator unavailable.', true);
+      return;
+    }
+    const current = body.cycle || {};
+    if(cycle){
+      cycle.textContent = current.cycle_id
+        ? `Cycle ${current.cycle_id} · ${current.pairing || current.status} · ${current.project_name || 'Station'}`
+        : `Waiting for a trigger. Next folder index ${body.playback_index}.`;
+    }
+    if(cards){
+      cards.innerHTML = (body.cameras || []).map(cam => `
+        <div class="screen" style="flex:1;min-width:240px;margin:0">
+          <b>${cam.id} · ${cam.name}</b>
+          <p class="meta">Status ${cam.capture_status} · Inspection ${cam.inspection_status}<br>
+          Frames ${cam.frame_counter} · ${cam.captured_at || 'No capture yet'}<br>
+          ${cam.verdict ? 'Verdict '+cam.verdict : (cam.error || 'Ready')}</p>
+          ${cam.preview ? `<img alt="${cam.id}" src="${cam.preview}?t=${Date.now()}" style="max-width:100%;border-radius:8px">` : ''}
+        </div>`).join('');
+    }
+    const err = (body.errors || []).filter(Boolean).join(' ');
+    showMsg('camSimMsg', err, !!err);
+    if(current.cycle_id && current.cycle_id !== window.followedCycle && !window.cycleViewManual){
+      window.followedCycle = current.cycle_id;
+      const input = document.getElementById('cycleViewId');
+      if(input) input.value = current.cycle_id;
+      loadCycleObservations(false);
+    }
+  }catch(error){
+    showMsg('camSimMsg', 'Simulator status could not be read.', true);
+  }
+}
+function cycleText(value){
+  if(value === null || value === undefined || value === '') return '';
+  return String(value);
+}
+function fillCycleCell(cell, text){
+  cell.textContent = text;
+}
+async function loadCycleObservations(manual){
+  const input = document.getElementById('cycleViewId');
+  const summary = document.getElementById('cycleViewSummary');
+  const message = document.getElementById('cycleViewMsg');
+  const panels = document.getElementById('cycleViewPanels');
+  const compare = document.getElementById('cycleViewCompare');
+  if(!input || !summary || !panels || !compare) return;
+  if(manual) window.cycleViewManual = true;
+  const cycleId = (input.value || '').trim();
+  panels.replaceChildren();
+  compare.replaceChildren();
+  if(!cycleId){
+    summary.textContent = 'Select a cycle to view observations.';
+    if(message) message.textContent = '';
+    return;
+  }
+  summary.textContent = 'Loading cycle ' + cycleId + '.';
+  if(message) message.textContent = '';
+  let body;
+  try{
+    const response = await fetch('/inspection/cycles/' + encodeURIComponent(cycleId) + '/observations');
+    body = await response.json();
+    if(!response.ok || !body.success){
+      summary.textContent = 'Cycle ' + cycleId;
+      if(message){
+        message.className = 'msg err';
+        message.textContent = body.error || 'Cycle observations could not be read.';
+      }
+      return;
+    }
+  }catch(error){
+    summary.textContent = 'Cycle ' + cycleId;
+    if(message){
+      message.className = 'msg err';
+      message.textContent = 'Cycle observations could not be read.';
+    }
+    return;
+  }
+  window.lastCycleObservationBody = body;
+  renderCycleObservations(body);
+}
+function renderCycleObservations(body){
+  const summary = document.getElementById('cycleViewSummary');
+  const panels = document.getElementById('cycleViewPanels');
+  const compare = document.getElementById('cycleViewCompare');
+  const cameras = body.cameras || {};
+  const r1 = cameras.R1 || {};
+  const r2 = cameras.R2 || {};
+  const mapCameras = window.cameraMapCameras || {};
+  const r1User = (mapCameras.R1 || {}).deviceUserId || '';
+  const r2User = (mapCameras.R2 || {}).deviceUserId || '';
+  const mapping = window.cameraMapStatus === 'draft' || !window.cameraMapStatus ? 'Draft' : window.cameraMapStatus;
+  const fusion = window.cameraMapFusion ? 'Enabled' : 'Disabled';
+  summary.textContent = [
+    'Cycle ID: ' + cycleText(body.cycle_id),
+    'R1 capture: ' + cycleText(r1.capture_status) + ' · inspection: ' + cycleText(r1.inspection_status),
+    'R2 capture: ' + cycleText(r2.capture_status) + ' · inspection: ' + cycleText(r2.inspection_status),
+    'R1 verdict: ' + (r1.verdict || 'None'),
+    'R2 verdict: ' + (r2.verdict || 'None'),
+    'Cycle verdict: Not available',
+    'Mapping status: ' + mapping,
+    'Fusion: ' + fusion
+  ].join('\n');
+  panels.appendChild(cyclePanel('R1', 'CAM-03', r1User, r1));
+  panels.appendChild(cyclePanel('R2', 'CAM-04', r2User, r2));
+  compare.appendChild(cycleComparison(r1.observations || [], r2.observations || []));
+}
+function cyclePanel(cameraId, cameraName, deviceUserId, camera){
+  const panel = document.createElement('div');
+  panel.className = 'screen';
+  panel.style.margin = '0';
+  const title = document.createElement('b');
+  title.textContent = cameraId + ' – ' + cameraName;
+  panel.appendChild(title);
+  const meta = document.createElement('p');
+  meta.className = 'meta';
+  meta.textContent = [
+    'Camera ID: ' + cameraId,
+    'Device user ID: ' + (deviceUserId || 'Unavailable'),
+    'Capture status: ' + cycleText(camera.capture_status),
+    'Inspection status: ' + cycleText(camera.inspection_status),
+    'Verdict: ' + (camera.verdict || 'None')
+  ].join('\n');
+  meta.style.whiteSpace = 'pre-line';
+  panel.appendChild(meta);
+  const rows = camera.observations || [];
+  if(!rows.length){
+    const empty = document.createElement('p');
+    empty.className = 'meta';
+    empty.textContent = 'No observations stored for this camera.';
+    panel.appendChild(empty);
+    return panel;
+  }
+  const table = document.createElement('table');
+  const head = document.createElement('tr');
+  ['Checkpoint ID','Checkpoint name','Category','Current status','Confidence','Reason','Observation timestamp'].forEach(function(label){
+    const cell = document.createElement('th');
+    cell.textContent = label;
+    head.appendChild(cell);
+  });
+  table.appendChild(head);
+  rows.forEach(function(row){
+    const line = document.createElement('tr');
+    [row.checkpoint_id, row.checkpoint_name, row.category, row.current_status, cycleText(row.confidence), row.reason, row.observed_at].forEach(function(value){
+      const cell = document.createElement('td');
+      fillCycleCell(cell, cycleText(value));
+      line.appendChild(cell);
+    });
+    table.appendChild(line);
+  });
+  panel.appendChild(table);
+  return panel;
+}
+function cycleComparison(r1Rows, r2Rows){
+  const wrap = document.createElement('div');
+  const title = document.createElement('b');
+  title.textContent = 'Checkpoint comparison';
+  wrap.appendChild(title);
+  const byId = {};
+  function take(rows, side){
+    (rows || []).forEach(function(row){
+      const id = row.checkpoint_id;
+      if(id === null || id === undefined) return;
+      if(!byId[id]) byId[id] = {id:id, name:row.checkpoint_name, category:row.category};
+      byId[id][side] = row;
+      if(!byId[id].name) byId[id].name = row.checkpoint_name;
+      if(!byId[id].category) byId[id].category = row.category;
+    });
+  }
+  take(r1Rows, 'r1');
+  take(r2Rows, 'r2');
+  const ids = Object.keys(byId).map(function(id){ return Number(id); }).sort(function(a,b){ return a-b; });
+  if(!ids.length){
+    const empty = document.createElement('p');
+    empty.className = 'meta';
+    empty.textContent = 'No checkpoint observations for this cycle.';
+    wrap.appendChild(empty);
+    return wrap;
+  }
+  const table = document.createElement('table');
+  const head = document.createElement('tr');
+  ['Checkpoint ID','Checkpoint name','Category','R1 status','R2 status','R1 confidence','R2 confidence'].forEach(function(label){
+    const cell = document.createElement('th');
+    cell.textContent = label;
+    head.appendChild(cell);
+  });
+  table.appendChild(head);
+  ids.forEach(function(id){
+    const item = byId[id];
+    const line = document.createElement('tr');
+    const r1Status = item.r1 ? cycleText(item.r1.current_status) : 'No observation';
+    const r2Status = item.r2 ? cycleText(item.r2.current_status) : 'No observation';
+    if(item.r1 && item.r2 && r1Status !== r2Status) line.className = 'diff-row';
+    [id, item.name, item.category, r1Status, r2Status,
+      item.r1 ? cycleText(item.r1.confidence) : 'No observation',
+      item.r2 ? cycleText(item.r2.confidence) : 'No observation'].forEach(function(value){
+      const cell = document.createElement('td');
+      fillCycleCell(cell, cycleText(value));
+      line.appendChild(cell);
+    });
+    table.appendChild(line);
+  });
+  wrap.appendChild(table);
+  return wrap;
+}
+async function camSimTrigger(mode){
+  const response = await fetch('/camera-simulator/trigger', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mode})});
+  const body = await response.json();
+  showMsg('camSimMsg', body.success ? `Cycle ${body.cycle.cycle_id} is ${body.cycle.status}.` : (body.error || 'Trigger failed.'), !body.success);
+  camSimRefresh();
+}
+async function camSimAuto(start){
+  const path = start ? '/camera-simulator/auto/start' : '/camera-simulator/auto/stop';
+  const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+  const body = await response.json();
+  showMsg('camSimMsg', body.success ? (start ? 'Automatic trigger is running.' : 'Automatic trigger is stopped.') : (body.error || 'Automatic trigger failed.'), !body.success);
+  camSimRefresh();
+}
+async function hubRefresh(){
+  try{
+    const response = await fetch('/camera-hub/status');
+    const body = await response.json();
+    const detail = document.getElementById('hubDetail');
+    if(!detail) return;
+    if(!body.success){ detail.textContent = body.error || 'Hub status unavailable.'; return; }
+    const hub = body.hub || {};
+    const cameras = hub.cameras || [];
+    const lines = [
+      hub.connected ? 'Hub connected' : 'Hub not connected',
+      'Armed ' + ((body.armed || {}).storage || 'no')
+    ];
+    cameras.forEach(cam => {
+      lines.push(`${cam.id} ${cam.connected ? 'connected' : 'not connected'} serial ${cam.serialNumber || 'unknown'} ip ${cam.ipAddress || 'unknown'} frames ${cam.frameCounter || 0} triggers ${cam.triggerCounter || 0} incomplete ${cam.incompleteFrames || 0} ${cam.error || ''}`);
+    });
+    if(hub.error) lines.push(hub.error);
+    detail.textContent = lines.join(' · ');
+  }catch(error){
+    const detail = document.getElementById('hubDetail');
+    if(detail) detail.textContent = 'Hub status could not be read.';
+  }
+}
+async function hubArm(station){
+  const response = await fetch('/camera-hub/arm', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(station ? {storage:'station'} : {})});
+  const body = await response.json();
+  showMsg('camSimMsg', body.success ? 'Physical cameras armed.' : (body.error || 'Arm failed.'), !body.success);
+  hubRefresh();
+}
+async function hubDisarm(){
+  const response = await fetch('/camera-hub/disarm', {method:'POST'});
+  const body = await response.json();
+  showMsg('camSimMsg', body.success ? 'Physical cameras disarmed.' : (body.error || 'Disarm failed.'), !body.success);
+  hubRefresh();
+}
+let annDatasets = [];
+let annDatasetId = '';
+let annProjectId = '';
+let annPending = null;
+let annReviewOnly = false;
+let annImageId = '';
+let annImage = null;
+let annMeta = null;
+let annBoxes = [];
+let annSelected = -1;
+let annView = {scale:1, x:0, y:0};
+let annTool = 'draw';
+let annDrag = null;
+let annPositive = [];
+let annNegative = [];
+let annPromptBox = null;
+let annCandidates = [];
+let annCandidate = -1;
+let annFilter = 'all';
+let annFlags = {};
+let annFlagCounts = {};
+let annImageList = [];
+let annRevisions = [];
+function annText(value){
+  if(value === null || value === undefined) return '';
+  return String(value);
+}
+function annShow(text, err){
+  const el = document.getElementById('annMsg');
+  if(!el) return;
+  el.textContent = '';
+  if(!text) return;
+  const line = document.createElement('div');
+  line.className = 'msg ' + (err ? 'err' : 'ok');
+  line.textContent = text;
+  el.appendChild(line);
+}
+async function annRead(url, options){
+  const response = await fetch(url, options);
+  const body = await response.json();
+  if(!response.ok || !body.success) throw new Error(body.error || 'Annotation request failed.');
+  return body;
+}
+function annImportLines(report){
+  const invalid = report.invalid_labels || [];
+  const duplicates = report.duplicate_records || 0;
+  const lines = [
+    'Source dataset: ' + (report.source_dataset_name || 'RHS Roboflow'),
+    'Destination: ' + (report.destination_dataset || 'RHS_Roboflow_Import'),
+    'Source images: ' + (report.source_images || 0),
+    'Imported images: ' + (report.imported_images || 0),
+    'Skipped images: ' + (report.skipped_images || 0),
+    'Train: ' + (report.source_train_count || 0),
+    'Validation: ' + (report.source_valid_count || 0),
+    'Test: ' + (report.source_test_count || 0),
+    'Source boxes: ' + (report.source_boxes || 0),
+    'Draft annotations: ' + (report.imported_annotations || 0),
+    'Invalid labels: ' + invalid.length,
+    'Duplicate records: ' + duplicates,
+    'Checksum: ' + (report.checksums_match === false || report.source_unchanged === false ? 'verification failed' : (report.imported ? 'source unchanged, copied images match' : 'source ready')),
+    'Status: ' + (report.status || (report.already_imported ? 'already imported' : (report.ready === false ? 'not ready' : 'ready to import')))
+  ];
+  return lines;
+}
+function annPaintImport(report){
+  const summary = document.getElementById('annImportSummary');
+  const actions = document.getElementById('annImportActions');
+  if(!summary || !actions || !report) return;
+  summary.textContent = annImportLines(report).join('\n');
+  actions.replaceChildren();
+  if(report.ready === false) return;
+  if(!report.already_imported && !report.imported){
+    const confirm = document.createElement('button');
+    confirm.type = 'button';
+    confirm.className = 'btn small btn-main';
+    confirm.textContent = 'Confirm import';
+    confirm.onclick = function(){ annConfirmImport('create'); };
+    actions.appendChild(confirm);
+  }
+  if(report.already_imported || report.status === 'already_imported' || report.status === 'unchanged'){
+    const missing = document.createElement('button');
+    missing.type = 'button';
+    missing.className = 'btn small btn-sec';
+    missing.textContent = 'Import missing images only';
+    missing.onclick = function(){ annConfirmImport('add_missing'); };
+    actions.appendChild(missing);
+  }
+}
+async function annPreviewImport(){
+  try{
+    const body = await annRead('/annotation/imports/rhs');
+    annPaintImport(body.preview);
+    annShow(body.preview.message || '', body.preview.ready === false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annConfirmImport(mode){
+  try{
+    const body = await annRead('/annotation/imports/rhs', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({confirm:true, mode:mode})
+    });
+    annPaintImport(body.report);
+    await annRefresh();
+    const importedId = body.report.dataset_id || '';
+    if(importedId && importedId !== annDatasetId && annHasUnsaved()){
+      const select = document.getElementById('annDataset');
+      if(select) select.value = annDatasetId;
+      annPromptDiscard('dataset', importedId);
+    }else if(importedId){
+      const select = document.getElementById('annDataset');
+      if(select) select.value = importedId;
+      await annSelectDataset(importedId);
+    }
+    annShow(body.report.message || 'Import finished.', body.report.checksums_match === false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annRefresh(){
+  try{
+    const current = await fetch('/projects/current');
+    const currentBody = await current.json();
+    const currentId = current.ok && currentBody.success && currentBody.project ? (currentBody.project.projectId || '') : '';
+    if(annProjectId !== currentId){
+      if(annProjectId && annHasUnsaved()){
+        annPromptDiscard('project-reload', currentId);
+        return;
+      }
+      if(annProjectId){
+        annDatasetId = '';
+        annImageId = '';
+        annImage = null;
+        annMeta = null;
+        annBoxes = [];
+        annSelected = -1;
+        annClearPrompts(false);
+        annClearTraining();
+        annClearBuilder();
+      }
+      annProjectId = currentId;
+    }
+    const body = await annRead('/annotation/datasets');
+    annDatasets = body.datasets || [];
+    const select = document.getElementById('annDataset');
+    select.replaceChildren();
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = annDatasets.length ? 'Select a dataset' : 'No datasets yet';
+    select.appendChild(empty);
+    annDatasets.forEach(function(dataset){
+      const option = document.createElement('option');
+      option.value = dataset.dataset_id;
+      option.textContent = dataset.name + ' · ' + dataset.view;
+      select.appendChild(option);
+    });
+    if(annDatasetId && annDatasets.some(function(dataset){ return dataset.dataset_id === annDatasetId; })){
+      select.value = annDatasetId;
+      annFillClasses();
+    }
+    annShow('', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annCurrentDataset(){
+  return annDatasets.find(function(dataset){ return dataset.dataset_id === annDatasetId; }) || null;
+}
+function annFillClasses(){
+  const select = document.getElementById('annClass');
+  const dataset = annCurrentDataset();
+  select.replaceChildren();
+  ((dataset && dataset.classes) || [{class_id:0, class_name:'present'}]).forEach(function(item){
+    const option = document.createElement('option');
+    option.value = item.class_name;
+    option.textContent = item.class_name;
+    select.appendChild(option);
+  });
+}
+async function annCreateDataset(){
+  const name = document.getElementById('annDatasetName').value.trim();
+  const view = document.getElementById('annDatasetView').value;
+  try{
+    const body = await annRead('/annotation/datasets', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:name, view:view})});
+    const newId = body.dataset.dataset_id;
+    document.getElementById('annDatasetName').value = '';
+    await annRefresh();
+    if(newId !== annDatasetId && annHasUnsaved()){
+      const select = document.getElementById('annDataset');
+      if(select) select.value = annDatasetId;
+      annPromptDiscard('dataset', newId);
+      annShow('Dataset created. Unsaved boxes are still in this browser.', true);
+      return;
+    }
+    const select = document.getElementById('annDataset');
+    if(select) select.value = newId;
+    await annSelectDataset(newId);
+    annShow('Dataset created.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annExportLines(report){
+  const images = report.images || {};
+  const accepted = report.accepted || {};
+  const invalid = report.excluded_invalid || [];
+  return [
+    'Dataset: ' + (report.dataset_name || ''),
+    'Train images: ' + (images.train || 0) + ' · accepted ' + (accepted.train || 0),
+    'Validation images: ' + (images.valid || 0) + ' · accepted ' + (accepted.valid || 0),
+    'Test images: ' + (images.test || 0) + ' · accepted ' + (accepted.test || 0),
+    'Accepted annotations: ' + (report.exported_annotations || 0),
+    'Draft excluded: ' + (report.excluded_draft || 0),
+    'Rejected excluded: ' + (report.excluded_rejected || 0),
+    'Invalid: ' + invalid.length,
+    'Files: ' + ((report.files || []).join(', ')),
+    'Output: ' + (report.relative_dir || ''),
+    'Status: ' + (report.written ? 'exported' : (report.ready === false ? 'not ready' : 'ready to export'))
+  ];
+}
+function annPaintExport(report){
+  const summary = document.getElementById('annExportSummary');
+  const actions = document.getElementById('annExportActions');
+  if(!summary || !actions || !report) return;
+  summary.textContent = annExportLines(report).join('\n');
+  actions.replaceChildren();
+  if(report.ready === false || report.written) return;
+  const confirm = document.createElement('button');
+  confirm.type = 'button';
+  confirm.className = 'btn small btn-main';
+  confirm.textContent = 'Confirm export';
+  confirm.onclick = annConfirmExport;
+  actions.appendChild(confirm);
+}
+async function annPreviewExport(){
+  if(!annDatasetId){ annShow('Select a dataset first.', true); return; }
+  try{
+    const body = await annRead('/annotation/datasets/' + encodeURIComponent(annDatasetId) + '/coco/preview');
+    annPaintExport(body.preview);
+    annShow(body.preview.message || '', body.preview.ready === false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annClearQuality(){
+  const summary = document.getElementById('annQualitySummary');
+  const actions = document.getElementById('annQualityActions');
+  const images = document.getElementById('annQualityImages');
+  if(summary) summary.textContent = '';
+  if(actions) actions.replaceChildren();
+  if(images) images.replaceChildren();
+}
+function annQualityLines(review){
+  const counts = review.counts || {};
+  const splits = review.splits || {};
+  const readiness = review.readiness || {};
+  const lines = [
+    'Dataset: ' + (review.dataset_name || ''),
+    'Readiness: ' + (readiness.label || ''),
+    'Images: ' + (counts.images || 0),
+    'Annotation rows: ' + (counts.annotation_rows || 0),
+    'Accepted: ' + (counts.accepted || 0),
+    'Draft: ' + (counts.draft || 0),
+    'Rejected: ' + (counts.rejected || 0),
+    'Deleted in revision history: ' + (counts.deleted || 0),
+    'Images without annotations: ' + (counts.images_without_annotations || 0),
+    'Images with accepted annotations: ' + (counts.images_with_accepted || 0)
+  ];
+  ['train', 'valid', 'test', 'capture'].forEach(function(split){
+    const bucket = splits[split] || {};
+    const label = split === 'valid' ? 'validation' : split;
+    lines.push(label + ': images ' + (bucket.images || 0) + ', accepted ' + (bucket.accepted || 0) + ', draft ' + (bucket.draft || 0) + ', rejected ' + (bucket.rejected || 0));
+  });
+  (review.classes || []).forEach(function(item){
+    lines.push('Class ' + item.class_id + ' ' + item.class_name + ': accepted ' + item.accepted + ', draft ' + item.draft + ', rejected ' + item.rejected);
+  });
+  Object.keys(review.sources || {}).forEach(function(source){
+    const bucket = review.sources[source];
+    lines.push('Source ' + source + ': ' + (bucket.total || 0));
+  });
+  const sam = review.sam2 || {};
+  lines.push('SAM2 accepted ' + (sam.accepted || 0) + ', polygons ' + (sam.valid_polygons || 0) + ', masks ' + (sam.valid_masks || 0) + ', without segmentation ' + (sam.without_usable_segmentation || 0));
+  lines.push('Structural issues: ' + ((review.issues || []).length));
+  lines.push('Review warnings: ' + ((review.warnings || []).length));
+  (readiness.reasons || []).forEach(function(reason){ lines.push(reason); });
+  if(review.relative_dir) lines.push('Report: ' + review.relative_dir);
+  return lines;
+}
+function annPaintQuality(review){
+  const summary = document.getElementById('annQualitySummary');
+  const actions = document.getElementById('annQualityActions');
+  const images = document.getElementById('annQualityImages');
+  if(!summary || !actions || !images || !review) return;
+  summary.textContent = annQualityLines(review).join('\n');
+  actions.replaceChildren();
+  if(!review.written){
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'btn small btn-main';
+    save.textContent = 'Save quality report';
+    save.onclick = annSaveQuality;
+    actions.appendChild(save);
+  }
+  const leave = document.createElement('button');
+  leave.type = 'button';
+  leave.className = 'btn small btn-ghost';
+  leave.textContent = 'Leave review';
+  leave.onclick = annLeaveReview;
+  actions.appendChild(leave);
+  images.replaceChildren();
+  (review.images || []).forEach(function(image){
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ann-item';
+    button.textContent = 'Overlay ' + image.filename + ' · ' + image.split;
+    button.onclick = function(){ annReviewImage(image.image_id); };
+    images.appendChild(button);
+  });
+}
+function annClearTraining(){
+  const summary = document.getElementById('annTrainingSummary');
+  const actions = document.getElementById('annTrainingActions');
+  if(summary) summary.textContent = '';
+  if(actions) actions.replaceChildren();
+}
+function annTrainingLines(report){
+  const summary = report.recommendations || {};
+  const lines = [
+    'Datasets: ' + (report.dataset_count || 0),
+    'Not suitable: ' + (summary.not_suitable || 0),
+    'Suitable after corrections: ' + (summary.suitable_after_corrections || 0),
+    'Suitable for training preparation: ' + (summary.suitable_for_preparation || 0),
+    report.selection || '',
+    report.note || ''
+  ];
+  if(report.project_recommendation){
+    lines.push(report.project_recommendation.label || '');
+    (report.project_recommendation.reasons || []).forEach(function(reason){ lines.push(reason); });
+  }
+  (report.datasets || []).forEach(function(dataset){
+    const counts = dataset.counts || {};
+    const recommendation = dataset.recommendation || {};
+    const coco = dataset.coco || {};
+    lines.push('');
+    lines.push(dataset.dataset_name + ': ' + (recommendation.label || ''));
+    lines.push('Images: ' + (counts.images || 0) + ', train ' + (counts.train_images || 0) + ', validation ' + (counts.validation_images || 0) + ', test ' + (counts.test_images || 0) + ', capture ' + (counts.capture_images || 0));
+    lines.push('Rows: ' + (counts.annotation_rows || 0) + ', accepted ' + (counts.accepted || 0) + ', draft ' + (counts.draft || 0) + ', rejected ' + (counts.rejected || 0) + ', deleted ' + (counts.deleted || 0));
+    lines.push('Images with no accepted annotations: ' + (counts.images_with_no_accepted || 0));
+    (dataset.classes || []).forEach(function(item){
+      lines.push('Class ' + item.class_id + ' ' + item.class_name + ': accepted ' + item.accepted + ', draft ' + item.draft + ', rejected ' + item.rejected);
+    });
+    Object.keys(dataset.sources || {}).forEach(function(source){
+      const bucket = dataset.sources[source] || {};
+      const status = bucket.status || {};
+      lines.push('Source ' + source + ': accepted ' + (status.accepted || 0) + ', draft ' + (status.draft || 0) + ', rejected ' + (status.rejected || 0));
+    });
+    lines.push('Structural errors: ' + ((dataset.errors || []).length));
+    lines.push('Warnings: ' + ((dataset.warnings || []).length));
+    lines.push(coco.note || '');
+    (recommendation.reasons || []).forEach(function(reason){ lines.push(reason); });
+  });
+  if(report.relative_dir) lines.push('Report: ' + report.relative_dir);
+  return lines;
+}
+function annPaintTraining(report){
+  const summary = document.getElementById('annTrainingSummary');
+  const actions = document.getElementById('annTrainingActions');
+  if(!summary || !actions || !report) return;
+  summary.textContent = annTrainingLines(report).join('\n');
+  actions.replaceChildren();
+  if(report.written) return;
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.className = 'btn small btn-main';
+  save.textContent = 'Save readiness report';
+  save.onclick = annSaveTraining;
+  actions.appendChild(save);
+}
+function annClearBuilder(){
+  const summary = document.getElementById('annBuilderSummary');
+  const actions = document.getElementById('annBuilderActions');
+  const versions = document.getElementById('annBuilderVersions');
+  if(summary) summary.textContent = '';
+  if(actions) actions.replaceChildren();
+  if(versions) versions.replaceChildren();
+  annClearVersions();
+}
+function annBuilderLines(preview){
+  const lines = [
+    'Project: ' + (preview.project_name || ''),
+    'Dataset: ' + (preview.dataset_name || 'none selected'),
+    preview.message || '',
+    'Images: ' + (preview.images || 0),
+    'Train: ' + (preview.train_images || 0),
+    'Validation: ' + (preview.validation_images || 0),
+    'Test: ' + (preview.test_images || 0),
+    'Capture excluded: ' + (preview.capture_images || 0),
+    'Accepted: ' + (preview.accepted || 0),
+    'Draft: ' + (preview.draft || 0),
+    'Rejected: ' + (preview.rejected || 0),
+    'Deleted: ' + (preview.deleted || 0),
+    'Images with no accepted annotations: ' + (preview.images_without_accepted || 0),
+    'Invalid annotations: ' + (preview.invalid_annotations || 0),
+    'Missing images: ' + (preview.missing_images || 0),
+    'Build: ' + (preview.eligible ? 'ready' : 'not ready')
+  ];
+  (preview.classes || []).forEach(function(item){
+    lines.push('Class ' + item.class_id + ' ' + item.class_name + ': accepted ' + item.accepted + ', draft ' + item.draft + ', rejected ' + item.rejected);
+  });
+  (preview.errors || []).forEach(function(item){ lines.push(item.message); });
+  (preview.warnings || []).forEach(function(item){ lines.push(item.message); });
+  return lines;
+}
+function annPaintBuilder(preview){
+  const summary = document.getElementById('annBuilderSummary');
+  const actions = document.getElementById('annBuilderActions');
+  if(!summary || !actions || !preview) return;
+  summary.textContent = annBuilderLines(preview).join('\n');
+  actions.replaceChildren();
+  if(!preview.eligible) return;
+  const build = document.createElement('button');
+  build.type = 'button';
+  build.className = 'btn small btn-main';
+  build.textContent = 'Build dataset';
+  build.onclick = annBuildDataset;
+  actions.appendChild(build);
+}
+function annPaintVersions(versions){
+  const host = document.getElementById('annBuilderVersions');
+  if(!host) return;
+  host.replaceChildren();
+  (versions || []).forEach(function(version){
+    const row = document.createElement('div');
+    row.className = 'row';
+    const details = document.createElement('button');
+    details.type = 'button';
+    details.className = 'btn small btn-sec';
+    details.textContent = 'View ' + version.version_id.slice(0, 8);
+    details.onclick = function(){ annVersionDetails(version.version_id); };
+    const verify = document.createElement('button');
+    verify.type = 'button';
+    verify.className = 'btn small btn-sec';
+    verify.textContent = 'Verify';
+    verify.onclick = function(){ annVerifyVersion(version.version_id); };
+    row.appendChild(details);
+    row.appendChild(verify);
+    host.appendChild(row);
+  });
+}
+function annMasterPayload(){
+  return {
+    dataset_id: annDatasetId,
+    version_name: (document.getElementById('annMasterName').value || '').trim(),
+    split_mode: document.getElementById('annMasterSplit').value,
+    seed: Number(document.getElementById('annMasterSeed').value),
+    ratios: {train: 0.7, val: 0.2, test: 0.1}
+  };
+}
+function annPaintMaster(report){
+  const lines = [
+    'Status: ' + (report.eligible ? 'draft can be published' : 'not publishable'),
+    'Images: ' + (report.image_count || 0),
+    'Annotations: ' + (report.annotation_count || 0),
+    'Train / val / test: ' + ((report.split_counts || {}).train || 0) + ' / ' + ((report.split_counts || {}).val || 0) + ' / ' + ((report.split_counts || {}).test || 0)
+  ];
+  (report.classes || []).forEach(function(item){
+    lines.push('Class ' + item.class_id + ': ' + item.class_name);
+  });
+  (report.errors || []).forEach(function(item){ lines.push(item.message); });
+  (report.excluded || []).forEach(function(item){ lines.push(item.message); });
+  document.getElementById('annMasterSummary').textContent = lines.join('\n');
+}
+async function annValidateMaster(){
+  if(!annDatasetId){ annShow('Select a dataset first.', true); return; }
+  try{
+    const body = await annRead('/annotation/coco-master/validate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(annMasterPayload())});
+    annPaintMaster(body.report);
+    annShow(body.report.eligible ? 'Validation passed. The version was not published.' : (body.report.errors[0] || {}).message, !body.report.eligible);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annPublishMaster(){
+  if(!annDatasetId){ annShow('Select a dataset first.', true); return; }
+  const payload = annMasterPayload();
+  payload.confirm = true;
+  try{
+    const body = await annRead('/annotation/coco-master/publish', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const version = body.version;
+    document.getElementById('annMasterSummary').textContent = [
+      'Published ' + version.version_name + ' (' + version.version_id + ')',
+      'Status: published, not editable',
+      'Checksum: ' + version.manifest_sha256,
+      'Train / val / test: ' + version.split_counts.train + ' / ' + version.split_counts.val + ' / ' + version.split_counts.test
+    ].join('\n');
+    annShow(version.message || 'Published an immutable COCO dataset version.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annPreviewDataset(){
+  if(!annDatasetId){
+    try{
+      const body = await annRead('/annotation/training-dataset/preview');
+      annPaintBuilder(body.preview);
+      annShow(body.preview.message || 'No datasets available.', !body.preview.eligible);
+    }catch(error){
+      annShow(error.message, true);
+    }
+    return;
+  }
+  try{
+    const body = await annRead('/annotation/training-dataset/preview?dataset_id=' + encodeURIComponent(annDatasetId));
+    annPaintBuilder(body.preview);
+    const versions = await annRead('/annotation/training-dataset/versions?dataset_id=' + encodeURIComponent(annDatasetId));
+    annPaintVersions(versions.versions);
+    annShow(body.preview.message || '', !body.preview.eligible);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annBuildDataset(){
+  if(!annDatasetId){ annShow('Select a source dataset.', true); return; }
+  try{
+    const body = await annRead('/annotation/training-dataset/build', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({dataset_id:annDatasetId, confirm:true})});
+    annShow(body.report.message || 'Dataset version created. No model training was started.', false);
+    const versions = await annRead('/annotation/training-dataset/versions?dataset_id=' + encodeURIComponent(annDatasetId));
+    annPaintVersions(versions.versions);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annVerifyVersion(versionId){
+  if(!confirm('Verify this dataset version and record the result? Dataset files are not changed.')) return;
+  try{
+    const body = await annRead('/annotation/training-dataset/versions/' + encodeURIComponent(versionId) + '/verify', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true})});
+    const verification = body.verification || {};
+    annShow(verification.result === 'passed' ? 'Dataset verification passed and was recorded.' : 'Dataset verification failed and was recorded.', verification.result !== 'passed');
+    if(document.getElementById('annVersionList') && document.getElementById('annVersionList').childNodes.length) annLoadVersions();
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annClearVersions(){
+  ['annVersionSummary', 'annVersionDetails'].forEach(function(id){
+    const node = document.getElementById(id);
+    if(node) node.textContent = '';
+  });
+  ['annVersionList', 'annVersionComparePick'].forEach(function(id){
+    const node = document.getElementById(id);
+    if(node) node.replaceChildren();
+  });
+  const reason = document.getElementById('annArchiveReason');
+  if(reason) reason.value = '';
+}
+function annVersionAction(label, className, click){
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.textContent = label;
+  button.onclick = click;
+  return button;
+}
+async function annVersionPost(versionId, action, body, success){
+  try{
+    const payload = await annRead('/annotation/training-dataset/versions/' + encodeURIComponent(versionId) + '/' + action, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    annShow(success, false);
+    await annLoadVersions();
+    if(payload.version) annShowVersionDetails(payload.version);
+    return payload;
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annShowVersionDetails(details){
+  const host = document.getElementById('annVersionDetails');
+  if(!host || !details) return;
+  const splits = details.split_counts || {};
+  const lines = [
+    'Version: ' + (details.version_id || ''),
+    'Project: ' + (details.project_name || ''),
+    'Dataset: ' + (details.dataset_name || '') + ' (' + (details.dataset_id || '') + ')',
+    'Created: ' + (details.created_at || '') + ' by ' + (details.created_by || ''),
+    'Status: ' + (details.lifecycle || ''),
+    'Format: ' + (details.format || ''),
+    'Images: ' + (details.image_count || 0),
+    'Train: ' + (splits.train || 0),
+    'Validation: ' + (splits.val || 0),
+    'Test: ' + (splits.test || 0),
+    'Annotations: ' + (details.annotation_count || 0),
+    'Manifest checksum: ' + (details.manifest_sha256 || ''),
+    'Directory: ' + (details.relative_dir || ''),
+    'Selected: ' + (details.selected ? 'yes' : 'no'),
+    'Archived: ' + (details.archived ? 'yes' : 'no')
+  ];
+  if(details.archive_reason) lines.push('Archive reason: ' + details.archive_reason);
+  (details.classes || []).forEach(function(item){
+    lines.push('Class ' + item.class_id + ': ' + item.class_name);
+  });
+  const summary = details.preparation_summary || {};
+  if(summary.message) lines.push(summary.message);
+  const last = details.last_verification;
+  lines.push(last ? ('Last verification: ' + last.result + ' at ' + last.created_at) : 'Last verification: none');
+  (details.source_annotations || []).slice(0, 20).forEach(function(item){
+    lines.push('Annotation ' + item.annotation_id + ' on ' + item.filename + ' class ' + item.class_id);
+  });
+  host.textContent = lines.join('\n');
+}
+async function annLoadVersions(){
+  try{
+    const body = await annRead('/annotation/training-dataset/versions' + (annDatasetId ? ('?dataset_id=' + encodeURIComponent(annDatasetId)) : ''));
+    const versions = body.versions || [];
+    const summary = document.getElementById('annVersionSummary');
+    const list = document.getElementById('annVersionList');
+    const pick = document.getElementById('annVersionComparePick');
+    if(summary) summary.textContent = body.message || (body.selected_version_id ? ('Selected for later training: ' + body.selected_version_id) : 'No version is selected for later training.');
+    if(!list || !pick) return;
+    list.replaceChildren();
+    pick.replaceChildren();
+    const selectA = document.createElement('select');
+    const selectB = document.createElement('select');
+    [selectA, selectB].forEach(function(select){
+      const empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = 'Select a version';
+      select.appendChild(empty);
+    });
+    versions.forEach(function(version){
+      const row = document.createElement('div');
+      row.className = 'row';
+      const label = document.createElement('span');
+      label.className = 'meta';
+      label.textContent = version.version_id.slice(0, 8) + ' · ' + (version.created_at || '') + ' · images ' + (version.image_count || 0) + ' · annotations ' + (version.annotation_count || 0) + ' · ' + (version.lifecycle || 'draft') + ' · ' + (version.last_verification_result || 'not verified') + (version.selected ? ' · selected' : '');
+      row.appendChild(label);
+      row.appendChild(annVersionAction('Details', 'btn small btn-sec', function(){ annVersionDetails(version.version_id); }));
+      row.appendChild(annVersionAction('History', 'btn small btn-sec', function(){ annVersionHistory(version.version_id); }));
+      if(!currentUser || currentUser.role === 'admin' || currentUser.role === 'maintenance'){
+        row.appendChild(annVersionAction('Verify', 'btn small btn-sec', function(){ annVerifyVersion(version.version_id); }));
+        if(version.lifecycle !== 'archived') row.appendChild(annVersionAction('Mark verified', 'btn small btn-sec', function(){ annMarkVerified(version.version_id); }));
+        if(version.selectable) row.appendChild(annVersionAction('Select', 'btn small btn-main', function(){ annSelectVersion(version.version_id); }));
+        if(version.lifecycle !== 'archived') row.appendChild(annVersionAction('Archive', 'btn small btn-ghost', function(){ annArchiveVersion(version.version_id); }));
+        if(version.lifecycle === 'archived') row.appendChild(annVersionAction('Restore', 'btn small btn-sec', function(){ annRestoreVersion(version.version_id); }));
+      }
+      list.appendChild(row);
+      [selectA, selectB].forEach(function(select){
+        const option = document.createElement('option');
+        option.value = version.version_id;
+        option.textContent = version.version_id.slice(0, 8) + ' · ' + (version.lifecycle || 'draft');
+        select.appendChild(option);
+      });
+    });
+    if(versions.length > 1){
+      pick.appendChild(selectA);
+      pick.appendChild(selectB);
+      pick.appendChild(annVersionAction('Compare', 'btn small btn-sec', function(){ annCompareVersions(selectA.value, selectB.value); }));
+    }
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annVersionDetails(versionId){
+  try{
+    const body = await annRead('/annotation/training-dataset/versions/' + encodeURIComponent(versionId));
+    annShowVersionDetails(body.details);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annVersionHistory(versionId){
+  try{
+    const body = await annRead('/annotation/training-dataset/versions/' + encodeURIComponent(versionId) + '/verification-history');
+    const lines = (body.history || []).map(function(item){
+      return item.created_at + ' · ' + item.result + ' · ' + item.user_id + (item.failure_details && item.failure_details.length ? ' · ' + item.failure_details.join(' ') : '');
+    });
+    const host = document.getElementById('annVersionDetails');
+    if(host) host.textContent = lines.length ? lines.join('\n') : 'No verification history.';
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annCompareVersions(versionA, versionB){
+  if(!versionA || !versionB){ annShow('Select two versions.', true); return; }
+  try{
+    const body = await annRead('/annotation/training-dataset/versions/compare?version_a=' + encodeURIComponent(versionA) + '&version_b=' + encodeURIComponent(versionB));
+    const comparison = body.comparison || {};
+    const images = comparison.images || {};
+    const annotations = comparison.annotations || {};
+    const classes = comparison.class_mapping || {};
+    const lines = ['Comparison baseline ' + (comparison.version_a || '') + ' against ' + (comparison.version_b || '')];
+    if(images.available){
+      lines.push('Added images: ' + (images.added || []).map(function(item){ return item.filename; }).join(', ') || 'none');
+      lines.push('Removed images: ' + (images.removed || []).map(function(item){ return item.filename; }).join(', ') || 'none');
+      lines.push('Split changes: ' + ((images.split_changes || []).length));
+    }else lines.push(images.reason || 'Image comparison is unavailable.');
+    if(annotations.available){
+      lines.push('Added annotations: ' + ((annotations.added || []).length));
+      lines.push('Removed annotations: ' + ((annotations.removed || []).length));
+      lines.push('Geometry changes: ' + ((annotations.geometry_changes || []).length));
+    }else lines.push(annotations.reason || 'Annotation comparison is unavailable.');
+    if(classes.available) lines.push('Class mapping changes: ' + ((classes.added || []).length + (classes.removed || []).length + (classes.changed || []).length));
+    else lines.push(classes.reason || 'Class mapping comparison is unavailable.');
+    const host = document.getElementById('annVersionDetails');
+    if(host) host.textContent = lines.join('\n');
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annMarkVerified(versionId){
+  if(!confirm('Mark this dataset verified after an integrity check? Dataset files are not changed.')) return;
+  annVersionPost(versionId, 'status', {confirm:true, status:'verified'}, 'Version marked verified. No training was started.');
+}
+function annSelectVersion(versionId){
+  if(!confirm('Select this verified dataset for future training preparation? This does not train a model.')) return;
+  annVersionPost(versionId, 'select', {confirm:true}, 'Version selected for future training preparation. No training was started.');
+}
+function annArchiveVersion(versionId){
+  const reason = (document.getElementById('annArchiveReason').value || '').trim();
+  if(!reason){ annShow('Enter a reason for archiving this version.', true); return; }
+  if(!confirm('Archive this dataset version? Files stay in place and it cannot be selected for training.')) return;
+  annVersionPost(versionId, 'archive', {confirm:true, reason:reason}, 'Version archived. Files were not deleted.');
+}
+function annRestoreVersion(versionId){
+  if(!confirm('Restore this dataset version? Integrity is checked first. Files are not deleted.')) return;
+  annVersionPost(versionId, 'restore', {confirm:true}, 'Version restored. No training was started.');
+}
+async function annAssessTraining(){
+  try{
+    const body = await annRead('/annotation/training-readiness');
+    annPaintTraining(body.assessment);
+    annShow('Training readiness is ready to review. Nothing was changed.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annSaveTraining(){
+  try{
+    const body = await annRead('/annotation/training-readiness', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true})});
+    annPaintTraining(body.report);
+    annShow('Readiness report saved. Annotations were not changed.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annReviewQuality(){
+  if(!annDatasetId){ annShow('Select a dataset first.', true); return; }
+  try{
+    const body = await annRead('/annotation/datasets/' + encodeURIComponent(annDatasetId) + '/quality');
+    annPaintQuality(body.review);
+    const readiness = body.review.readiness || {};
+    annShow((readiness.label || 'Review finished.') + ' ' + ((readiness.reasons || [])[0] || ''), readiness.level === 'not_ready');
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annSaveQuality(){
+  if(!annDatasetId){ annShow('Select a dataset first.', true); return; }
+  try{
+    const body = await annRead('/annotation/datasets/' + encodeURIComponent(annDatasetId) + '/quality', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({confirm:true})
+    });
+    annPaintQuality(body.report);
+    annShow('Quality report saved.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annReviewImage(imageId, force){
+  if(!force && annHasUnsaved()){
+    annPromptDiscard('review', imageId);
+    return;
+  }
+  annReviewOnly = true;
+  await annOpenImage(imageId, true);
+  annShow('Review overlay only. Stored boxes and polygons are shown. Nothing is saved.', false);
+}
+function annLeaveReview(){
+  annReviewOnly = false;
+  annRender();
+  annShow('Review overlay closed. Editing is available again.', false);
+}
+async function annConfirmExport(){
+  if(!annDatasetId){ annShow('Select a dataset first.', true); return; }
+  try{
+    const body = await annRead('/annotation/datasets/' + encodeURIComponent(annDatasetId) + '/coco', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({confirm:true})
+    });
+    annPaintExport(body.report);
+    annShow(body.report.message || 'Export finished.', body.report.ready === false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annIsUnsaved(box){
+  return !box || !box.annotation_id || box.status === 'unsaved';
+}
+function annHasUnsaved(){
+  return annBoxes.some(annIsUnsaved);
+}
+function annSyncUnsaved(){
+  const panel = document.getElementById('annUnsaved');
+  const text = document.getElementById('annUnsavedText');
+  if(!panel || !text) return;
+  const count = annBoxes.filter(annIsUnsaved).length;
+  if(!count && !annPending){
+    panel.classList.add('hidden');
+    return;
+  }
+  panel.classList.remove('hidden');
+  const noun = count === 1 ? 'box is' : 'boxes are';
+  const stored = count === 1 ? 'It is not in the project database.' : 'They are not in the project database.';
+  let line = count + ' unsaved ' + noun + ' in this browser only. ' + stored;
+  if(annPending) line += ' Discard them to continue, or keep editing.';
+  text.textContent = line;
+}
+function annPromptDiscard(action, value){
+  annPending = {action: action, value: value};
+  annSyncUnsaved();
+  annShow('Unsaved boxes stay in this browser until you save or discard them.', true);
+}
+function annCancelDiscard(){
+  annPending = null;
+  const select = document.getElementById('annDataset');
+  if(select) select.value = annDatasetId;
+  annSyncUnsaved();
+}
+async function annClearEditor(){
+  annPending = null;
+  annDatasetId = '';
+  annDatasets = [];
+  annProjectId = '';
+  annImageId = '';
+  annImage = null;
+  annMeta = null;
+  annBoxes = [];
+  annSelected = -1;
+  annFlags = {};
+  annFlagCounts = {};
+  annImageList = [];
+  annRevisions = [];
+  annClearPrompts(false);
+  annClearTraining();
+  annClearBuilder();
+  const images = document.getElementById('annImages');
+  if(images) images.replaceChildren();
+  const imageMeta = document.getElementById('annImageMeta');
+  if(imageMeta) imageMeta.textContent = 'Open a project, then choose an image.';
+  const boxMeta = document.getElementById('annBoxMeta');
+  if(boxMeta) boxMeta.textContent = 'Draw a box, then save or accept it.';
+  annRender();
+  annSyncUnsaved();
+  const screen = document.getElementById('annotateScreen');
+  if(screen && !screen.classList.contains('hidden')) await annRefresh();
+}
+async function annDiscardUnsaved(){
+  const pending = annPending;
+  const imageId = annImageId;
+  annPending = null;
+  annBoxes = annBoxes.filter(function(box){ return box.annotation_id && box.status !== 'unsaved'; });
+  annSelected = -1;
+  if(pending && pending.action === 'dataset'){
+    await annSelectDataset(pending.value);
+    annSyncUnsaved();
+    annShow('Unsaved boxes were discarded.', false);
+    return;
+  }
+  if(pending && pending.action === 'image'){
+    await annOpenImage(pending.value, true);
+    annShow('Unsaved boxes were discarded.', false);
+    return;
+  }
+  if(pending && pending.action === 'review'){
+    await annReviewImage(pending.value, true);
+    annShow('Unsaved boxes were discarded.', false);
+    return;
+  }
+  if(pending && pending.action === 'project'){
+    pmSelected = pending.value;
+    await pmOpen(false);
+    annShow('Unsaved boxes were discarded.', false);
+    return;
+  }
+  if(pending && pending.action === 'close'){
+    await pmClose(!!pending.value);
+    annShow('Unsaved boxes were discarded.', false);
+    return;
+  }
+  if(pending && pending.action === 'project-reload'){
+    annDatasetId = '';
+    annImageId = '';
+    annImage = null;
+    annMeta = null;
+    annBoxes = [];
+    annProjectId = '';
+    await annRefresh();
+    annShow('Unsaved boxes were discarded.', false);
+    return;
+  }
+  if(imageId) await annOpenImage(imageId, true);
+  else annRender();
+  annShow('Unsaved boxes were discarded. Saved annotations were reloaded.', false);
+}
+function annDatasetChanged(datasetId){
+  const next = datasetId || '';
+  if(next === annDatasetId) return;
+  if(annHasUnsaved()){
+    const select = document.getElementById('annDataset');
+    if(select) select.value = annDatasetId;
+    annPromptDiscard('dataset', next);
+    return;
+  }
+  annSelectDataset(next);
+}
+async function annSelectDataset(datasetId){
+  const next = datasetId || '';
+  const changed = next !== annDatasetId;
+  annDatasetId = next;
+  if(changed){
+    annImageId = '';
+    annImage = null;
+    annMeta = null;
+    annBoxes = [];
+    annSelected = -1;
+    annFlags = {};
+    annFlagCounts = {};
+    annImageList = [];
+    annRevisions = [];
+    annClearPrompts(false);
+    const imageMeta = document.getElementById('annImageMeta');
+    if(imageMeta) imageMeta.textContent = 'Choose an image.';
+    const boxMeta = document.getElementById('annBoxMeta');
+    if(boxMeta) boxMeta.textContent = 'Draw a box, then save or accept it.';
+    annReviewOnly = false;
+    annClearQuality();
+    annClearBuilder();
+    annRender();
+  }
+  annFillClasses();
+  const exportSummary = document.getElementById('annExportSummary');
+  const exportActions = document.getElementById('annExportActions');
+  if(exportSummary) exportSummary.textContent = '';
+  if(exportActions) exportActions.replaceChildren();
+  const list = document.getElementById('annImages');
+  list.replaceChildren();
+  if(!annDatasetId) return;
+  try{
+    const body = await annRead('/annotation/datasets/' + encodeURIComponent(annDatasetId) + '/images');
+    annImageList = body.images || [];
+    await annLoadFlags();
+    annPaintImages();
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annLoadFlags(){
+  annFlags = {};
+  annFlagCounts = {};
+  if(!annDatasetId) return;
+  try{
+    const body = await annRead('/annotation/datasets/' + encodeURIComponent(annDatasetId) + '/review-flags');
+    const review = body.review || {};
+    annFlagCounts = review.counts || {};
+    (review.annotations || []).forEach(function(item){
+      annFlags[item.annotation_id] = item;
+    });
+    annPaintFilterSummary();
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annSetFilter(name){
+  annFilter = name || 'all';
+  document.querySelectorAll('#annFilters [data-ann-filter]').forEach(function(button){
+    const on = button.getAttribute('data-ann-filter') === annFilter;
+    button.classList.toggle('btn-sec', on);
+    button.classList.toggle('btn-ghost', !on);
+  });
+  annPaintImages();
+  annRender();
+}
+function annPaintFilterSummary(){
+  const summary = document.getElementById('annFilterSummary');
+  if(!summary) return;
+  summary.textContent = 'Draft ' + (annFlagCounts.draft || 0)
+    + ', accepted ' + (annFlagCounts.accepted || 0)
+    + ', rejected ' + (annFlagCounts.rejected || 0)
+    + ', small ' + (annFlagCounts.small || 0)
+    + ', partial overlap ' + (annFlagCounts.overlap || 0)
+    + '. Filters do not change annotation status.';
+}
+function annFlag(box){
+  return (box && box.annotation_id && annFlags[box.annotation_id]) || {};
+}
+function annBoxMatches(box){
+  if(annFilter === 'all') return true;
+  if(annFilter === 'draft' || annFilter === 'accepted' || annFilter === 'rejected') return box.status === annFilter;
+  const flag = annFlag(box);
+  if(annFilter === 'small') return !!flag.small;
+  if(annFilter === 'overlap') return !!flag.overlap;
+  return true;
+}
+function annImageMatches(image){
+  if(annFilter === 'all') return true;
+  if(annFilter === 'draft') return (image.draft_count || 0) > 0;
+  if(annFilter === 'accepted') return (image.accepted_count || 0) > 0;
+  if(annFilter === 'rejected') return (image.rejected_count || 0) > 0;
+  return annImageListFlags(image.image_id, annFilter);
+}
+function annImageListFlags(imageId, kind){
+  return Object.keys(annFlags).some(function(id){
+    const item = annFlags[id];
+    return item.image_id === imageId && ((kind === 'small' && item.small) || (kind === 'overlap' && item.overlap));
+  });
+}
+function annPaintImages(){
+  const list = document.getElementById('annImages');
+  if(!list) return;
+  list.replaceChildren();
+  annImageList.forEach(function(image){
+    if(!annImageMatches(image)) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ann-item' + (image.image_id === annImageId ? ' on' : '');
+    button.textContent = image.filename + ' · ' + image.width + '×' + image.height + ' · ' + image.split
+      + ' · draft ' + image.draft_count + ', accepted ' + image.accepted_count + ', rejected ' + image.rejected_count;
+    button.onclick = function(){ annReviewOnly = false; annOpenImage(image.image_id); };
+    list.appendChild(button);
+  });
+}
+function annVisibleImages(){
+  return annImageList.filter(annImageMatches);
+}
+async function annStepImage(delta){
+  const images = annVisibleImages();
+  if(!images.length){ annShow('No images match this review filter.', true); return; }
+  let index = images.findIndex(function(image){ return image.image_id === annImageId; });
+  if(index < 0) index = delta > 0 ? -1 : 0;
+  const next = images[(index + delta + images.length) % images.length];
+  await annOpenImage(next.image_id);
+}
+async function annUpload(){
+  const input = document.getElementById('annFile');
+  if(!annDatasetId){ annShow('Create or select a dataset first.', true); return; }
+  if(!input.files || !input.files[0]){ annShow('Choose an image first.', true); return; }
+  const form = new FormData();
+  form.append('file', input.files[0]);
+  form.append('split', document.getElementById('annSplit').value);
+  try{
+    const body = await annRead('/annotation/datasets/' + encodeURIComponent(annDatasetId) + '/images', {method:'POST', body:form});
+    input.value = '';
+    await annSelectDataset(annDatasetId);
+    await annOpenImage(body.image.image_id);
+    annShow(body.image.duplicate ? 'This image is already in the dataset.' : 'Image added.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annOpenImage(imageId, force){
+  if(!force && imageId !== annImageId && annHasUnsaved()){
+    annPromptDiscard('image', imageId);
+    return;
+  }
+  annImageId = imageId;
+  annSelected = -1;
+  annDrag = null;
+  annClearPrompts(false);
+  try{
+    const meta = await annRead('/annotation/images/' + encodeURIComponent(imageId));
+    const saved = await annRead('/annotation/images/' + encodeURIComponent(imageId) + '/annotations');
+    annMeta = meta.image;
+    annBoxes = saved.annotations || [];
+    const picture = new Image();
+    picture.onload = function(){
+      annImage = picture;
+      annFit();
+      annPaintDetails();
+    };
+    picture.src = '/annotation/images/' + encodeURIComponent(imageId) + '/file?t=' + Date.now();
+    await annSelectDataset(annDatasetId);
+    document.getElementById('annImageMeta').textContent = annMeta.filename + ' · ' + annMeta.width + '×' + annMeta.height + ' · ' + annMeta.split
+      + ' · ' + annBoxes.length + ' annotations';
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annSetTool(tool){
+  annTool = tool;
+  document.getElementById('annStage').classList.toggle('pan', tool === 'pan');
+  [['draw','annDrawBtn'],['pan','annPanBtn'],['positive','annPosBtn'],['negative','annNegBtn'],['box','annBoxBtn']].forEach(function(item){
+    const button = document.getElementById(item[1]);
+    if(button) button.classList.toggle('btn-main', item[0] === tool);
+  });
+}
+async function annSamStatus(){
+  const el = document.getElementById('annSamStatus');
+  if(!el) return;
+  try{
+    const body = await annRead('/annotation/sam2/status');
+    const sam = body.sam2 || {};
+    const present = sam.checkpoint_present ? 'checkpoint found' : 'checkpoint missing';
+    el.textContent = 'SAM 2.1 ' + (sam.model_version || '') + ' · ' + (sam.state || 'unloaded') + ' · ' + present
+      + (sam.error ? ' · ' + sam.error : '');
+  }catch(error){
+    el.textContent = error.message;
+  }
+}
+function annClearPrompts(redraw){
+  annPositive = [];
+  annNegative = [];
+  annPromptBox = null;
+  annCandidates = [];
+  annCandidate = -1;
+  const score = document.getElementById('annSamScore');
+  if(score) score.textContent = '';
+  const list = document.getElementById('annCandidates');
+  if(list) list.replaceChildren();
+  if(redraw !== false) annRender();
+}
+function annImagePoint(event){
+  const rect = document.getElementById('annCanvas').getBoundingClientRect();
+  return AnnotationShapes.toImage(annView, event.clientX - rect.left, event.clientY - rect.top);
+}
+function annFit(){
+  const canvas = document.getElementById('annCanvas');
+  if(!annImage || !canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  annView = AnnotationShapes.fit(rect.width, rect.height, annImage.naturalWidth, annImage.naturalHeight);
+  annRender();
+}
+function annZoom(factor){
+  const canvas = document.getElementById('annCanvas');
+  if(!annImage || !canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  annView = AnnotationShapes.zoomAt(annView, factor, rect.width / 2, rect.height / 2);
+  annRender();
+}
+function annNormalize(x1, y1, x2, y2){
+  return AnnotationShapes.boxFrom(x1, y1, x2, y2, annImage.naturalWidth, annImage.naturalHeight);
+}
+function annRender(){
+  const canvas = document.getElementById('annCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(1, Math.floor(rect.width * dpr));
+  const height = Math.max(1, Math.floor(rect.height * dpr));
+  if(canvas.width !== width || canvas.height !== height){
+    canvas.width = width;
+    canvas.height = height;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(0, 0, rect.width, rect.height);
+  if(!annImage) return;
+  ctx.setTransform(annView.scale * dpr, 0, 0, annView.scale * dpr, annView.x * dpr, annView.y * dpr);
+  ctx.drawImage(annImage, 0, 0);
+  const candidate = annCandidates[annCandidate];
+  if(candidate && candidate.polygon && candidate.polygon.length){
+    ctx.beginPath();
+    candidate.polygon.forEach(function(point, index){
+      if(index === 0) ctx.moveTo(point[0], point[1]);
+      else ctx.lineTo(point[0], point[1]);
+    });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(37,99,235,0.35)';
+    ctx.fill();
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 2 / annView.scale;
+    ctx.stroke();
+    if(candidate.bbox){
+      const px = (candidate.bbox.bbox_cx - candidate.bbox.bbox_width / 2) * annImage.naturalWidth;
+      const py = (candidate.bbox.bbox_cy - candidate.bbox.bbox_height / 2) * annImage.naturalHeight;
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.strokeRect(px, py, candidate.bbox.bbox_width * annImage.naturalWidth, candidate.bbox.bbox_height * annImage.naturalHeight);
+    }
+  }
+  function annDot(point, color){
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(point.x, point.y, 4 / annView.scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  annPositive.forEach(function(point){ annDot(point, '#16a34a'); });
+  annNegative.forEach(function(point){ annDot(point, '#dc2626'); });
+  if(annPromptBox){
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2 / annView.scale;
+    ctx.strokeRect(annPromptBox.x1, annPromptBox.y1, annPromptBox.x2 - annPromptBox.x1, annPromptBox.y2 - annPromptBox.y1);
+  }
+  annBoxes.forEach(function(box, index){
+    const px = (box.bbox_cx - box.bbox_width / 2) * annImage.naturalWidth;
+    const py = (box.bbox_cy - box.bbox_height / 2) * annImage.naturalHeight;
+    const pw = box.bbox_width * annImage.naturalWidth;
+    const ph = box.bbox_height * annImage.naturalHeight;
+    const flag = annFlag(box);
+    const visible = annBoxMatches(box);
+    ctx.globalAlpha = visible ? 1 : 0.2;
+    ctx.strokeStyle = box.status === 'accepted' ? '#16a34a' : (box.status === 'rejected' ? '#dc2626' : '#f59e0b');
+    ctx.lineWidth = (index === annSelected ? 3 : 2) / annView.scale;
+    ctx.strokeRect(px, py, pw, ph);
+    if(flag.small || flag.overlap){
+      ctx.strokeStyle = flag.overlap ? '#7c3aed' : '#fb923c';
+      ctx.lineWidth = (index === annSelected ? 4 : 3) / annView.scale;
+      ctx.strokeRect(px - 2, py - 2, pw + 4, ph + 4);
+    }
+    ctx.globalAlpha = 1;
+    const polygon = annStoredPolygon(box);
+    if(polygon){
+      ctx.beginPath();
+      polygon.forEach(function(point, pointIndex){
+        const x = Number(point[0]) * annImage.naturalWidth;
+        const y = Number(point[1]) * annImage.naturalHeight;
+        if(pointIndex === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.stroke();
+    }
+  });
+  if(annDrag && (annDrag.mode === 'draw' || annDrag.mode === 'box')){
+    const box = annNormalize(annDrag.x1, annDrag.y1, annDrag.x2, annDrag.y2);
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 2 / annView.scale;
+    ctx.strokeRect((box.bbox_cx - box.bbox_width / 2) * annImage.naturalWidth, (box.bbox_cy - box.bbox_height / 2) * annImage.naturalHeight, box.bbox_width * annImage.naturalWidth, box.bbox_height * annImage.naturalHeight);
+  }
+  annPaintDetails();
+  annSyncUnsaved();
+}
+function annPaintDetails(){
+  const meta = document.getElementById('annBoxMeta');
+  const list = document.getElementById('annList');
+  list.replaceChildren();
+  annBoxes.forEach(function(box, index){
+    if(!annBoxMatches(box) && index !== annSelected) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    const flag = annFlag(box);
+    button.className = 'ann-item' + (index === annSelected ? ' on' : '')
+      + (box.status ? ' ' + box.status : '')
+      + (flag.small ? ' small' : '')
+      + (flag.overlap ? ' overlap' : '');
+    const local = annIsUnsaved(box);
+    const marks = [];
+    if(flag.small) marks.push('small');
+    if(flag.overlap) marks.push('overlap');
+    button.textContent = annReviewOnly && box.annotation_id
+      ? (box.annotation_id + ' · ' + (box.class_name || 'present') + ' · ' + (box.source || '') + ' · ' + (box.status || ''))
+      : ((box.class_name || 'present') + ' · ' + (local ? 'unsaved' : box.status)
+      + (local ? ' · not saved' : '')
+      + (marks.length ? ' · ' + marks.join(', ') : '')
+      + ' · ' + Number(box.bbox_cx).toFixed(3) + ', ' + Number(box.bbox_cy).toFixed(3));
+    button.onclick = function(){ annSelectBox(index); };
+    list.appendChild(button);
+  });
+  const box = annBoxes[annSelected];
+  if(!box){
+    meta.textContent = 'Draw a box, then save or accept it.';
+    const revisionMeta = document.getElementById('annRevisionMeta');
+    if(revisionMeta) revisionMeta.textContent = 'Select a saved annotation to see its revision history.';
+    return;
+  }
+  const local = annIsUnsaved(box);
+  const flag = annFlag(box);
+  const imageWidth = (annMeta && annMeta.width) || (annImage && annImage.naturalWidth) || 0;
+  const imageHeight = (annMeta && annMeta.height) || (annImage && annImage.naturalHeight) || 0;
+  const lines = [
+    'Record: ' + (local ? 'unsaved in this browser' : 'saved in this project'),
+    'Class: ' + (box.class_name || 'present'),
+    'Status: ' + (local ? 'unsaved' : box.status),
+    'Source: ' + (box.source == null ? '' : String(box.source)),
+  ];
+  if(box.annotation_id) lines.unshift('Annotation: ' + box.annotation_id);
+  if(flag.small) lines.push('Review flag: small box');
+  if(flag.overlap) lines.push('Review flag: partial overlap');
+  meta.textContent = lines.concat([
+    'cx ' + Number(box.bbox_cx).toFixed(4),
+    'cy ' + Number(box.bbox_cy).toFixed(4),
+    'width ' + Number(box.bbox_width).toFixed(4),
+    'height ' + Number(box.bbox_height).toFixed(4),
+    'pixel width ' + (Number(box.bbox_width) * imageWidth).toFixed(1),
+    'pixel height ' + (Number(box.bbox_height) * imageHeight).toFixed(1)
+  ]).join('\n');
+  meta.style.whiteSpace = 'pre-line';
+}
+function annSelectBox(index){
+  annSelected = index;
+  annFillBoxFields();
+  annRender();
+  annLoadRevisions();
+}
+async function annLoadRevisions(){
+  const revisionMeta = document.getElementById('annRevisionMeta');
+  const box = annSelectedBox();
+  annRevisions = [];
+  if(!revisionMeta) return;
+  if(!box || !box.annotation_id){
+    revisionMeta.textContent = 'Select a saved annotation to see its revision history.';
+    return;
+  }
+  try{
+    const body = await annRead('/annotation/annotations/' + encodeURIComponent(box.annotation_id) + '/revisions');
+    annRevisions = body.revisions || [];
+    revisionMeta.style.whiteSpace = 'pre-line';
+    revisionMeta.textContent = annRevisions.length
+      ? annRevisions.map(function(item){ return item.action + ' · ' + item.created_at; }).join('\n')
+      : 'No revision history is stored for this annotation.';
+  }catch(error){
+    revisionMeta.textContent = error.message;
+  }
+}
+function annZoomToBox(){
+  const box = annSelectedBox();
+  const canvas = document.getElementById('annCanvas');
+  if(!box || !annImage || !canvas){ annShow('Select a box first.', true); return; }
+  const rect = canvas.getBoundingClientRect();
+  annView = AnnotationShapes.zoomToBox(box, rect.width, rect.height, annImage.naturalWidth, annImage.naturalHeight, 24);
+  annRender();
+}
+function annHitBox(point){
+  if(!annImage) return -1;
+  for(let index = annBoxes.length - 1; index >= 0; index -= 1){
+    if(!annBoxMatches(annBoxes[index]) && index !== annSelected) continue;
+    if(AnnotationShapes.inBox(annBoxes[index], point, annImage.naturalWidth, annImage.naturalHeight, 4)) return index;
+  }
+  return -1;
+}
+function annSelectedBox(){
+  return annBoxes[annSelected] || null;
+}
+function annFillBoxFields(){
+  const box = annSelectedBox();
+  if(!box) return;
+  document.getElementById('annClass').value = box.class_name || 'present';
+  document.getElementById('annCx').value = Number(box.bbox_cx).toFixed(4);
+  document.getElementById('annCy').value = Number(box.bbox_cy).toFixed(4);
+  document.getElementById('annBw').value = Number(box.bbox_width).toFixed(4);
+  document.getElementById('annBh').value = Number(box.bbox_height).toFixed(4);
+}
+function annStoredPolygon(box){
+  return AnnotationShapes.polygonOf(box);
+}
+function annReviewBlocked(){
+  if(!annReviewOnly) return false;
+  annShow('This is a review overlay. Leave review before editing.', true);
+  return true;
+}
+function annApplyBox(){
+  if(annReviewBlocked()) return;
+  const box = annSelectedBox();
+  if(!box || !annImage){ annShow('Select a box first.', true); return; }
+  const next = annNormalize(
+    (Number(document.getElementById('annCx').value) - Number(document.getElementById('annBw').value) / 2) * annImage.naturalWidth,
+    (Number(document.getElementById('annCy').value) - Number(document.getElementById('annBh').value) / 2) * annImage.naturalHeight,
+    (Number(document.getElementById('annCx').value) + Number(document.getElementById('annBw').value) / 2) * annImage.naturalWidth,
+    (Number(document.getElementById('annCy').value) + Number(document.getElementById('annBh').value) / 2) * annImage.naturalHeight
+  );
+  box.bbox_cx = next.bbox_cx;
+  box.bbox_cy = next.bbox_cy;
+  box.bbox_width = next.bbox_width;
+  box.bbox_height = next.bbox_height;
+  box.class_name = document.getElementById('annClass').value || 'present';
+  box.status = 'unsaved';
+  annRender();
+}
+async function annSave(){
+  if(annReviewBlocked()) return false;
+  const box = annSelectedBox();
+  if(!box || !annImageId){ annShow('Select a box first.', true); return false; }
+  box.class_name = document.getElementById('annClass').value || 'present';
+  const payload = {class_name: box.class_name, bbox_cx: box.bbox_cx, bbox_cy: box.bbox_cy, bbox_width: box.bbox_width, bbox_height: box.bbox_height};
+  try{
+    const body = box.annotation_id
+      ? await annRead('/annotation/annotations/' + encodeURIComponent(box.annotation_id), {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
+      : await annRead('/annotation/images/' + encodeURIComponent(annImageId) + '/annotations', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    annBoxes[annSelected] = body.annotation;
+    annFillBoxFields();
+    annRender();
+    await annSelectDataset(annDatasetId);
+    await annLoadRevisions();
+    annShow('Draft saved.', false);
+    return true;
+  }catch(error){
+    annShow(error.message, true);
+    return false;
+  }
+}
+async function annAccept(){
+  if(annReviewBlocked()) return;
+  const box = annSelectedBox();
+  if(!box){ annShow('Select a box first.', true); return; }
+  try{
+    if(!box.annotation_id){
+      const saved = await annSave();
+      if(!saved) return;
+    }
+    const current = annSelectedBox();
+    if(!current || !current.annotation_id) return;
+    const body = await annRead('/annotation/annotations/' + encodeURIComponent(current.annotation_id) + '/accept', {method:'POST'});
+    annBoxes[annSelected] = body.annotation;
+    annRender();
+    await annSelectDataset(annDatasetId);
+    await annLoadRevisions();
+    annShow('Annotation accepted.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annReject(){
+  if(annReviewBlocked()) return;
+  const box = annSelectedBox();
+  if(!box){ annShow('Select a box first.', true); return; }
+  if(!box.annotation_id){
+    annBoxes.splice(annSelected, 1);
+    annSelected = -1;
+    annRender();
+    return;
+  }
+  try{
+    const body = await annRead('/annotation/annotations/' + encodeURIComponent(box.annotation_id) + '/reject', {method:'POST'});
+    annBoxes[annSelected] = body.annotation;
+    annRender();
+    await annSelectDataset(annDatasetId);
+    await annLoadRevisions();
+    annShow('Annotation rejected.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annDelete(){
+  if(annReviewBlocked()) return;
+  const box = annSelectedBox();
+  if(!box){ annShow('Select a box first.', true); return; }
+  if(!box.annotation_id){
+    annBoxes.splice(annSelected, 1);
+    annSelected = -1;
+    annRender();
+    return;
+  }
+  try{
+    await annRead('/annotation/annotations/' + encodeURIComponent(box.annotation_id), {method:'DELETE'});
+    annBoxes.splice(annSelected, 1);
+    annSelected = -1;
+    annRender();
+    await annSelectDataset(annDatasetId);
+    annShow('Annotation deleted.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annShowCandidates(){
+  const list = document.getElementById('annCandidates');
+  const score = document.getElementById('annSamScore');
+  list.replaceChildren();
+  const current = annCandidates[annCandidate];
+  score.textContent = current ? ('Score ' + Number(current.score).toFixed(3) + ' · ' + (current.model_version || '')) : '';
+  annCandidates.forEach(function(candidate, index){
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ann-item' + (index === annCandidate ? ' on' : '');
+    button.textContent = 'Mask ' + (index + 1) + ' · score ' + Number(candidate.score).toFixed(3);
+    button.onclick = function(){ annCandidate = index; annRender(); };
+    list.appendChild(button);
+  });
+}
+async function annSegment(){
+  if(!annImageId){ annShow('Choose an image first.', true); return; }
+  const payload = {
+    positive_points: annPositive.map(function(point){ return {x:point.x, y:point.y}; }),
+    negative_points: annNegative.map(function(point){ return {x:point.x, y:point.y}; }),
+    box: annPromptBox ? {x1:annPromptBox.x1, y1:annPromptBox.y1, x2:annPromptBox.x2, y2:annPromptBox.y2} : null
+  };
+  try{
+    document.getElementById('annSamStatus').textContent = 'SAM 2.1 segmenting.';
+    const body = await annRead('/annotation/images/' + encodeURIComponent(annImageId) + '/sam2/predict', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+    });
+    annCandidates = body.candidates || [];
+    annCandidate = annCandidates.length ? 0 : -1;
+    annShowCandidates();
+    annRender();
+    await annSamStatus();
+    annShow(annCandidates.length ? 'Segmentation preview is ready. Keep or reject it.' : 'No mask was returned.', !annCandidates.length);
+  }catch(error){
+    annShow(error.message, true);
+    await annSamStatus();
+  }
+}
+async function annAcceptMask(){
+  const candidate = annCandidates[annCandidate];
+  if(!candidate || !annImageId){ annShow('Select a segmentation preview first.', true); return; }
+  try{
+    const body = await annRead('/annotation/images/' + encodeURIComponent(annImageId) + '/sam2/accept', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({candidate_id:candidate.candidate_id, class_name:document.getElementById('annClass').value || 'present'})
+    });
+    annBoxes.push(body.annotation);
+    annSelected = annBoxes.length - 1;
+    annClearPrompts(false);
+    annFillBoxFields();
+    annRender();
+    await annSelectDataset(annDatasetId);
+    annShow('Segmentation saved as a draft. Accept the annotation after you check it.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+async function annRejectMask(){
+  const candidate = annCandidates[annCandidate];
+  if(!candidate || !annImageId){ annShow('Select a segmentation preview first.', true); return; }
+  try{
+    const body = await annRead('/annotation/images/' + encodeURIComponent(annImageId) + '/sam2/reject', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({candidate_id:candidate.candidate_id, class_name:document.getElementById('annClass').value || 'present'})
+    });
+    annBoxes.push(body.annotation);
+    annClearPrompts(false);
+    annRender();
+    await annSelectDataset(annDatasetId);
+    annShow('Segmentation rejected. Accepted annotations were kept.', false);
+  }catch(error){
+    annShow(error.message, true);
+  }
+}
+function annBindCanvas(){
+  const canvas = document.getElementById('annCanvas');
+  if(!canvas || canvas.dataset.bound) return;
+  canvas.dataset.bound = '1';
+  canvas.addEventListener('wheel', function(event){
+    if(!annImage) return;
+    event.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    annView = AnnotationShapes.zoomAt(annView, event.deltaY < 0 ? 1.1 : 1/1.1, event.clientX - rect.left, event.clientY - rect.top);
+    annRender();
+  }, {passive:false});
+  canvas.addEventListener('pointerdown', function(event){
+    if(!annImage) return;
+    const point = annImagePoint(event);
+    if(annReviewOnly){
+      const hit = annHitBox(point);
+      if(hit >= 0) annSelectBox(hit);
+      else annReviewBlocked();
+      return;
+    }
+    canvas.setPointerCapture(event.pointerId);
+    if(annTool === 'pan') annDrag = {mode:'pan', x:event.clientX, y:event.clientY, ox:annView.x, oy:annView.y};
+    else if(annTool === 'positive' || annTool === 'negative') annDrag = {mode:'point', tool:annTool, x:point.x, y:point.y};
+    else if(annTool === 'box') annDrag = {mode:'box', x1:point.x, y1:point.y, x2:point.x, y2:point.y};
+    else annDrag = {mode:'draw', x1:point.x, y1:point.y, x2:point.x, y2:point.y};
+  });
+  canvas.addEventListener('pointermove', function(event){
+    if(!annDrag) return;
+    if(annDrag.mode === 'pan'){
+      annView.x = annDrag.ox + (event.clientX - annDrag.x);
+      annView.y = annDrag.oy + (event.clientY - annDrag.y);
+    }else if(annDrag.mode === 'point'){
+      return;
+    }else{
+      const point = annImagePoint(event);
+      annDrag.x2 = point.x;
+      annDrag.y2 = point.y;
+    }
+    annRender();
+  });
+  canvas.addEventListener('pointerup', function(){
+    if(annDrag && annDrag.mode === 'point' && annImage){
+      const point = {x:annDrag.x, y:annDrag.y};
+      if(point.x >= 0 && point.y >= 0 && point.x <= annImage.naturalWidth && point.y <= annImage.naturalHeight){
+        (annDrag.tool === 'negative' ? annNegative : annPositive).push(point);
+      }
+    }
+    if(annDrag && annDrag.mode === 'box' && annImage){
+      const left = Math.min(annDrag.x1, annDrag.x2);
+      const right = Math.max(annDrag.x1, annDrag.x2);
+      const top = Math.min(annDrag.y1, annDrag.y2);
+      const bottom = Math.max(annDrag.y1, annDrag.y2);
+      if(right - left >= 4 && bottom - top >= 4) annPromptBox = {x1:left, y1:top, x2:right, y2:bottom};
+    }
+    if(annDrag && annDrag.mode === 'draw' && annImage){
+      const moved = Math.hypot(annDrag.x2 - annDrag.x1, annDrag.y2 - annDrag.y1);
+      if(moved < 4){
+        const hit = annHitBox({x:annDrag.x1, y:annDrag.y1});
+        if(hit >= 0) annSelectBox(hit);
+      }else{
+        const box = annNormalize(annDrag.x1, annDrag.y1, annDrag.x2, annDrag.y2);
+        if(box.bbox_width * annImage.naturalWidth >= 4 && box.bbox_height * annImage.naturalHeight >= 4){
+          annBoxes.push({class_name: document.getElementById('annClass').value || 'present', status:'unsaved', source:'manual', bbox_cx:box.bbox_cx, bbox_cy:box.bbox_cy, bbox_width:box.bbox_width, bbox_height:box.bbox_height});
+          annSelected = annBoxes.length - 1;
+          annFillBoxFields();
+        }
+      }
+    }
+    annDrag = null;
+    annRender();
+  });
+}
+annBindCanvas();
+window.addEventListener('beforeunload', function(event){
+  if(!annHasUnsaved()) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
+let trainConfig=null, trainVersions=[], trainTrainers=[];
+async function trainRead(url, options){
+  const response = await fetch(url, options);
+  const body = await response.json();
+  if(!response.ok || !body.success) throw new Error(body.error || 'Training request failed.');
+  return body;
+}
+function trainShow(text, err){
+  const host = document.getElementById('trainMsg');
+  if(host) host.textContent = text || '';
+  if(host) host.style.color = err ? 'var(--bad, #a33)' : '';
+}
+async function trainShowOverview(){
+  try{
+    const body = await trainRead('/training/overview');
+    trainVersions = body.dataset_versions || [];
+    trainTrainers = body.trainers || [];
+    const lines = [
+      'Project: ' + (body.project_name || ''),
+      body.message || '',
+      'Verified dataset versions: ' + trainVersions.length,
+      'Configurations: ' + (body.configuration_count || 0),
+      body.dataset_message || ''
+    ];
+    trainTrainers.forEach(function(item){ lines.push(item.display_name + ': execution is not available'); });
+    document.getElementById('trainOverview').textContent = lines.join('\n');
+    trainFillChoices();
+    const listed = await trainRead('/training/configurations');
+    const host = document.getElementById('trainList');
+    host.replaceChildren();
+    (listed.configurations || []).forEach(function(item){
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn small btn-sec';
+      button.textContent = item.name + ' · ' + item.status + ' · r' + item.revision;
+      button.onclick = function(){ trainOpen(item.configuration_id); };
+      host.appendChild(button);
+    });
+    if(!(listed.configurations || []).length) host.textContent = listed.message || 'No training configurations have been saved.';
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+function trainFillChoices(){
+  const trainer = document.getElementById('trainTrainer');
+  const dataset = document.getElementById('trainDataset');
+  trainer.replaceChildren();
+  dataset.replaceChildren();
+  trainTrainers.forEach(function(item){
+    const option = document.createElement('option');
+    option.value = item.trainer_id;
+    option.textContent = item.display_name;
+    trainer.appendChild(option);
+  });
+  if(!trainVersions.length){
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'A verified dataset version is required';
+    dataset.appendChild(option);
+  }
+  trainVersions.forEach(function(item){
+    const option = document.createElement('option');
+    option.value = item.version_id;
+    option.textContent = (item.dataset_name || 'Dataset') + ' · ' + item.version_id.slice(0, 8);
+    dataset.appendChild(option);
+  });
+  trainRenderArchitectures();
+  trainShowClasses();
+}
+function trainRenderArchitectures(){
+  const selected = trainTrainers.find(function(item){ return item.trainer_id === document.getElementById('trainTrainer').value; }) || trainTrainers[0];
+  if(!selected) return;
+  const architecture = document.getElementById('trainArchitecture');
+  const optimizer = document.getElementById('trainOptimizer');
+  const scheduler = document.getElementById('trainScheduler');
+  architecture.replaceChildren();
+  optimizer.replaceChildren();
+  scheduler.replaceChildren();
+  selected.architectures.forEach(function(name){ architecture.appendChild(new Option(name, name)); });
+  selected.optimizers.forEach(function(name){ optimizer.appendChild(new Option(name, name)); });
+  selected.schedulers.forEach(function(name){ scheduler.appendChild(new Option(name, name)); });
+}
+function trainShowClasses(){
+  const version = trainVersions.find(function(item){ return item.version_id === document.getElementById('trainDataset').value; });
+  const lines = (version && version.classes || []).map(function(item){ return 'Class ' + item.class_id + ': ' + item.class_name; });
+  document.getElementById('trainClasses').textContent = lines.length ? lines.join('\n') : 'Class mapping appears after a verified dataset version is selected.';
+}
+function trainPayload(){
+  const version = trainVersions.find(function(item){ return item.version_id === document.getElementById('trainDataset').value; });
+  return {
+    confirm: true,
+    name: document.getElementById('trainName').value,
+    trainer_id: document.getElementById('trainTrainer').value,
+    architecture: document.getElementById('trainArchitecture').value,
+    dataset_version_id: document.getElementById('trainDataset').value,
+    class_mapping: (version && version.classes) || [],
+    image_width: Number(document.getElementById('trainWidth').value),
+    image_height: Number(document.getElementById('trainHeight').value),
+    batch_size: Number(document.getElementById('trainBatch').value),
+    epochs: Number(document.getElementById('trainEpochs').value),
+    learning_rate: Number(document.getElementById('trainRate').value),
+    optimizer: document.getElementById('trainOptimizer').value,
+    weight_decay: Number(document.getElementById('trainDecay').value),
+    scheduler: document.getElementById('trainScheduler').value,
+    warmup_epochs: Number(document.getElementById('trainWarmup').value),
+    seed: Number(document.getElementById('trainSeed').value),
+    mixed_precision: document.getElementById('trainPrecision').value,
+    device: document.getElementById('trainDevice').value,
+    workers: Number(document.getElementById('trainWorkers').value),
+    checkpoint_interval: Number(document.getElementById('trainCheckpoint').value),
+    validation_interval: Number(document.getElementById('trainValidation').value),
+    early_stopping: {enabled: document.getElementById('trainStop').checked, patience: Number(document.getElementById('trainPatience').value || 10)},
+    revision: trainConfig ? trainConfig.revision : undefined
+  };
+}
+function trainPaint(configuration){
+  trainConfig = configuration;
+  const documentText = configuration.document || {};
+  const lines = [
+    'Status: ' + configuration.status,
+    'Revision: ' + configuration.revision,
+    'Trainer: ' + documentText.trainer_id,
+    'Architecture: ' + documentText.architecture,
+    'Dataset version: ' + documentText.dataset_version_id,
+    'Created by: ' + (configuration.created_by || ''),
+    'Updated by: ' + (configuration.updated_by || ''),
+    configuration.message || ''
+  ];
+  document.getElementById('trainDetail').textContent = lines.join('\n');
+}
+async function trainSave(){
+  if(!confirm('Save this training configuration? This does not start training.')) return;
+  try{
+    const payload = trainPayload();
+    const body = trainConfig
+      ? await trainRead('/training/configurations/' + encodeURIComponent(trainConfig.configuration_id), {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
+      : await trainRead('/training/configurations', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    trainPaint(body.configuration);
+    trainShow('Draft saved. Training was not started.', false);
+    trainShowOverview();
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+function trainNew(){
+  trainConfig = null;
+  document.getElementById('trainName').value = '';
+  document.getElementById('trainDetail').textContent = '';
+  const host = document.getElementById('trainRevisions');
+  if(host) host.replaceChildren();
+  trainShow('New draft. Nothing has been saved.', false);
+}
+async function trainOpen(configurationId){
+  try{
+    const body = await trainRead('/training/configurations/' + encodeURIComponent(configurationId));
+    trainPaint(body.configuration);
+    const history = await trainRead('/training/configurations/' + encodeURIComponent(configurationId) + '/revisions');
+    const host = document.getElementById('trainRevisions');
+    host.replaceChildren();
+    (history.revisions || []).forEach(function(item){
+      const row = document.createElement('div');
+      row.className = 'row';
+      const label = document.createElement('span');
+      label.className = 'meta';
+      label.textContent = 'r' + item.revision + ' · ' + item.created_at + ' · ' + item.summary;
+      row.appendChild(label);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn small btn-sec';
+      button.textContent = 'New draft from this revision';
+      button.onclick = function(){ trainCopyRevision(configurationId, item.revision); };
+      row.appendChild(button);
+      host.appendChild(row);
+    });
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function trainCopyRevision(configurationId, revision){
+  const name = window.prompt('Name for the new draft');
+  if(!name){ trainShow('Enter a name for the new draft.', true); return; }
+  if(!confirm('Create a new draft from revision ' + revision + '? This does not start training.')) return;
+  try{
+    const body = await trainRead('/training/configurations/' + encodeURIComponent(configurationId) + '/revisions/' + revision + '/draft', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true, name:name})});
+    trainPaint(body.configuration);
+    trainShow('Draft created from the selected revision. Training was not started.', false);
+    trainShowOverview();
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function trainValidate(){
+  if(!trainConfig){ trainShow('Save a draft first.', true); return; }
+  if(!confirm('Validate this configuration? This does not start training.')) return;
+  try{
+    const body = await trainRead('/training/configurations/' + encodeURIComponent(trainConfig.configuration_id) + '/validate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true})});
+    trainPaint(body.configuration);
+    trainShow('Configuration validated. Training was not started.', false);
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function trainPreflight(){
+  if(!trainConfig){ trainShow('Save a draft first.', true); return; }
+  if(!confirm('Run preflight? This does not start training or create an output folder.')) return;
+  try{
+    const body = await trainRead('/training/preflight', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({configuration_id:trainConfig.configuration_id})});
+    const result = body.preflight || {};
+    const lines = [result.level, result.message || ''].concat(result.errors || []).concat(result.warnings || []);
+    document.getElementById('trainPreflightResult').textContent = lines.join('\n');
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function trainArchive(){
+  if(!trainConfig){ trainShow('Save a draft first.', true); return; }
+  const reason = window.prompt('Archive reason');
+  if(!reason){ trainShow('Enter a reason for archiving this configuration.', true); return; }
+  if(!confirm('Archive this configuration? It cannot be selected for a future job.')) return;
+  try{
+    const body = await trainRead('/training/configurations/' + encodeURIComponent(trainConfig.configuration_id) + '/archive', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true, reason:reason})});
+    trainPaint(body.configuration);
+    trainShow('Configuration archived.', false);
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+let jobCurrent=null;
+async function jobShowDashboard(){
+  try{
+    const body = await trainRead('/training/jobs');
+    const queue = await trainRead('/training/queue');
+    const configs = await trainRead('/training/configurations');
+    const counts = body.counts || {};
+    const lines = [
+      body.message || '',
+      'Total jobs: ' + (counts.total || 0),
+      'Created: ' + (counts.created || 0),
+      'Ready: ' + (counts.ready || 0),
+      'Queued: ' + (counts.queued || 0),
+      'Blocked: ' + (counts.blocked || 0),
+      'Cancelled: ' + (counts.cancelled || 0),
+      'Queue count: ' + (body.queue_count || 0),
+      'Running, Failed, and Completed are unsupported future capabilities.'
+    ];
+    document.getElementById('jobDashboard').textContent = lines.join('\n');
+    const select = document.getElementById('jobConfiguration');
+    select.replaceChildren();
+    const validated = (configs.configurations || []).filter(function(item){ return item.status === 'validated'; });
+    if(!validated.length){
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = 'A validated configuration is required';
+      select.appendChild(option);
+    }
+    validated.forEach(function(item){
+      const option = document.createElement('option');
+      option.value = item.configuration_id;
+      option.textContent = item.name + ' · revision ' + item.revision;
+      select.appendChild(option);
+    });
+    const host = document.getElementById('jobList');
+    host.replaceChildren();
+    (body.jobs || []).forEach(function(item){
+      const row = document.createElement('div');
+      row.className = 'row';
+      const label = document.createElement('span');
+      label.className = 'meta';
+      label.textContent = item.configuration_name + ' · ' + item.trainer_id + ' · ' + item.architecture + ' · ' + item.dataset_version_id.slice(0, 8) + ' · ' + item.created_at + ' · ' + item.priority + ' · ' + item.status + ' · ' + (item.validation_result || 'not validated') + ' · queue ' + (item.queue_position || '—') + ' · execution unavailable';
+      row.appendChild(label);
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'btn small btn-sec';
+      open.textContent = 'Details';
+      open.onclick = function(){ jobOpen(item.job_id); };
+      row.appendChild(open);
+      host.appendChild(row);
+    });
+    if(!(body.jobs || []).length) host.textContent = body.empty_message || 'No training jobs have been created.';
+    const queueLines = ['Queue'];
+    (queue.queue || []).forEach(function(item){
+      queueLines.push(item.queue_position + '. ' + item.configuration_name + ' · ' + item.priority + ' · ' + item.created_at);
+    });
+    if(!(queue.queue || []).length) queueLines.push('The queue is empty.');
+    document.getElementById('jobQueue').textContent = queueLines.join('\n');
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function jobCreate(){
+  const configurationId = document.getElementById('jobConfiguration').value;
+  if(!configurationId){ trainShow('A validated configuration is required.', true); return; }
+  if(!confirm('Create this training job? This does not start training.')) return;
+  try{
+    const body = await trainRead('/training/jobs', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true, configuration_id:configurationId, priority:document.getElementById('jobPriority').value})});
+    jobCurrent = body.job;
+    trainShow('Job created for planning. Training was not started.', false);
+    jobShowDashboard();
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function jobOpen(jobId){
+  try{
+    const body = await trainRead('/training/jobs/' + encodeURIComponent(jobId));
+    const history = await trainRead('/training/jobs/' + encodeURIComponent(jobId) + '/history');
+    jobCurrent = body.job;
+    const job = body.job;
+    const lines = [
+      job.message || '',
+      'Status: ' + job.status,
+      'Priority: ' + job.priority,
+      'Trainer: ' + job.trainer_id,
+      'Architecture: ' + job.architecture,
+      'Dataset version: ' + job.dataset_version_id,
+      'Manifest checksum: ' + job.manifest_sha256,
+      'Configuration revision: ' + job.configuration_revision,
+      'Execution available: no',
+      'Snapshot learning rate: ' + ((job.snapshot || {}).learning_rate)
+    ];
+    (job.validations || []).forEach(function(item){ lines.push('Validation ' + item.created_at + ' · ' + item.result); });
+    (history.history || []).forEach(function(item){ lines.push(item.created_at + ' · ' + item.event_type + ' · ' + item.summary); });
+    if(job.cancel_reason) lines.push('Cancelled: ' + job.cancel_reason);
+    const actions = document.getElementById('jobDetail');
+    actions.textContent = lines.join('\n');
+    if(!(currentUser && (currentUser.role === 'admin' || currentUser.role === 'maintenance'))) return;
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.appendChild(jobAction('Validate', function(){ jobValidate(jobId); }));
+    row.appendChild(jobAction('Add to queue', function(){ jobQueue(jobId); }));
+    const priority = document.createElement('select');
+    ['low', 'normal', 'high', 'critical'].forEach(function(name){
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      if(name === job.priority) option.selected = true;
+      priority.appendChild(option);
+    });
+    row.appendChild(priority);
+    row.appendChild(jobAction('Change priority', function(){ jobSetPriority(jobId, priority.value); }));
+    row.appendChild(jobAction('Cancel', function(){ jobCancel(jobId); }));
+    actions.appendChild(row);
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+function jobAction(label, action){
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn small btn-sec';
+  button.textContent = label;
+  button.onclick = action;
+  if(label !== 'Validate' && label !== 'Add to queue' && label !== 'Change priority' && label !== 'Cancel') return button;
+  const canEdit = currentUser && (currentUser.role === 'admin' || currentUser.role === 'maintenance');
+  if(!canEdit) button.style.display = 'none';
+  return button;
+}
+async function jobValidate(jobId){
+  if(!confirm('Validate this job? This does not start training.')) return;
+  try{
+    await trainRead('/training/jobs/' + encodeURIComponent(jobId) + '/validate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true})});
+    trainShow('Job validation recorded. Training was not started.', false);
+    jobOpen(jobId);
+    jobShowDashboard();
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function jobQueue(jobId){
+  if(!confirm('Add this job to the planning queue? This does not start training.')) return;
+  try{
+    await trainRead('/training/jobs/' + encodeURIComponent(jobId) + '/queue', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true})});
+    trainShow('Job added to the planning queue. No worker was started.', false);
+    jobOpen(jobId);
+    jobShowDashboard();
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function jobSetPriority(jobId, priority){
+  if(!confirm('Change this job priority? This does not start training.')) return;
+  try{
+    await trainRead('/training/jobs/' + encodeURIComponent(jobId) + '/priority', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true, priority:priority})});
+    trainShow('Priority updated.', false);
+    jobOpen(jobId);
+    jobShowDashboard();
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function modelShow(){
+  try{
+    const body = await trainRead('/training/models');
+    const lines = [body.message || 'Model packages describe family and outputs. Registration does not train a model or run inference.'];
+    (body.models || []).forEach(function(item){
+      lines.push(item.model_name + ' ' + item.model_version + ' · ' + item.model_family + ' · ' + (item.capabilities || []).join(', ') + ' · ' + item.package_status + ' · active ' + ((item.active_for || []).join(', ') || 'no'));
+    });
+    if(!(body.models || []).length) lines.push('No model package is registered.');
+    document.getElementById('modelStatus').textContent = lines.join('\n');
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function executionShow(){
+  try{
+    const body = await trainRead('/training/execution/status');
+    const execution = body.execution || {};
+    const lines = [
+      execution.message || '',
+      'Process launch: disabled',
+      'Real running jobs: ' + (execution.real_running_jobs || 0),
+      'Background workers: ' + (execution.background_workers || 0),
+      'Simulation controls: ' + (execution.simulation_enabled ? 'administrator only' : 'hidden')
+    ];
+    (execution.workers || []).forEach(function(item){
+      lines.push('Worker ' + item.worker_id + ' · ' + item.state + ' · host ' + item.host_label);
+    });
+    (execution.leases || execution.simulated_leases || []).forEach(function(item){
+      lines.push('Simulated ' + item.execution_state + ' · lease ' + (item.lease_state || 'active') + ' · worker ' + item.worker_id + ' · heartbeat age ' + item.heartbeat_age_seconds + 's · expires ' + item.lease_expires_at + ' · requeue ' + (item.requeue_eligible ? 'eligible' : 'not eligible'));
+      if(item.recovery_decision) lines.push('Recovery decision: ' + item.recovery_decision);
+    });
+    if(!(execution.leases || []).length) lines.push('No simulated lease is active.');
+    document.getElementById('executionStatus').textContent = lines.join('\n');
+    const host = document.getElementById('executionSim');
+    host.replaceChildren();
+    if(!(execution.simulation_enabled && currentUser && currentUser.role === 'admin')) return;
+    const note = document.createElement('p');
+    note.className = 'meta';
+    note.textContent = 'These actions are simulated. They do not start training.';
+    host.appendChild(note);
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function jobCancel(jobId){
+  const reason = window.prompt('Cancellation reason');
+  if(!reason){ trainShow('Enter a reason for cancelling this job.', true); return; }
+  if(!confirm('Cancel this job? It cannot be queued again.')) return;
+  try{
+    await trainRead('/training/jobs/' + encodeURIComponent(jobId) + '/cancel', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true, reason:reason})});
+    trainShow('Job cancelled.', false);
+    jobOpen(jobId);
+    jobShowDashboard();
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function trainShowEnvironment(){
+  try{
+    const body = await trainRead('/training/environment');
+    const environment = body.environment || {};
+    const gpu = environment.gpu || {};
+    const lines = [
+      'Python: ' + (environment.python || ''),
+      'System: ' + (environment.operating_system || ''),
+      'CPU: ' + ((environment.cpu || {}).count || 0),
+      'RAM available bytes: ' + ((environment.memory || {}).available_bytes || 'unavailable'),
+      'Disk available bytes: ' + ((environment.disk || {}).available_bytes || 'unavailable'),
+      'PyTorch: ' + ((environment.pytorch || {}).available ? environment.pytorch.version : 'not available'),
+      'CUDA: ' + ((environment.cuda || {}).available ? 'available' : 'not available'),
+      'GPU: ' + (gpu.error || (gpu.available ? gpu.count + ' device(s)' : 'not available'))
+    ];
+    document.getElementById('trainEnvironment').textContent = lines.join('\n');
+  }catch(error){
+    trainShow(error.message, true);
+  }
+}
+async function camSimReset(){
+  const response = await fetch('/camera-simulator/reset', {method:'POST'});
+  const body = await response.json();
+  showMsg('camSimMsg', body.success ? 'Simulator reset. Stored project images were kept.' : (body.error || 'Reset failed.'), !body.success);
+  camSimRefresh();
 }
 </script>
 </body>

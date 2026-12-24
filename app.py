@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, send_file
+from flask import Flask, render_template, request, jsonify, send_file, session
 import cv2
 import os
 import subprocess
@@ -26,19 +26,73 @@ from feedback_manager import (
 from dataset_importer import count_dataset, import_roboflow_zip, ensure_incoming_dirs
 from vlm_reasoner import check_vlm_status, run_vlm_reasoning
 from data_retention import cleanup_expired_records, get_retention_days
+from new_part.auth import login_required
+from runtime.factory import RuntimeFactory
+from app_config import (
+    debug as config_debug,
+    host as config_host,
+    port as config_port,
+    db_host,
+    db_name,
+    db_password,
+    db_port,
+    db_user,
+    downloads_dir,
+    incoming_dir,
+    APP_ROOT,
+    logger,
+    model_file,
+    projects_root,
+    resolve_model_path,
+    results_dir,
+    results_video_dir,
+    safe_error,
+    sqlite_path,
+    upload_dir,
+    video_dir,
+)
+
+FALLBACK_WEIGHTS = model_file("bestyolo11-640.pt")
+DEFAULT_VIEW_WEIGHTS = {
+    "LHS": model_file("lhs_best.pt"),
+    "RHS": model_file("rhs_best.pt"),
+    "TOP": model_file("top_best.pt"),
+}
+ANALYZE_WEIGHTS = model_file("best0-3.pt")
+STATION_MODEL_FILES = (
+    ("ws/lhs_best.pt", DEFAULT_VIEW_WEIGHTS["LHS"]),
+    ("ws/top_best.pt", DEFAULT_VIEW_WEIGHTS["TOP"]),
+    ("ws/rhs_best.pt", DEFAULT_VIEW_WEIGHTS["RHS"]),
+    ("ws/best0-3.pt", ANALYZE_WEIGHTS),
+    ("ws/bestyolo11-640.pt", FALLBACK_WEIGHTS),
+)
+
+
+def select_station_model(camera_view, requested=None, kind="view"):
+    """Pick one station weight. Analyze uses best0-3.pt. A view uses that view's weight."""
+    view = str(camera_view or "LHS").strip().upper()
+    if kind == "analyze":
+        default = ANALYZE_WEIGHTS
+    else:
+        default = DEFAULT_VIEW_WEIGHTS.get(view) or FALLBACK_WEIGHTS
+    return resolve_model_path(requested, default)
+
 
 def get_openai_api_key():
-    """Read OpenAI API key from classify/.env or environment variable"""
+    """Environment first, then classify/.env. The key is never logged."""
+    env_key = (os.environ.get("OPENAI_API_KEY") or "").strip()
+    if env_key:
+        return env_key
     try:
-        env_path = os.path.join(os.path.dirname(__file__), 'classify', '.env')
+        env_path = os.path.join(os.path.dirname(__file__), "classify", ".env")
         if os.path.exists(env_path):
-            with open(env_path, 'r') as f:
-                for line in f:
-                    if line.strip().startswith('OPENAI_API_KEY='):
-                        return line.strip().split('OPENAI_API_KEY=')[1].strip()
-    except Exception as e:
-        print(f"Error reading .env: {e}")
-    return os.environ.get('OPENAI_API_KEY')
+            with open(env_path, "r", encoding="utf-8") as handle:
+                for line in handle:
+                    if line.strip().startswith("OPENAI_API_KEY="):
+                        return line.strip().split("OPENAI_API_KEY=", 1)[1].strip()
+    except OSError:
+        logger.warning("OpenAI key file could not be read")
+    return ""
 
 VIEW_CAMERA_DESCRIPTION = {
     "LHS": (
@@ -327,19 +381,19 @@ def verify_gpt_api_key():
         return {"configured": True, "working": False, "message": str(e)}
 
 app = Flask(__name__)
-app.config['UPLOAD_FOLDER'] = 'uploads'
-app.config['VIDEO_FOLDER'] = 'uploads/videos'
-app.config['RESULTS_FOLDER'] = 'results'
-app.config['RESULTS_VIDEO_FOLDER'] = 'results/videos'
-app.config['DOWNLOADS_FOLDER'] = 'downloads'
+app.config['UPLOAD_FOLDER'] = upload_dir
+app.config['VIDEO_FOLDER'] = video_dir
+app.config['RESULTS_FOLDER'] = results_dir
+app.config['RESULTS_VIDEO_FOLDER'] = results_video_dir
+app.config['DOWNLOADS_FOLDER'] = downloads_dir
+app.config['PROJECTS_ROOT'] = projects_root
 app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024  # 500MB for video uploads
 
-# PostgreSQL Configuration - UPDATE THESE WITH YOUR SETTINGS
-app.config['DB_HOST'] = 'localhost'
-app.config['DB_PORT'] = '5432'
-app.config['DB_NAME'] = 'yolo_detection'
-app.config['DB_USER'] = 'postgres'  # Change to 'yolo_user' if you created one
-app.config['DB_PASSWORD'] = 'Careyu@2024'# UPDATE THIS WITH YOUR POSTGRESQL PASSWORD
+# Database identity only. The password stays in the environment.
+app.config['DB_HOST'] = db_host
+app.config['DB_PORT'] = db_port
+app.config['DB_NAME'] = db_name
+app.config['DB_USER'] = db_user
 
 # Create directories if they don't exist
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -347,27 +401,76 @@ os.makedirs(app.config['VIDEO_FOLDER'], exist_ok=True)
 os.makedirs(app.config['RESULTS_FOLDER'], exist_ok=True)
 os.makedirs(app.config['RESULTS_VIDEO_FOLDER'], exist_ok=True)
 os.makedirs(app.config['DOWNLOADS_FOLDER'], exist_ok=True)
+os.makedirs(app.config['PROJECTS_ROOT'], exist_ok=True)
 os.makedirs('static', exist_ok=True)
 ensure_incoming_dirs()
-app.config['INCOMING_FOLDER'] = 'incoming_annotations'
+app.config['INCOMING_FOLDER'] = incoming_dir
 app.config['RETENTION_DAYS'] = get_retention_days()
 try:
     from new_part.routes import register_dino_part_routes
     register_dino_part_routes(app)
 except Exception as _dino_route_err:
     print(f"DINO new-part routes not loaded: {_dino_route_err}")
+try:
+    from project_mgmt.routes import register_project_routes
+    register_project_routes(app)
+except Exception as _project_route_err:
+    print(f"Project routes not loaded: {_project_route_err}")
+try:
+    from camera_simulator.routes import register_camera_routes
+    register_camera_routes(app)
+except Exception as _camera_route_err:
+    print(f"Camera simulator routes not loaded: {_camera_route_err}")
+try:
+    from camera_hub.routes import register_camera_hub_routes
+    register_camera_hub_routes(app)
+except Exception as _hub_route_err:
+    print(f"Camera hub routes not loaded: {_hub_route_err}")
+try:
+    from inspection_map.routes import register_camera_map_routes
+    register_camera_map_routes(app)
+except Exception as _map_route_err:
+    print(f"Camera map routes not loaded: {_map_route_err}")
+try:
+    from annotation.routes import register_annotation_routes
+    register_annotation_routes(app)
+except Exception as _annotation_route_err:
+    print(f"Annotation routes not loaded: {_annotation_route_err}")
+try:
+    from training.routes import register_training_routes
+    register_training_routes(app)
+except Exception as _training_route_err:
+    print(f"Training configuration routes not loaded: {_training_route_err}")
+try:
+    from platform_index.routes import register_platform_routes
+    # The connection helpers are defined further down, so they are looked up when a request arrives.
+    register_platform_routes(
+        app,
+        get_connection=lambda: get_db_connection(),
+        return_connection=lambda conn: return_db_connection(conn),
+        uses_postgres=lambda: not use_sqlite and db_pool is not None,
+        station_models=lambda: sum(1 for _name, path in STATION_MODEL_FILES if path and os.path.isfile(path)),
+    )
+except Exception as _platform_route_err:
+    print(f"Platform dashboard routes not loaded: {_platform_route_err}")
 
 # Connection pool for PostgreSQL and SQLite fallback
 db_pool = None
 use_sqlite = False
-sqlite_db_path = 'yolo_detection.db'
+sqlite_db_path = sqlite_path
 import sqlite3
 
 def init_database():
     """Initialize the PostgreSQL database (or fall back to SQLite if unavailable)"""
     global db_pool, use_sqlite
     try:
-        print(f"Connecting to PostgreSQL: {app.config['DB_HOST']}:{app.config['DB_PORT']}/{app.config['DB_NAME']}")
+        logger.info(
+            "Connecting to PostgreSQL %s:%s/%s as %s",
+            app.config['DB_HOST'],
+            app.config['DB_PORT'],
+            app.config['DB_NAME'],
+            app.config['DB_USER'],
+        )
         
         # Create connection pool
         db_pool = SimpleConnectionPool(
@@ -376,7 +479,7 @@ def init_database():
             port=app.config['DB_PORT'],
             database=app.config['DB_NAME'],
             user=app.config['DB_USER'],
-            password=app.config['DB_PASSWORD']
+            password=db_password,
         )
         
         # Get connection from pool
@@ -414,6 +517,13 @@ def init_database():
             CREATE INDEX IF NOT EXISTS idx_image_name 
             ON detection_results(image_name)
         ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS station_request_ids (
+                client_request_id TEXT PRIMARY KEY,
+                record_id INTEGER NOT NULL,
+                created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
         
         conn.commit()
         
@@ -423,7 +533,7 @@ def init_database():
         print("✅ PostgreSQL database initialized successfully!")
         
     except Exception as e:
-        print(f"⚠️ Error connecting to PostgreSQL database: {e}")
+        logger.warning("PostgreSQL unavailable (%s). Falling back to SQLite.", safe_error(e))
         print("🔄 Falling back to SQLite database...")
         try:
             use_sqlite = True
@@ -453,6 +563,13 @@ def init_database():
             cursor.execute('''
                 CREATE INDEX IF NOT EXISTS idx_image_name 
                 ON detection_results(image_name)
+            ''')
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS station_request_ids (
+                    client_request_id TEXT PRIMARY KEY,
+                    record_id INTEGER NOT NULL,
+                    created TEXT NOT NULL
+                )
             ''')
             conn.commit()
             conn.close()
@@ -550,6 +667,279 @@ def save_detection_to_db(image_name, image_path, detection_data, image_resolutio
             return_db_connection(conn)
         return None
 
+
+def _relative_storage_ref(path):
+    """Return an application-relative path. Never an absolute machine path."""
+    try:
+        relative = os.path.relpath(path, APP_ROOT)
+    except (TypeError, ValueError):
+        relative = os.path.basename(path or "")
+    relative = relative.replace("\\", "/")
+    if not relative or relative.startswith("../") or os.path.isabs(relative):
+        return os.path.basename(path or "")
+    return relative
+
+
+def public_model_fields(model_path):
+    """Fields safe to return to a browser. The loader keeps the absolute path."""
+    ref = _relative_storage_ref(model_path)
+    return {
+        "model_ref": ref,
+        "model_path": ref,
+        "model_name": os.path.basename(model_path or ""),
+        "model_version": "station",
+    }
+
+
+def public_tree(value):
+    """Replace absolute paths in a JSON-ready value with application-relative ones."""
+    if isinstance(value, dict):
+        return {key: public_tree(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [public_tree(item) for item in value]
+    if isinstance(value, str) and (value.startswith("/") or value.startswith("\\\\")):
+        return _relative_storage_ref(value)
+    return value
+
+
+def ensure_station_request_table(cursor):
+    """Idempotency keys live beside detection_results. That table is not altered."""
+    if use_sqlite:
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS station_request_ids (
+                client_request_id TEXT PRIMARY KEY,
+                record_id INTEGER NOT NULL,
+                created TEXT NOT NULL
+            )
+            """
+        )
+    else:
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS station_request_ids (
+                client_request_id TEXT PRIMARY KEY,
+                record_id INTEGER NOT NULL,
+                created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+
+
+def _station_request_row(cursor, request_id):
+    if not request_id:
+        return None
+    if use_sqlite:
+        cursor.execute(
+            "SELECT record_id FROM station_request_ids WHERE client_request_id = ?",
+            (request_id,),
+        )
+    else:
+        cursor.execute(
+            "SELECT record_id FROM station_request_ids WHERE client_request_id = %s",
+            (request_id,),
+        )
+    row = cursor.fetchone()
+    if not row:
+        return None
+    if hasattr(row, "keys"):
+        return row["record_id"]
+    return row[0]
+
+
+def save_station_inspection(image_name, image_path, detection_data, image_resolution, yolo_size, client_request_id=None):
+    """Insert one station history row. A repeated client request id returns the original id."""
+    global use_sqlite
+    conn = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        ensure_station_request_table(cursor)
+        conn.commit()
+        if use_sqlite:
+            cursor.execute("BEGIN IMMEDIATE")
+        existing = _station_request_row(cursor, client_request_id)
+        if existing is not None:
+            conn.commit()
+            return_db_connection(conn)
+            return existing, True
+
+        total_detections = detection_data.get("total_detections", 0)
+        present_count = detection_data.get("counts", {}).get("Present", 0)
+        missing_count = detection_data.get("counts", {}).get("Missing", 0)
+        detections = detection_data.get("detections", [])
+        confidence_scores = [det.get("confidence", 0) for det in detections]
+        if use_sqlite:
+            cursor.execute(
+                """
+                INSERT INTO detection_results
+                (image_name, image_path, total_detections, present_count, missing_count,
+                 image_resolution, yolo_image_size, confidence_scores, detection_details)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    image_name,
+                    image_path,
+                    total_detections,
+                    present_count,
+                    missing_count,
+                    str(image_resolution),
+                    yolo_size,
+                    json.dumps(confidence_scores),
+                    json.dumps(detections),
+                ),
+            )
+            record_id = cursor.lastrowid
+            if client_request_id:
+                cursor.execute(
+                    "INSERT INTO station_request_ids (client_request_id, record_id, created) VALUES (?, ?, ?)",
+                    (client_request_id, record_id, datetime.now().astimezone().isoformat(timespec="seconds")),
+                )
+        else:
+            cursor.execute(
+                """
+                INSERT INTO detection_results
+                (image_name, image_path, total_detections, present_count, missing_count,
+                 image_resolution, yolo_image_size, confidence_scores, detection_details)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (
+                    image_name,
+                    image_path,
+                    total_detections,
+                    present_count,
+                    missing_count,
+                    str(image_resolution),
+                    yolo_size,
+                    json.dumps(confidence_scores),
+                    json.dumps(detections),
+                ),
+            )
+            record_id = cursor.fetchone()[0]
+            if client_request_id:
+                cursor.execute(
+                    "INSERT INTO station_request_ids (client_request_id, record_id) VALUES (%s, %s)",
+                    (client_request_id, record_id),
+                )
+        conn.commit()
+        return_db_connection(conn)
+        print(f"✅ Detection result saved to database with ID: {record_id}")
+        return record_id, False
+    except Exception as exc:
+        print(f"❌ Error saving to database: {exc}")
+        if conn is not None:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            if client_request_id:
+                try:
+                    existing = _station_request_row(conn.cursor(), client_request_id)
+                except Exception:
+                    existing = None
+                return_db_connection(conn)
+                if existing is not None:
+                    return existing, True
+            else:
+                return_db_connection(conn)
+        return None, False
+
+
+def _compact_checkpoints(checkpoint_results):
+    compact = []
+    for item in checkpoint_results or []:
+        compact.append({
+            "id": item.get("id"),
+            "name": item.get("name"),
+            "status": item.get("status"),
+            "current_status": item.get("current_status"),
+            "confidence": item.get("confidence"),
+        })
+    return compact
+
+
+def persist_inspection_result(data, filename, model_path, camera_view, checkpoint_results,
+                              detections, counts, verdict, processing_ms, source,
+                              station_image_path, image_resolution="", yolo_size=0, image_ref=None):
+    """Store one finished inspection on the session project, or on the station history.
+
+    The process-wide editor lock is not the inspection target. A missing session
+    project fails the save instead of writing the station database.
+    """
+    from project_mgmt.context import inspection_target
+    from project_mgmt.results import insert_inspection
+    from project_mgmt.storage import ProjectError
+
+    target = inspection_target((data or {}).get("projectId"))
+    request_id = str((data or {}).get("clientRequestId") or "").strip() or None
+    present_count = int((counts or {}).get("Present") or 0)
+    missing_count = int((counts or {}).get("Missing") or 0)
+    scores = [item.get("confidence", 0) for item in (detections or [])]
+    image_name = os.path.basename(filename or "")
+    if not image_ref:
+        image_ref = f"uploads/{image_name}" if image_name else ""
+    model_name = os.path.basename(model_path or "")
+    model_ref = _relative_storage_ref(model_path)
+
+    if target is None:
+        record_id, duplicate = save_station_inspection(
+            image_name=image_name,
+            image_path=station_image_path,
+            detection_data={
+                "counts": counts or {},
+                "detections": detections or [],
+                "total_detections": len(detections or []),
+                "checkpoint_results": checkpoint_results or [],
+                "camera_view": camera_view,
+                "model_ref": model_ref,
+                "mode": source,
+            },
+            image_resolution=str(image_resolution),
+            yolo_size=yolo_size,
+            client_request_id=request_id,
+        )
+        if record_id is None:
+            raise ProjectError("Inspection result was not saved.", 500)
+        return {
+            "storage": "station",
+            "project_id": None,
+            "project_name": None,
+            "inspection_id": None,
+            "db_record_id": record_id,
+            "duplicate": duplicate,
+            **public_model_fields(model_path),
+        }
+
+    try:
+        saved = insert_inspection(target["database"], {
+            "project_id": target["projectId"],
+            "project_name": target["name"],
+            "image_name": image_name,
+            "image_path": image_ref,
+            "camera_view": camera_view,
+            "model_name": model_name,
+            "model_version": "station",
+            "model_ref": model_ref,
+            "checkpoint_ids": [item.get("id") for item in (checkpoint_results or []) if item.get("id") is not None],
+            "detection_details": _compact_checkpoints(checkpoint_results),
+            "confidence_scores": scores,
+            "present_count": present_count,
+            "missing_count": missing_count,
+            "verdict": verdict,
+            "processing_ms": processing_ms,
+            "error": None,
+            "client_request_id": request_id,
+            "source": source,
+        })
+    except ProjectError:
+        raise
+    except Exception as exc:
+        raise ProjectError("Inspection result was not saved.", 500) from exc
+    saved["db_record_id"] = None
+    saved.update(public_model_fields(model_path))
+    return saved
+
 # Initialize database when app starts
 init_database()
 
@@ -611,7 +1001,7 @@ def get_inference_imgsz(weights_path, img_size=640, frame_shape=None):
         return max(int(img_size or 640), 1280)
     return max(int(img_size or 640), 640)
 
-def run_yolo_detection(source, img_size, weights_path="/home/careyu/Desktop/yolov5-Mainline/ws/bestyolo11-640.pt", conf=0.10):
+def run_yolo_detection(source, img_size, weights_path=FALLBACK_WEIGHTS, conf=0.10):
     """Run YOLO detection using ultralytics API. Returns (success, results_list_or_error_str)"""
     try:
         from ultralytics import YOLO
@@ -652,7 +1042,7 @@ def run_yolo_detection(source, img_size, weights_path="/home/careyu/Desktop/yolo
         return False, str(e)
 
 
-def get_class_names(weights_path="/home/careyu/Desktop/yolov5-Mainline/ws/bestyolo11-640.pt"):
+def get_class_names(weights_path=FALLBACK_WEIGHTS):
     """Get class names from the YOLO model"""
     try:
         from ultralytics import YOLO
@@ -665,7 +1055,7 @@ def get_class_names(weights_path="/home/careyu/Desktop/yolov5-Mainline/ws/bestyo
         return {0: 'Missing', 1: 'Present'}
 
 
-def parse_detection_results(results_folder, weights_path="/home/careyu/Desktop/yolov5-Mainline/ws/bestyolo11-640.pt", image_filename=None):
+def parse_detection_results(results_folder, weights_path=FALLBACK_WEIGHTS, image_filename=None):
     """Parse YOLO detection results from saved label txt files"""
     detection_counts = {'Present': 0, 'Missing': 0}
     detections = []
@@ -1056,12 +1446,22 @@ def inspect_uploaded_video():
         cap.release()
         if not ok:
             return jsonify({'success': False, 'error': 'Could not read video file. Please use MP4.'})
+        carried = {
+            "username": session.get("username"),
+            "role": session.get("role"),
+            "active_project_id": session.get("active_project_id"),
+            "active_project_name": session.get("active_project_name"),
+        }
         with app.test_request_context(json={
             'filename': filename,
             'camera_view': camera_view,
             'model_path': 'auto',
             'frame_stride': frame_stride,
+            'clientRequestId': request.form.get('clientRequestId'),
         }):
+            for key, value in carried.items():
+                if value:
+                    session[key] = value
             return detect_video()
     except Exception as e:
         print(f"inspect_video failed: {e}")
@@ -1084,17 +1484,25 @@ def detect_video():
             confidence = view_cfg.get('conf_default', 0.01)
         frame_stride = max(1, int(data.get('frame_stride', 3)))
 
-        if not model_path or model_path == 'auto':
-            model_path = DEFAULT_VIEW_WEIGHTS.get(camera_view)
+        model_path = select_station_model(camera_view, model_path, "view")
         if not filename:
             return jsonify({'success': False, 'error': 'No video filename'})
         filepath = os.path.join(app.config['VIDEO_FOLDER'], filename)
         if not os.path.exists(filepath):
             return jsonify({'success': False, 'error': 'Video not found'})
 
-        if not os.path.exists(model_path):
+        from project_mgmt.context import inspection_target
+        from project_mgmt.storage import ProjectError
+        try:
+            inspection_target(data.get("projectId"))
+        except ProjectError as exc:
+            return jsonify({'success': False, 'error': exc.message}), exc.status
+
+        if not model_path or not os.path.isfile(model_path):
             return jsonify({'success': False, 'error': 'Inspection model not found. Please contact administrator.'})
-        model = load_detection_model(model_path)
+        model, load_error = _video_detection_engine(model_path)
+        if model is None:
+            return jsonify({'success': False, 'error': load_error or 'Inspection model not found. Please contact administrator.'})
 
         cap = cv2.VideoCapture(filepath)
         fps = cap.get(cv2.CAP_PROP_FPS) or 25
@@ -1114,6 +1522,8 @@ def detect_video():
             cap.release()
             return jsonify({'success': False, 'error': 'Could not create result video. Please retry with MP4.'})
 
+        import time
+        started = time.perf_counter()
         frame_idx = 0
         processed = 0
         ok_frames = 0
@@ -1163,6 +1573,20 @@ def detect_video():
         summary = best_frame_result or {}
         counts = summary.get('counts', {}) or {}
         counts = {str(k): int(v) for k, v in counts.items()}
+        verdict = summary.get('verdict', 'OK')
+        try:
+            stored = persist_inspection_result(
+                data, filename, model_path, camera_view,
+                summary.get('checkpoint_results', []),
+                summary.get('detections', []),
+                counts, verdict, int((time.perf_counter() - started) * 1000),
+                "detect_video", filepath,
+                image_resolution=f"{width}x{height}",
+                yolo_size=auto_imgsz,
+                image_ref=_relative_storage_ref(filepath),
+            )
+        except ProjectError as exc:
+            return jsonify({'success': False, 'error': exc.message, 'verdict': verdict}), exc.status
         return jsonify({
             'success': True,
             'media_type': 'video',
@@ -1178,11 +1602,21 @@ def detect_video():
             'duration_sec': round(total_frames / fps, 1) if fps else 0,
             'camera_view': camera_view,
             'counts': counts,
-            'verdict': summary.get('verdict', 'OK'),
+            'verdict': verdict,
             'checkpoint_results': summary.get('checkpoint_results', []),
             'present_parts': summary.get('present_parts', []),
             'missing_parts': summary.get('missing_parts', []),
             'total_detections': len(summary.get('detections', [])),
+            'storage': stored.get('storage'),
+            'project_id': stored.get('project_id'),
+            'project_name': stored.get('project_name'),
+            'inspection_id': stored.get('inspection_id'),
+            'db_record_id': stored.get('db_record_id'),
+            'duplicate': bool(stored.get('duplicate')),
+            'model_ref': stored.get('model_ref'),
+            'model_path': stored.get('model_ref'),
+            'model_name': stored.get('model_name'),
+            'model_version': stored.get('model_version'),
         })
     except Exception as e:
         import traceback
@@ -1221,50 +1655,16 @@ def view_video(filename):
 def get_available_models():
     """Dynamically discover available YOLO .pt weight files"""
     try:
-        models = []
-        # Standard models in root
-        for f in sorted(os.listdir('.')):
-            if f.endswith('.pt') and os.path.isfile(f):
-                models.append({
-                    'name': f,
-                    'path': os.path.abspath(f)
-                })
-        
-        # Models in ws/ directory
-        ws_dir = os.path.abspath('ws')
-        if os.path.exists(ws_dir):
-            for f in sorted(os.listdir(ws_dir)):
-                if f.endswith('.pt') and os.path.isfile(os.path.join(ws_dir, f)):
-                    models.append({
-                        'name': f"ws/{f}",
-                        'path': os.path.join(ws_dir, f)
-                    })
-                    
-        # Sort: view-specific ws weights first, then other ws/, then root
-        def sort_key(m):
-            name = m['name'].lower()
-            if name.endswith('lhs_best.pt'):
-                return (0, name)
-            if name.endswith('top_best.pt'):
-                return (1, name)
-            if name.endswith('rhs_best.pt'):
-                return (2, name)
-            if name.startswith('ws/'):
-                return (3, name)
-            return (4, name)
-
-        models.sort(key=sort_key)
-        
+        models = [
+            {"name": name, "path": name, "model_ref": name, "model_version": "station"}
+            for name, path in STATION_MODEL_FILES
+            if path and os.path.isfile(path)
+        ]
         return jsonify({'success': True, 'models': models})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
-DEFAULT_VIEW_WEIGHTS = {
-    'LHS': '/home/careyu/Desktop/yolov5-Mainline/ws/lhs_best.pt',
-    'RHS': '/home/careyu/Desktop/yolov5-Mainline/ws/rhs_best.pt',
-    'TOP': '/home/careyu/Desktop/yolov5-Mainline/ws/top_best.pt'
-}
-ANALYZE_WEIGHTS = '/home/careyu/Desktop/yolov5-Mainline/ws/best0-3.pt'
+# Weight paths are set from app_config at import. Files stay in the model directory.
 
 BASE_CHASSIS_CHECKPOINTS = {
     "LHS": [
@@ -1592,6 +1992,90 @@ def filter_quality_detections(detections, camera_view):
 
 
 _ANALYZE_MODEL_CACHE = {}
+_VIEW_RUNTIME_FACTORY = RuntimeFactory()
+_ANALYZE_RUNTIME_FACTORY = RuntimeFactory()
+
+
+class _DetectFilterEngine:
+    """POST /detect keeps the full filter path. The cached engine is not modified."""
+
+    def __init__(self, engine):
+        self._engine = engine
+        self.skip_bolt_filters = False
+
+    def predict(self, *args, **kwargs):
+        return self._engine.predict(*args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._engine, name)
+
+
+def _view_detection_engine(model_path):
+    """Load a view weight through the runtime factory and force the historical /detect filters."""
+    runtime, failure = _VIEW_RUNTIME_FACTORY.resolve(
+        "yolo_style",
+        model_path,
+        purpose="view",
+        task="detection",
+        model_version="station",
+    )
+    if failure is not None or runtime is None:
+        return None, getattr(failure, "error", None) or "Model loading failed."
+    engine = getattr(runtime, "_engine", None)
+    if engine is None:
+        return None, "Model loading failed."
+    return _DetectFilterEngine(engine), None
+
+
+def _analyze_detection_engine(model_path):
+    """Load the analyze weight through its own factory. The cached engine keeps its filter flag."""
+    runtime, failure = _ANALYZE_RUNTIME_FACTORY.resolve(
+        "yolo_style",
+        model_path,
+        purpose="analyze",
+        task="detection",
+        model_version="station",
+    )
+    if failure is not None or runtime is None:
+        return None, getattr(failure, "error", None) or "Model loading failed."
+    engine = getattr(runtime, "_engine", None)
+    if engine is None:
+        return None, "Model loading failed."
+    return engine, None
+
+
+def _video_detection_engine(model_path):
+    """Load one view weight for a video request. The cached engine keeps its filter flag."""
+    runtime, failure = _VIEW_RUNTIME_FACTORY.resolve(
+        "yolo_style",
+        model_path,
+        purpose="view",
+        task="detection",
+        model_version="station",
+    )
+    if failure is not None or runtime is None:
+        return None, getattr(failure, "error", None) or "Model loading failed."
+    engine = getattr(runtime, "_engine", None)
+    if engine is None:
+        return None, "Model loading failed."
+    return engine, None
+
+
+def _station_view_engine(model_path):
+    """Load one view weight through the shared view factory. The cached engine keeps its filter flag."""
+    runtime, failure = _VIEW_RUNTIME_FACTORY.resolve(
+        "yolo_style",
+        model_path,
+        purpose="view",
+        task="detection",
+        model_version="station",
+    )
+    if failure is not None or runtime is None:
+        return None, getattr(failure, "error", None) or "Model loading failed."
+    engine = getattr(runtime, "_engine", None)
+    if engine is None:
+        return None, "Model loading failed."
+    return engine, None
 
 
 def _checkpoint_is_yolov5(weights_path):
@@ -2052,9 +2536,14 @@ def analyze_image():
         if not os.path.exists(filepath):
             return jsonify({'success': False, 'error': 'File not found'})
 
-        model_path = data.get('model_path') or ANALYZE_WEIGHTS
-        if model_path in ('auto', '', None):
-            model_path = ANALYZE_WEIGHTS
+        from project_mgmt.context import inspection_target
+        from project_mgmt.storage import ProjectError
+        try:
+            inspection_target(data.get("projectId"))
+        except ProjectError as exc:
+            return jsonify({'success': False, 'error': exc.message}), exc.status
+
+        model_path = select_station_model(camera_view, data.get('model_path'), "analyze")
         if not os.path.isfile(model_path):
             return jsonify({'success': False, 'error': 'Unable to load model. Please contact administrator.'})
 
@@ -2073,12 +2562,15 @@ def analyze_image():
 
         import time
         t0 = time.perf_counter()
-        model = load_detection_model(model_path)
+        model, load_error = _analyze_detection_engine(model_path)
+        if model is None:
+            return jsonify({'success': False, 'error': load_error or 'Unable to load model. Please contact administrator.'})
         auto_imgsz = 1280
         (annotated, checkpoint_results, detections,
          counts, verdict, present_parts, missing_parts) = inspect_frame_yolo(
             original, model, camera_view, conf=confidence, imgsz=auto_imgsz, single_scale=True)
-        print(f"Analyze inference {int((time.perf_counter() - t0) * 1000)} ms imgsz={auto_imgsz} {original.shape[1]}x{original.shape[0]}")
+        processing_ms = int((time.perf_counter() - t0) * 1000)
+        print(f"Analyze inference {processing_ms} ms imgsz={auto_imgsz} {original.shape[1]}x{original.shape[0]}")
 
         tools_used = ['Offline model', os.path.basename(model_path)]
         identified = []
@@ -2150,12 +2642,22 @@ def analyze_image():
         if not ok:
             return jsonify({'success': False, 'error': 'Failed to encode annotated image'})
 
+        from project_mgmt.storage import ProjectError
+        try:
+            stored = persist_inspection_result(
+                data, filename, model_path, camera_view, checkpoint_results, detections,
+                counts, verdict, processing_ms, "analyze", filepath,
+                image_resolution=f"{original.shape[1]}x{original.shape[0]}",
+                yolo_size=auto_imgsz,
+            )
+        except ProjectError as exc:
+            return jsonify({'success': False, 'error': exc.message, 'verdict': verdict}), exc.status
+
         return jsonify({
             'success': True,
             'analyze_mode': analyze_mode,
             'display_mode': 'Hybrid model' if analyze_mode == 'hybrid' else 'Offline model',
-            'model_path': model_path,
-            'model_name': os.path.basename(model_path),
+            **public_model_fields(model_path),
             'tools_used': tools_used,
             'detected_image': base64.b64encode(buf).decode('utf-8'),
             'identified_parts': identified,
@@ -2168,12 +2670,135 @@ def analyze_image():
             'florence': florence_meta,
             'camera_view': camera_view,
             'filename': filename,
+            'storage': stored.get('storage'),
+            'project_id': stored.get('project_id'),
+            'project_name': stored.get('project_name'),
+            'inspection_id': stored.get('inspection_id'),
+            'db_record_id': stored.get('db_record_id'),
+            'duplicate': bool(stored.get('duplicate')),
         })
     except Exception as e:
         print(f"Analyze failed: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'success': False, 'error': 'Inspection failed. Please retry or contact administrator.'})
+
+
+def _dfine_request_frame(data):
+    """Read one uploaded still for the separate D-FINE routes."""
+    filename = (data or {}).get('filename')
+    camera_view = (data or {}).get('camera_view', 'LHS')
+    if not filename:
+        return None, None, None, None, (jsonify({'success': False, 'error': 'No image detected.'}), 200)
+    filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+    if not os.path.exists(filepath):
+        return None, None, None, None, (jsonify({'success': False, 'error': 'File not found'}), 200)
+    from project_mgmt.context import inspection_target
+    from project_mgmt.storage import ProjectError
+    try:
+        target = inspection_target((data or {}).get("projectId"))
+    except ProjectError as exc:
+        return None, None, None, None, (jsonify({'success': False, 'error': exc.message}), exc.status)
+    frame = cv2.imread(filepath)
+    if frame is None:
+        return None, None, None, None, (jsonify({'success': False, 'error': 'No image detected.'}), 200)
+    return filename, camera_view, frame, target, None
+
+
+def _run_dfine_inspection(data, source):
+    """Run the separate D-FINE path. YOLO loaders and station weights stay unused."""
+    filename, camera_view, frame, target, error = _dfine_request_frame(data)
+    if error is not None:
+        return error
+    from runtime import project_model
+    from runtime.dfine_torch import DFineLoadError, inspect_frame
+    from training.base import TrainingError
+    import time
+    started = time.perf_counter()
+    try:
+        confidence = data.get('confidence')
+        result = inspect_frame(frame, camera_view=camera_view, confidence=confidence, model=project_model.active(target))
+    except TrainingError as exc:
+        return jsonify({'success': False, 'error': f"The project's active model cannot inspect. {exc.message} Choose another one in the Model Registry."})
+    except DFineLoadError as exc:
+        return jsonify({'success': False, 'error': str(exc)})
+    except Exception as exc:
+        print(f"D-FINE {source} failed: {exc}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': 'D-FINE inspection failed. Please retry or contact administrator.'})
+    ok, buf = cv2.imencode('.jpg', result['annotated'], [cv2.IMWRITE_JPEG_QUALITY, 85])
+    if not ok:
+        return jsonify({'success': False, 'error': 'Failed to encode annotated image'})
+    orig_ok, orig_buf = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+    processing_ms = int((time.perf_counter() - started) * 1000)
+    print(f"D-FINE {source} {processing_ms} ms {frame.shape[1]}x{frame.shape[0]} boxes={len(result['detections'])}")
+    payload = {
+        'success': True,
+        'engine': 'dfine',
+        'analyze_mode': 'dfine',
+        'display_mode': 'D-FINE',
+        'mode': 'dfine',
+        'model_name': result['model_name'],
+        'model_path': result['model_path'],
+        'model_source': result['model_source'],
+        'model_id': result['model_id'],
+        'tools_used': ['D-FINE', result['model_name']],
+        'detected_image': base64.b64encode(buf).decode('utf-8'),
+        'identified_parts': result['identified_parts'],
+        'checkpoint_results': result['checkpoint_results'],
+        'detections': result['detections'],
+        'counts': result['counts'],
+        'verdict': result['verdict'],
+        'present_parts': result['present_parts'],
+        'missing_parts': result['missing_parts'],
+        'not_detected_parts': [],
+        'camera_view': camera_view,
+        'filename': filename,
+        'total_detections': len(result['detections']),
+        'processing_ms': processing_ms,
+        'storage': 'none',
+    }
+    if orig_ok:
+        payload['original_image'] = base64.b64encode(orig_buf).decode('utf-8')
+    return jsonify(payload)
+
+
+@app.route('/dfine/status')
+def dfine_status():
+    from project_mgmt.context import inspection_target
+    from project_mgmt.storage import ProjectError
+    from runtime import project_model
+    from runtime.dfine_torch import status
+    payload = status()
+    try:
+        chosen = project_model.chosen(inspection_target())
+    except ProjectError:
+        chosen = None  # An inspection reports the reason.
+    if chosen:
+        payload['project_model'] = {'name': f"{chosen['model_name']}, version {chosen['model_version']}", 'problem': project_model.unsuitable(chosen)}
+    payload['success'] = True
+    return jsonify(payload)
+
+
+@app.route('/analyze_dfine', methods=['POST'])
+def analyze_dfine():
+    """Separate D-FINE analyze path. Does not load YOLO station weights."""
+    try:
+        return _run_dfine_inspection(request.get_json() or {}, "analyze")
+    except Exception as e:
+        print(f"D-FINE analyze failed: {e}")
+        return jsonify({'success': False, 'error': 'D-FINE inspection failed. Please retry or contact administrator.'})
+
+
+@app.route('/detect_dfine', methods=['POST'])
+def detect_dfine():
+    """Separate D-FINE inspection path. Does not load YOLO station weights."""
+    try:
+        return _run_dfine_inspection(request.get_json() or {}, "detect")
+    except Exception as e:
+        print(f"D-FINE detect failed: {e}")
+        return jsonify({'success': False, 'error': 'D-FINE inspection failed. Please retry or contact administrator.'})
 
 
 @app.route('/detect', methods=['POST'])
@@ -2193,10 +2818,8 @@ def detect_objects():
         except (TypeError, ValueError):
             confidence = view_cfg.get('conf_default', 0.01)
 
-        # Auto-select weight path based on perspective if "auto", empty, or not provided
-        if not model_path or model_path == 'auto':
-            model_path = DEFAULT_VIEW_WEIGHTS.get(camera_view, '/home/careyu/Desktop/yolov5-Mainline/ws/bestyolo11-640.pt')
-            print(f"Auto-selected model for view {camera_view}: {model_path}")
+        model_path = select_station_model(camera_view, model_path, "view")
+        logger.info("Selected %s weight %s", camera_view, os.path.basename(model_path or ""))
 
         if not filename:
             return jsonify({'success': False, 'error': 'No filename provided'})
@@ -2205,6 +2828,13 @@ def detect_objects():
         if not os.path.exists(filepath):
             return jsonify({'success': False, 'error': 'File not found'})
 
+        from project_mgmt.context import inspection_target
+        from project_mgmt.storage import ProjectError
+        try:
+            inspection_target(data.get("projectId"))
+        except ProjectError as exc:
+            return jsonify({'success': False, 'error': exc.message}), exc.status
+
         global CHASSIS_CHECKPOINTS
         CHASSIS_CHECKPOINTS = load_calibrated_checkpoints()
 
@@ -2212,15 +2842,17 @@ def detect_objects():
 
         import time
         current_time = int(time.time())
+        detect_started = time.perf_counter()
 
         annotated_bgr = cv2.imread(filepath)
         if annotated_bgr is None:
             return jsonify({'success': False, 'error': 'Failed to load uploaded image'})
 
-        from ultralytics import YOLO
-        if not os.path.exists(model_path):
-            return jsonify({'success': False, 'error': f'Model not found: {model_path}'})
-        model = YOLO(model_path)
+        if not model_path or not os.path.isfile(model_path):
+            return jsonify({'success': False, 'error': 'Inspection model not found. Please contact administrator.'})
+        model, load_error = _view_detection_engine(model_path)
+        if model is None:
+            return jsonify({'success': False, 'error': load_error or 'Inspection model not found. Please contact administrator.'})
         auto_imgsz = get_inference_imgsz(model_path, img_size, annotated_bgr.shape)
         if view_cfg.get('imgsz_default'):
             auto_imgsz = max(auto_imgsz, int(view_cfg['imgsz_default']))
@@ -2259,23 +2891,15 @@ def detect_objects():
 
         print(f"Detection counts (yolo+roi): {final_counts}")
 
-        # ── Save to database ──
-        detection_data = {
-            'counts': final_counts,
-            'detections': detections,
-            'total_detections': len(detections),
-            'checkpoint_results': checkpoint_results,
-            'camera_view': camera_view,
-            'model_path': model_path,
-            'mode': mode
-        }
-        db_record_id = save_detection_to_db(
-            image_name=filename,
-            image_path=filepath,
-            detection_data=detection_data,
-            image_resolution=str(img_size),
-            yolo_size=img_size
-        )
+        try:
+            stored = persist_inspection_result(
+                data, filename, model_path, camera_view, checkpoint_results, detections,
+                final_counts, verdict, int((time.perf_counter() - detect_started) * 1000), "detect", filepath,
+                image_resolution=str(img_size),
+                yolo_size=img_size,
+            )
+        except ProjectError as exc:
+            return jsonify({'success': False, 'error': exc.message, 'verdict': verdict}), exc.status
 
         return jsonify({
             'success': True,
@@ -2292,9 +2916,15 @@ def detect_objects():
             'timestamp': current_time,
             'image_size': list(annotated_bgr.shape),
             'image_filename': filename,
-            'db_record_id': db_record_id,
+            'db_record_id': stored.get('db_record_id'),
             'mode': mode,
             'dino_parts': dino_parts,
+            'storage': stored.get('storage'),
+            'project_id': stored.get('project_id'),
+            'project_name': stored.get('project_name'),
+            'inspection_id': stored.get('inspection_id'),
+            'duplicate': bool(stored.get('duplicate')),
+            **public_model_fields(model_path),
         })
 
     except Exception as e:
@@ -2393,7 +3023,7 @@ def get_detection_details(record_id):
             details = {
                 'id': result['id'],
                 'image_name': result['image_name'],
-                'image_path': result['image_path'],
+                'image_path': _relative_storage_ref(result['image_path']),
                 'timestamp': result['detection_timestamp'].isoformat() if result['detection_timestamp'] else None,
                 'total_detections': result['total_detections'],
                 'present_count': result['present_count'],
@@ -2547,6 +3177,7 @@ def get_detection_stats():
         return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/clear_detection_history', methods=['POST'])
+@login_required
 def clear_detection_history():
     """Clear all detection history from PostgreSQL database"""
     try:
@@ -2565,6 +3196,7 @@ def clear_detection_history():
         return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/clear_results', methods=['POST'])
+@login_required
 def clear_results():
     """Clear old detection results to avoid confusion"""
     try:
@@ -2622,7 +3254,7 @@ def check_results():
                 label_files = [f for f in os.listdir(labels_folder) if f.endswith('.txt')]
                 debug_info['label_files'] = label_files
         
-        return jsonify({'success': True, 'debug_info': debug_info})
+        return jsonify({'success': True, 'debug_info': public_tree(debug_info)})
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
@@ -2795,6 +3427,7 @@ def project_info():
 
 
 @app.route('/upload_training_zip', methods=['POST'])
+@login_required
 def upload_training_zip():
     """Import annotated Roboflow YOLOv8 zip for LHS/TOP/RHS."""
     try:
@@ -2825,11 +3458,14 @@ def upload_training_zip():
 
 
 @app.route('/upload_annotated_image', methods=['POST'])
+@login_required
 def upload_annotated_image():
     """Import one annotated image + optional YOLO label .txt."""
     try:
         from dataset_importer import import_image_label_pair
         view = request.form.get('camera_view', 'LHS').upper()
+        if view not in ('LHS', 'TOP', 'RHS'):
+            return jsonify({'success': False, 'error': 'camera_view must be LHS, TOP, or RHS'})
         if 'image' not in request.files:
             return jsonify({'success': False, 'error': 'No image file'})
         img_file = request.files['image']
@@ -2868,14 +3504,31 @@ def export_feedback():
         return jsonify({'success': False, 'error': str(e)})
 
 
+def _gpu_for_training():
+    """Lock shared with the Model Training page. The training process keeps it until it ends."""
+    from training.process.gpu import take_gpu
+    return take_gpu()
+
+
+GPU_TAKEN = 'Another training is using the GPU. Try again when it has ended.'
+
+
 @app.route('/trigger_retrain', methods=['POST'])
+@login_required
 def trigger_retrain():
     """Export feedback then start view-specific model retraining in background."""
+    gpu_lock = None
     try:
         data = request.get_json() or {}
-        view = data.get('camera_view', 'LHS').lower()
+        view = str(data.get('camera_view') or 'LHS').lower()
         epochs = int(data.get('epochs', 30))
+        # The view becomes part of the script below, so only the known ones may pass.
+        if view not in ('lhs', 'top', 'rhs'):
+            return jsonify({'success': False, 'error': 'Camera view is invalid.'})
 
+        gpu_lock = _gpu_for_training()
+        if gpu_lock is None:
+            return jsonify({'success': False, 'error': GPU_TAKEN})
         export_result = export_feedback_to_dataset(view)
         if not export_result.get('success'):
             return jsonify(export_result)
@@ -2911,7 +3564,7 @@ if os.path.exists(best):
         with open(log_path, 'w') as log:
             proc = subprocess.Popen(
                 ['python3', '-c', train_script],
-                stdout=log, stderr=subprocess.STDOUT,
+                stdout=log, stderr=subprocess.STDOUT, pass_fds=(gpu_lock.fileno(),),
                 cwd=os.path.dirname(os.path.abspath(__file__))
             )
         return jsonify({
@@ -2923,6 +3576,9 @@ if os.path.exists(best):
         })
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
+    finally:
+        if gpu_lock is not None:
+            gpu_lock.release()
 
 
 def _new_part_train_script(view, epochs):
@@ -2945,14 +3601,19 @@ print('NEW_PART_TRAIN_DONE', os.path.join(run_dir, 'weights', 'best.pt'))
 
 
 @app.route('/new_part/status')
+@login_required
 def new_part_status():
     from new_part_workflow import status as new_part_status_fn
     view = request.args.get('camera_view', 'LHS')
     part_id = request.args.get('part_id', 'new_part_001')
-    return jsonify({"success": True, **new_part_status_fn(view, part_id)})
+    try:
+        return jsonify(public_tree({"success": True, **new_part_status_fn(view, part_id)}))
+    except ValueError as exc:
+        return jsonify({'success': False, 'error': str(exc)}), 400
 
 
 @app.route('/new_part/upload', methods=['POST'])
+@login_required
 def new_part_upload():
     """Stage new-part images, or import a labeled YOLO zip into the view dataset."""
     try:
@@ -3023,8 +3684,10 @@ def new_part_upload():
 
 
 @app.route('/new_part/train', methods=['POST'])
+@login_required
 def new_part_train():
     """Train the view model. Does not replace production weights until Update Model."""
+    gpu_lock = None
     try:
         from new_part_workflow import save_state, verification_summary, load_manifest, export_verified_to_dataset
         data = request.get_json() or {}
@@ -3041,6 +3704,9 @@ def new_part_train():
                 'success': False,
                 'error': 'Minimum 25 images of the same part must be annotated and labeled before training.',
             })
+        gpu_lock = _gpu_for_training()
+        if gpu_lock is None:
+            return jsonify({'success': False, 'error': GPU_TAKEN})
         exported = export_verified_to_dataset(view, part_id)
         if not exported.get('success'):
             return jsonify(exported)
@@ -3053,7 +3719,7 @@ def new_part_train():
         with open(log_path, 'w') as log:
             proc = subprocess.Popen(
                 ['python3', '-c', _new_part_train_script(view, epochs)],
-                stdout=log, stderr=subprocess.STDOUT,
+                stdout=log, stderr=subprocess.STDOUT, pass_fds=(gpu_lock.fileno(),),
                 cwd=os.path.dirname(os.path.abspath(__file__))
             )
         save_state({
@@ -3074,9 +3740,13 @@ def new_part_train():
         })
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
+    finally:
+        if gpu_lock is not None:
+            gpu_lock.release()
 
 
 @app.route('/new_part/update_model', methods=['POST'])
+@login_required
 def new_part_update_model():
     """Copy last new-part training weights over the production view model."""
     try:
@@ -3160,9 +3830,9 @@ def operator_system_status():
             'gpu': gpu['name'] if gpu['cuda'] else 'CPU',
             'cuda': gpu['cuda'],
             'system': 'Ready' if models_ok else 'Model missing',
-            'registry': load_registry(),
-            'florence2': florence,
+            'florence2': public_tree(florence),
             'dinov2': dino,
+            'registry': public_tree(load_registry()),
         })
     except Exception as e:
         print(e)
@@ -3170,6 +3840,7 @@ def operator_system_status():
 
 
 @app.route('/new_part/session')
+@login_required
 def new_part_session():
     try:
         from new_part_workflow import list_part_images, verification_summary, view_class_names
@@ -3187,6 +3858,7 @@ def new_part_session():
 
 
 @app.route('/new_part/media/<view>/<part_id>/<filename>')
+@login_required
 def new_part_media(view, part_id, filename):
     try:
         from new_part_workflow import staging_dir
@@ -3202,6 +3874,7 @@ def new_part_media(view, part_id, filename):
 
 
 @app.route('/new_part/class', methods=['POST'])
+@login_required
 def new_part_class():
     try:
         from new_part_workflow import add_class_name
@@ -3217,6 +3890,7 @@ def new_part_class():
 
 
 @app.route('/new_part/approve_all', methods=['POST'])
+@login_required
 def new_part_approve_all():
     try:
         from new_part_workflow import approve_all_annotated
@@ -3231,6 +3905,7 @@ def new_part_approve_all():
 
 
 @app.route('/new_part/boxes', methods=['GET', 'POST'])
+@login_required
 def new_part_boxes():
     try:
         from new_part_workflow import read_label_file, save_label_file, load_manifest, view_class_names
@@ -3261,6 +3936,7 @@ def new_part_boxes():
 
 
 @app.route('/new_part/verify', methods=['POST'])
+@login_required
 def new_part_verify():
     try:
         from new_part_workflow import set_verify
@@ -3284,6 +3960,7 @@ def models_registry():
 
 
 @app.route('/models/rollback', methods=['POST'])
+@login_required
 def models_rollback():
     try:
         from new_part_workflow import rollback_model
@@ -3315,11 +3992,9 @@ def _optional_yolo_compare(filepath, camera_view, model_path, img_size, confiden
         frame = cv2.imread(filepath)
         if frame is None:
             return None
-        if not model_path or model_path == "auto":
-            model_path = DEFAULT_VIEW_WEIGHTS.get(
-                camera_view, "/home/careyu/Desktop/yolov5-Mainline/ws/bestyolo11-640.pt")
-        if not os.path.exists(model_path):
-            return {"error": f"Existing model not found: {model_path}"}
+        model_path = select_station_model(camera_view, model_path, "view")
+        if not model_path or not os.path.isfile(model_path):
+            return {"error": "Existing model not found"}
         t0 = _time.perf_counter()
         model = YOLO(model_path)
         view_cfg = get_view_detection_config(camera_view)
@@ -3343,7 +4018,7 @@ def _optional_yolo_compare(filepath, camera_view, model_path, img_size, confiden
             "verdict": verdict,
             "inference_time_ms": ms,
             "device": yolo_device,
-            "model_path": model_path,
+            **public_model_fields(model_path),
         }
     except Exception as e:
         print(f"[Florence-2] Existing-model compare skipped: {e}")
@@ -3373,7 +4048,7 @@ def florence2_status():
         payload["error"] = str(e)
         payload["message"] = f"Florence-2 unavailable: {e}"
         print(f"[Florence-2] Status error (inspection continues): {e}")
-    return jsonify(payload)
+    return jsonify(public_tree(payload))
 
 
 @app.route("/florence2/load", methods=["POST"])
@@ -3443,7 +4118,7 @@ def florence2_run():
             payload["detected_image"] = base64.b64encode(img_bytes).decode("utf-8")
         payload["success"] = True
         payload["existing_model"] = yolo_payload
-        return jsonify(payload)
+        return jsonify(public_tree(payload))
     except Exception as e:
         print(f"[Florence-2] Run failed (inspection continues): {e}")
         import traceback
@@ -3502,4 +4177,4 @@ if __name__ == '__main__':
     if os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
         import threading
         threading.Thread(target=_preload_analyze_model, daemon=True).start()
-    app.run(debug=True, host='0.0.0.0', port=5000, threaded=True)
+    app.run(debug=config_debug, host=config_host, port=config_port, threaded=True)

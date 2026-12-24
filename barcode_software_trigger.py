@@ -32,9 +32,9 @@ from app import (  # noqa: E402
     DEFAULT_VIEW_WEIGHTS,
     _decode_barcodes,
     get_inference_imgsz,
+    _station_view_engine,
     inspect_frame_yolo,
     load_calibrated_checkpoints,
-    load_detection_model,
 )
 from checkpoint_calibration import get_view_detection_config  # noqa: E402
 import app as app_module  # noqa: E402
@@ -206,7 +206,10 @@ class BarcodeSoftwareTrigger:
             path = DEFAULT_VIEW_WEIGHTS[view]
             if not os.path.isfile(path):
                 raise RuntimeError(f"Missing weights for {view}: {path}")
-            self.models[view] = load_detection_model(path)
+            model, load_error = _station_view_engine(path)
+            if model is None:
+                raise RuntimeError(load_error or f"Missing weights for {view}.")
+            self.models[view] = model
             print(f"[trigger] loaded {view} → {os.path.basename(path)}")
 
     def close(self):

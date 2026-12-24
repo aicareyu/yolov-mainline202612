@@ -1,6 +1,7 @@
 """Flask routes for DINO new-part registration. YOLO routes are unchanged."""
 
 import os
+import secrets
 import shutil
 import uuid
 from datetime import datetime
@@ -60,14 +61,17 @@ def _refs_from_session(sid, boxes, default_label=""):
 
 def register_dino_part_routes(app):
     secret_path = os.path.join(WORKSPACE, "config", "flask_secret.txt")
-    if os.path.isfile(secret_path):
-        with open(secret_path, encoding="utf-8") as f:
-            app.secret_key = f.read().strip() or os.urandom(24)
+    env_secret = (os.environ.get("FLASK_SECRET_KEY") or "").strip()
+    if env_secret:
+        app.secret_key = env_secret
+    elif os.path.isfile(secret_path):
+        with open(secret_path, encoding="utf-8") as handle:
+            app.secret_key = handle.read().strip() or secrets.token_hex(32)
     else:
-        app.secret_key = os.environ.get("FLASK_SECRET_KEY") or "mainline-vision-local"
+        app.secret_key = secrets.token_hex(32)
         os.makedirs(os.path.dirname(secret_path), exist_ok=True)
-        with open(secret_path, "w", encoding="utf-8") as f:
-            f.write(app.secret_key)
+        with open(secret_path, "w", encoding="utf-8") as handle:
+            handle.write(app.secret_key)
 
     @app.route("/auth/login", methods=["POST"])
     def auth_login():
@@ -77,6 +81,8 @@ def register_dino_part_routes(app):
             return jsonify({"success": False, "error": "Invalid username or password."})
         session["username"] = user["username"]
         session["role"] = user["role"]
+        session.pop("active_project_id", None)
+        session.pop("active_project_name", None)
         audit(user, "login")
         return jsonify({"success": True, **user})
 

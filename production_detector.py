@@ -11,7 +11,6 @@ from collections import deque
 
 import cv2
 import numpy as np
-from ultralytics import YOLO
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
@@ -20,6 +19,8 @@ if SCRIPT_DIR not in sys.path:
 import app as app_module
 from app import (
     DEFAULT_VIEW_WEIGHTS,
+    _DetectFilterEngine,
+    _station_view_engine,
     get_inference_imgsz,
     inspect_frame_yolo,
     load_calibrated_checkpoints,
@@ -34,7 +35,10 @@ class ProductionAssemblyDetector:
             model_path = DEFAULT_VIEW_WEIGHTS.get(
                 self.camera_view, DEFAULT_VIEW_WEIGHTS['LHS'])
         self.model_path = model_path
-        self.model = YOLO(model_path)
+        engine, load_error = _station_view_engine(model_path)
+        if engine is None:
+            raise RuntimeError(load_error or "Model loading failed.")
+        self.model = _DetectFilterEngine(engine)
         self.source = source
         self.imgsz = imgsz
         self.is_camera = isinstance(source, int)

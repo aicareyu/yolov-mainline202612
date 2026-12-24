@@ -4,16 +4,25 @@ import shutil
 import yaml
 from ultralytics import YOLO
 
-# Workspace directories
-WORKSPACE_DIR = "/home/careyu/Desktop/yolov5-Mainline"
+# Workspace directories, relative to this script.
+WORKSPACE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATASETS_DIR = os.path.join(WORKSPACE_DIR, "datasets")
 WS_DIR = os.path.join(WORKSPACE_DIR, "ws")
 
-# Zip file sources in Downloads
+
+def _dataset_zip(env_name, filename):
+    """Environment path wins. Otherwise look under datasets/incoming."""
+    override = (os.environ.get(env_name) or "").strip()
+    if override:
+        return override
+    return os.path.join(DATASETS_DIR, "incoming", filename)
+
+
+# Zip file sources. Set AIE_LHS_ZIP, AIE_RHS_ZIP, or AIE_TOP_ZIP to point elsewhere.
 ZIP_SOURCES = {
-    'lhs': '/home/careyu/Downloads/mainline_lhs-1.v1i.yolov8.zip',
-    'rhs': '/home/careyu/Downloads/mainline_rhs_2.v2i.yolov8.zip',
-    'top': '/home/careyu/Downloads/mainline_top_1.v1i.yolov8.zip'
+    'lhs': _dataset_zip("AIE_LHS_ZIP", "mainline_lhs-1.v1i.yolov8.zip"),
+    'rhs': _dataset_zip("AIE_RHS_ZIP", "mainline_rhs_2.v2i.yolov8.zip"),
+    'top': _dataset_zip("AIE_TOP_ZIP", "mainline_top_1.v1i.yolov8.zip"),
 }
 
 def extract_datasets():

@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dataset platform · Care Yu Mainline Vision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='platform/platform.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><img src="/static/careyu-logo.png" alt="Care Yu Automation"><span>Dataset platform</span></a>
+  <nav aria-label="Main">
+    <a href="#dashboard" data-view="dashboard">Dashboard</a>
+    <a href="#datasets" data-view="datasets">Datasets</a>
+    <a href="#studio" data-view="studio">Annotation Studio</a>
+    <a href="#review" data-view="review">Dataset Review</a>
+    <a href="#export" data-view="export">Dataset Export</a>
+    <a href="#training" data-view="training">Model Training</a>
+    <a href="#models" data-view="models">Model Registry</a>
+    <a href="#import" data-view="import">Import</a>
+    <a href="/">Station</a>
+  </nav>
+  <label class="project">Project <select id="project"></select></label>
+  <span class="muted" id="user"></span>
+</header>
+
+<main>
+  <p id="message" class="message" role="status" aria-live="polite" hidden></p>
+
+  <section id="signin" class="card" hidden>
+    <h1>Sign in first</h1>
+    <p class="muted">Sign in on the station page, then come back here.</p>
+    <a class="button" href="/">Go to sign in</a>
+  </section>
+
+  <section id="noproject" class="card" hidden>
+    <h1>Open a project</h1>
+    <p class="muted">Datasets belong to a project. Choose one at the top of the page, or create one from the station's project list.</p>
+  </section>
+
+  <div id="view-dashboard" hidden>
+    <h1>Dashboard</h1>
+    <dl class="numbers tiles" id="totals"></dl>
+
+    <section class="card">
+      <h2>Projects</h2>
+      <p class="muted" id="noprojects" hidden>No projects yet. Create one from the station's project list.</p>
+      <div class="wide-table"><table id="projecttable" hidden><thead><tr><th>Project</th><th class="num">Datasets</th><th class="num">Images</th><th>Annotated</th><th class="num">To review</th></tr></thead><tbody id="projects"></tbody></table></div>
+    </section>
+
+    <section class="card" id="backups" hidden>
+      <div class="split"><h2>Backups of <span id="backupproject"></span></h2><button type="button" class="button quiet" id="backupcreate">Create full backup</button></div>
+      <p class="muted">Each save backs up databases and settings. A full backup also holds images, masks, and models, and is never removed automatically.</p>
+      <p class="message error" id="backuperror" hidden></p>
+      <p class="muted" id="nobackups" hidden>No backups yet.</p>
+      <div class="scroll"><table id="backuptable" hidden><thead><tr><th>Created</th><th>Contents</th><th class="num">Size</th><th></th></tr></thead><tbody id="backuprows"></tbody></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Recent activity</h2>
+      <p class="muted" id="noactivity" hidden>Nothing has happened yet.</p>
+      <div class="wide-table"><table id="activitytable" hidden><thead><tr><th>Time</th><th>Action</th><th>Details</th><th>Project</th><th>By</th></tr></thead><tbody id="activity"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="view-datasets" hidden>
+    <div class="split"><h1>Datasets</h1><a class="button edit" href="#import">Import a dataset</a></div>
+    <section class="card">
+      <div class="filters">
+        <label>Search <input id="datasetsearch" type="search" placeholder="Name, description, or category"></label>
+        <label>Status <select id="datasetstatus"><option value="active">In use</option><option value="archived">Archived</option><option value="all">All</option></select></label>
+        <label>Camera view <select id="datasetview"><option value="">Any</option><option value="GENERAL">General</option><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
+      </div>
+      <p class="muted" id="nodatasets" hidden></p>
+      <div class="wide-table"><table id="datasettable" hidden><thead><tr><th>Name</th><th>Status</th><th class="num">Images</th><th>Annotated</th><th class="num">Annotations</th><th class="num">To review</th><th class="num">Categories</th><th>Latest version</th><th>Format</th><th>Created</th></tr></thead><tbody id="datasets"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="view-dataset" hidden>
+    <p><a href="#datasets">All datasets</a></p>
+    <div class="split"><h1 id="datasetname"></h1><span class="badge" id="datasetbadge"></span></div>
+    <p class="muted" id="datasetabout"></p>
+    <div class="actions">
+      <a class="button" id="datasetannotate">Annotate</a>
+      <a class="button quiet" id="datasetreview">Review</a>
+      <a class="button quiet" id="datasetexport">Export</a>
+      <a class="button quiet change" id="datasetadd">Add images</a>
+      <button type="button" class="button quiet change" id="datasetedit">Edit details</button>
+      <button type="button" class="button quiet change" id="datasetcopy">Duplicate</button>
+      <button type="button" class="button quiet" id="datasetarchive">Archive</button>
+      <button type="button" class="button" id="datasetrestore">Restore dataset</button>
+    </div>
+    <dl class="numbers tiles" id="datasetnumbers"></dl>
+
+    <section class="card">
+      <div class="split"><h2>Images</h2><button type="button" class="link" id="showremoved" hidden></button></div>
+      <div class="filters" id="imagefilters">
+        <label>File name <input id="imagesearch" type="search"></label>
+        <label>Split <select id="imagesplit"><option value="">Any</option><option value="train">Train</option><option value="valid">Validation</option><option value="test">Test</option><option value="capture">No split</option></select></label>
+        <label>Status <select id="imagestate"><option value="">Any</option><option value="unannotated">Not annotated</option><option value="review">Needs review</option><option value="correction">Needs correction</option><option value="reviewed">Reviewed</option><option value="rejected">Rejected only</option></select></label>
+        <label>Category <select id="imagecategory"><option value="">Any category</option></select></label>
+      </div>
+      <div class="actions" id="bulk" hidden>
+        <button type="button" class="link" id="chooseall">Choose all on this page</button>
+        <span class="muted" id="chosen"></span>
+        <button type="button" class="button quiet" id="moveto">Change split</button>
+        <button type="button" class="button quiet" id="remove">Remove images</button>
+        <button type="button" class="button quiet" id="putback">Put back</button>
+      </div>
+      <p class="muted" id="noimages" hidden></p>
+      <div class="images" id="images"></div>
+      <div class="split pager"><span class="muted" id="range"></span><span id="pages"><button type="button" class="button quiet" id="previous">Previous</button> <button type="button" class="button quiet" id="next">Next</button></span></div>
+    </section>
+
+    <section class="card">
+      <div class="split"><h2>Categories</h2><button type="button" class="button quiet change" id="categoryadd">Add category</button></div>
+      <div class="wide-table"><table><thead><tr><th>Name</th><th></th><th class="num">Annotations</th><th class="num">Train</th><th class="num">Validation</th><th class="num">Test</th><th class="num">No split</th><th></th></tr></thead><tbody id="categorytable"></tbody></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Train, validation, and test split</h2>
+      <div class="wide-table"><table><thead><tr><th>Split</th><th></th><th class="num">Images</th><th class="num">Share</th><th class="num">Annotations</th></tr></thead><tbody id="splitrows"></tbody></table></div>
+      <p class="muted" id="lastsplit" hidden></p>
+      <form id="splitform" class="change">
+        <div class="filters">
+          <label>Train % <input id="splittrain" type="number" min="1" max="98" step="any" value="70" required></label>
+          <label>Validation % <input id="splitval" type="number" min="1" max="98" step="any" value="20" required></label>
+          <label>Test % <input id="splittest" type="number" min="1" max="98" step="any" value="10" required></label>
+          <label>Seed <input id="splitseed" type="number" min="0" step="1" value="42" required></label>
+          <label>Apply to <select id="splitscope"><option value="unassigned">Images without a split</option><option value="all">All images</option></select></label>
+          <button class="button">Apply split</button>
+        </div>
+        <p class="muted">The same seed gives the same result. Roboflow copies of one photo always stay in the same split.</p>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="split"><h2>Versions</h2><button type="button" class="button quiet change" id="versioncreate">Create version</button></div>
+      <p class="muted" id="noversions" hidden>No versions yet. A version needs accepted annotations in the train, validation, and test splits.</p>
+      <div class="wide-table"><table id="versiontable" hidden><thead><tr><th>Name</th><th class="num">Images</th><th class="num">Annotations</th><th>Created</th></tr></thead><tbody id="versionrows"></tbody></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Statistics</h2>
+      <div class="columns">
+        <div><h3>Image status</h3><table><tbody id="states"></tbody></table></div>
+        <div><h3>Annotation size</h3><table><tbody id="sizes"></tbody></table></div>
+        <div><h3>Image size</h3><table><tbody id="dimensions"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="split"><h2>History</h2><a class="link" id="datasetaudit" download>Download full history (CSV)</a></div>
+      <p class="muted" id="nohistory" hidden>No changes recorded.</p>
+      <div class="scroll"><table id="historytable" hidden><thead><tr><th>Time</th><th>Action</th><th>Details</th><th>By</th></tr></thead><tbody id="historyrows"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="view-studio" hidden>
+    <div id="studiopick" hidden>
+      <h1>Annotation Studio</h1>
+      <p class="muted">Choose a dataset to annotate.</p>
+      <p class="muted" id="studionone" hidden>No dataset with images yet. <a href="#import">Import one</a> to start.</p>
+      <div class="picks" id="studiodatasets"></div>
+    </div>
+    <div id="studio" hidden>
+      <div class="studiobar">
+        <div class="where"><a id="studioback"></a><b id="studioname"></b></div>
+        <label>Show <select id="studiofilter"><option value="">All images</option><option value="unannotated">Not annotated</option><option value="review">Needs review</option><option value="correction">Needs correction</option><option value="reviewed">Reviewed</option><option value="rejected">Rejected only</option></select></label>
+        <span class="steps"><button type="button" class="button quiet" id="studioprevious">Previous</button><span id="studioposition"></span><button type="button" class="button quiet" id="studionext">Next</button></span>
+        <span class="steps"><button type="button" class="button quiet" id="studioundo">Undo</button><button type="button" class="button quiet" id="studioredo">Redo</button></span>
+        <span class="badge" id="studiosaved" role="status"></span>
+        <button type="button" class="link" id="studiohelp">Shortcuts</button>
+      </div>
+      <p class="message error" id="studioproblem" role="alert" hidden><span id="studioproblemtext"></span> <button type="button" class="link" id="studioretry">Try again</button> <button type="button" class="link" id="studioreload">Reload image and drop unsaved changes</button></p>
+      <div class="studiobody">
+        <div class="tools" id="studiotools" role="toolbar" aria-label="Tools">
+          <button type="button" data-tool="select" aria-pressed="false">Select <kbd>V</kbd></button>
+          <button type="button" data-tool="box" aria-pressed="false">Box <kbd>B</kbd></button>
+          <button type="button" data-tool="polygon" aria-pressed="false">Polygon <kbd>P</kbd></button>
+          <button type="button" data-tool="pan" aria-pressed="false">Pan <kbd>H</kbd></button>
+          <hr>
+          <button type="button" data-tool="include" aria-pressed="false">Include <kbd>I</kbd></button>
+          <button type="button" data-tool="exclude" aria-pressed="false">Exclude <kbd>X</kbd></button>
+          <button type="button" data-tool="area" aria-pressed="false">Area <kbd>O</kbd></button>
+          <hr>
+          <button type="button" id="studiozoomin">Zoom in <kbd>+</kbd></button>
+          <button type="button" id="studiozoomout">Zoom out <kbd>-</kbd></button>
+          <button type="button" id="studiofit">Fit <kbd>F</kbd></button>
+        </div>
+        <div class="stage">
+          <canvas id="studiocanvas" tabindex="0" aria-label="Image with annotations. Use the annotation list to select one with the keyboard."></canvas>
+          <p class="muted" id="studiohint"></p>
+        </div>
+        <aside>
+          <section id="studioassist" hidden>
+            <h2 id="studioassistname"></h2>
+            <p id="studioassisttext" class="muted" aria-live="polite"></p>
+            <div class="actions" id="studioassistactions" hidden>
+              <button type="button" class="button" id="studiokeep">Keep</button>
+              <button type="button" class="button quiet" id="studiodiscard">Discard</button>
+              <button type="button" class="link" id="studioother"></button>
+            </div>
+          </section>
+          <section id="studioselected" hidden>
+            <h2>Selected</h2>
+            <p class="muted" id="studiofacts"></p>
+            <div class="actions" id="studioactions">
+              <button type="button" class="button quiet" id="studioaccept">Accept</button>
+              <button type="button" class="button quiet" id="studioreject">Reject</button>
+              <button type="button" class="button quiet" id="studioreturn">Needs correction</button>
+              <button type="button" class="button quiet" id="studioreopen">Mark corrected</button>
+              <button type="button" class="button quiet" id="studiodelete">Delete</button>
+              <button type="button" class="link" id="studioimprove">Improve with points</button>
+              <button type="button" class="link" id="studiooutline">Edit as polygon</button>
+            </div>
+          </section>
+          <section>
+            <div class="split"><h2>Categories</h2><span class="links edit"><button type="button" class="link" id="studioadd">Add</button><button type="button" class="link" id="studiorename">Rename</button></span></div>
+            <ul class="picklist" id="studioclasses"></ul>
+          </section>
+          <section>
+            <div class="split"><h2>Annotations <span id="studiocount"></span></h2><button type="button" class="link" id="studiohideall"></button></div>
+            <label class="check"><input type="checkbox" id="studionames" checked> Names on the image</label>
+            <p class="muted" id="studioempty" hidden>No annotations on this image.</p>
+            <ul class="picklist" id="studiolist"></ul>
+          </section>
+          <section id="studioreview">
+            <h2>Comments and history</h2>
+            <p class="notice" id="studioflag" hidden></p>
+            <div class="actions" id="studioreviewactions">
+              <button type="button" class="button quiet" id="studiocomment"></button>
+              <button type="button" class="button quiet" id="studioimagereturn">Image needs correction</button>
+              <button type="button" class="button quiet" id="studioimagereopen">Mark image corrected</button>
+            </div>
+            <ol class="timeline" id="studiohistory"></ol>
+            <p class="muted" id="studiohistorynote" hidden></p>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-review" hidden>
+    <div id="reviewpick" hidden>
+      <h1>Dataset Review</h1>
+      <p class="muted" id="reviewpicktext">Choose a dataset to review.</p>
+      <div class="picks" id="reviewdatasets"></div>
+    </div>
+    <div id="review" hidden>
+      <div class="split"><h1 id="reviewname"></h1><a class="link" id="reviewdataset">Open dataset</a></div>
+      <p class="muted">Open an image to check it closely, comment, or send it back. Dashed outlines are not accepted yet. The small pictures show them close up.</p>
+      <div class="filters">
+        <label>Status <select id="reviewstate"><option value="review">Needs review</option><option value="correction">Needs correction</option><option value="reviewed">Reviewed</option><option value="rejected">Rejected only</option><option value="">All images</option></select></label>
+        <label>Category <select id="reviewcategory"></select></label>
+        <label>Split <select id="reviewsplit"><option value="">Any</option><option value="train">Train</option><option value="valid">Validation</option><option value="test">Test</option><option value="capture">No split yet</option></select></label>
+      </div>
+      <div class="actions" id="reviewbulk" hidden>
+        <button type="button" class="button quiet" id="reviewall"></button>
+        <button type="button" class="button" id="reviewaccept">Accept annotations</button>
+        <span class="muted" id="reviewchosen"></span>
+      </div>
+      <p class="muted" id="reviewnone" hidden></p>
+      <div class="images reviews" id="reviewimages"></div>
+      <div class="actions pager" id="reviewpages"><button type="button" class="button quiet" id="reviewprevious">Previous</button><button type="button" class="button quiet" id="reviewnext">Next</button><span class="muted" id="reviewrange"></span></div>
+    </div>
+  </div>
+
+  <div id="view-export" hidden>
+    <h1>Dataset Export</h1>
+    <p class="muted lead">Makes a ZIP file with the images and their accepted annotations. The dataset does not change.</p>
+    <p class="muted" id="exportnone" hidden>No dataset with images yet. <a href="#import">Import one</a> to start.</p>
+
+    <form class="card edit" id="exportform">
+      <h2>New export</h2>
+      <div class="fields">
+        <label>Dataset <select id="exportdataset"></select></label>
+        <label>Annotations <select id="exportversion"></select></label>
+      </div>
+      <fieldset class="formats">
+        <legend>Format</legend>
+        <label class="format"><input type="radio" name="exportformat" value="coco" checked><b>COCO</b><span>Boxes and outlines in JSON. For D-FINE and most other tools.</span></label>
+        <label class="format"><input type="radio" name="exportformat" value="yolo"><b>YOLO</b><span>Boxes in one text file per image, with data.yaml. For Ultralytics and YOLOv5.</span></label>
+      </fieldset>
+      <div id="exportoptions">
+        <label class="check" id="exportonefilelabel"><input type="checkbox" id="exportonefile" checked> One annotations.json for all images. Clear this to get one file per split.</label>
+        <label class="check exportnow"><input type="checkbox" id="exportcomplete" checked> Only images that are completely reviewed</label>
+        <label class="check exportnow"><input type="checkbox" id="exportempty"> Include images without annotations, as examples of nothing to find</label>
+      </div>
+      <dl class="numbers" id="exportnumbers"></dl>
+      <ul class="notes" id="exportnotes"></ul>
+      <div class="actions"><button type="submit" class="button" id="exportstart" disabled>Create ZIP file</button></div>
+    </form>
+
+    <section class="card">
+      <h2>Exports</h2>
+      <p class="muted" id="noexports" hidden>No exports in this project yet.</p>
+      <div class="wide-table"><table id="exporttable" hidden><thead><tr><th>Created</th><th>Dataset</th><th>Format</th><th>Status</th><th class="num">Images</th><th class="num">Annotations</th><th class="num">Size</th><th></th></tr></thead><tbody id="exportrows"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="view-training" hidden>
+    <h1>Model Training</h1>
+    <p class="muted lead">Trains a D-FINE or YOLO model on a published dataset version. The model learns boxes only, not outlines. Models used for inspection do not change.</p>
+    <p class="message" id="trainingstation" hidden></p>
+    <p class="message" id="trainingother" hidden>A retrain from the station pages is using the GPU. Trainings here wait until it ends.</p>
+    <p class="muted" id="trainingnone" hidden>No dataset version yet. Accept annotations in <a href="#review">Dataset Review</a>, then create a version on the page of a <a href="#datasets">dataset</a>.</p>
+    <p class="message error" id="trainingproblem" hidden></p>
+
+    <form class="card" id="trainingform" hidden>
+      <h2>New training</h2>
+      <div class="fields">
+        <label class="wide">Dataset version <select id="trainversion"></select></label>
+      </div>
+      <p class="muted" id="trainfacts"></p>
+      <div class="fields">
+        <label>Model <select id="trainfamily"></select></label>
+        <label>Model size <select id="trainsize"></select></label>
+        <label>Image size <select id="trainimage"></select></label>
+        <label>Epochs <input id="trainepochs" type="number" min="1" max="1000" value="120" required></label>
+        <label>Batch size <input id="trainbatch" type="number" min="1" max="256" value="8" required></label>
+      </div>
+      <details class="more"><summary>More settings</summary>
+        <div class="fields">
+          <label>Name <input id="trainname" maxlength="80" placeholder="Made from model and time" autocomplete="off"></label>
+          <label>Learning rate <input id="trainrate" type="number" min="0.000001" max="1" step="any"></label>
+          <label>Learning rate over time <select id="trainschedule"></select></label>
+          <label>Stop after this many epochs without a better result <input id="trainpatience" type="number" min="1" max="100" placeholder="Never"></label>
+          <label>Random seed <input id="trainseed" type="number" min="0" max="2147483647" value="0"></label>
+        </div>
+      </details>
+      <ul class="notes" id="trainnotes"></ul>
+      <div class="actions"><button type="submit" class="button" id="trainstart">Start training</button></div>
+    </form>
+
+    <section class="card">
+      <h2>Trainings</h2>
+      <p class="muted" id="noruns" hidden>No trainings in this project yet.</p>
+      <div class="wide-table"><table id="runtable" hidden><thead><tr><th>Name</th><th>Model</th><th>Dataset version</th><th>Status</th><th>Progress</th><th class="num">Best mAP50-95</th><th class="num">Best mAP50</th></tr></thead><tbody id="runrows"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="view-run" hidden>
+    <p><a href="#training">All trainings</a></p>
+    <div class="split"><h1 id="runname"></h1><span class="badge" id="runstatus"></span></div>
+    <p class="muted" id="runabout"></p>
+    <p class="message error" id="runerror" hidden></p>
+    <section class="card">
+      <div class="split"><b id="runprogress"></b><span class="muted" id="runtime"></span></div>
+      <progress id="runbar" aria-labelledby="runprogress"></progress>
+      <dl class="numbers" id="runnumbers"></dl>
+      <div class="actions"><span class="edit actions" id="runactions"></span><a class="button" id="runmodel" hidden>Download best model</a><button type="button" class="button" id="runregister" hidden>Add to Model Registry</button><a class="button quiet" id="runregistered" hidden>Open in Model Registry</a></div>
+    </section>
+    <section class="card" id="runcharts" hidden>
+      <h2>Accuracy on validation images</h2>
+      <p class="muted" id="runaccuracynote"></p>
+      <div id="accuracychart"></div>
+      <h2>Loss</h2>
+      <p class="muted" id="runlossnote"></p>
+      <div id="losschart"></div>
+      <details class="more"><summary>All epochs as a table</summary><div class="scroll"><table><thead><tr><th class="num">Epoch</th><th class="num">mAP50-95</th><th class="num">mAP50</th><th class="num">Training loss</th><th class="num">Validation loss</th></tr></thead><tbody id="epochrows"></tbody></table></div></details>
+    </section>
+    <section class="card"><h2>Settings</h2><dl class="numbers" id="runsettings"></dl></section>
+    <details class="card" id="runlogbox"><summary>Training log</summary><pre class="log" id="runlog"></pre></details>
+  </div>
+
+  <div id="view-models" hidden>
+    <h1>Model Registry</h1>
+    <p class="muted lead">Trained models of this project. The active model is used by D-FINE inspection at the station while this project is open there. YOLO inspection keeps its own models.</p>
+    <section class="card">
+      <h2>Active model</h2>
+      <p id="activename"></p>
+      <p class="muted" id="activeuse"></p>
+      <div class="actions" id="activeactions"></div>
+    </section>
+    <section class="card" id="comparecard" hidden>
+      <h2>Compare on the same photos</h2>
+      <div class="filters"><label>Photos <select id="comparephotos"></select></label></div>
+      <div class="wide-table"><table><thead><tr><th>Model</th><th class="num">mAP50-95</th><th class="num">mAP50</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">Missed</th><th class="num">Wrong category</th><th class="num">Not annotated</th><th class="num">Time per photo</th></tr></thead><tbody id="comparerows"></tbody></table></div>
+      <p class="muted" id="comparenote"></p>
+    </section>
+    <section class="card">
+      <div class="split"><h2>Models</h2><button type="button" class="button quiet" id="modelstation" hidden>Add the station's D-FINE model</button></div>
+      <p class="muted" id="nomodels" hidden>No models yet. Open a finished <a href="#training">training</a> and add its best model.</p>
+      <div class="wide-table"><table id="modeltable" hidden><thead><tr><th>Name</th><th>Model</th><th>Status</th><th class="num">mAP50</th><th>Last evaluated on</th><th>Registered</th></tr></thead><tbody id="modelrows"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="view-model" hidden>
+    <p><a href="#models">All models</a></p>
+    <div class="split"><h1 id="modelname"></h1><span id="modelstatus"></span></div>
+    <p class="muted" id="modelabout"></p>
+    <section class="card">
+      <dl class="numbers" id="modelfacts"></dl>
+      <p id="modeluse"></p>
+      <p class="muted" id="modelfile"></p>
+      <div class="actions"><button type="button" class="button" id="modelactivate" hidden>Activate</button><button type="button" class="button quiet" id="modeldeactivate" hidden>Deactivate</button><a class="button quiet" id="modelweights" hidden>Download weights</a><a class="button quiet" id="modelrun" hidden>Open training</a></div>
+    </section>
+    <form class="card" id="evaluateform" hidden>
+      <h2>Evaluate</h2>
+      <p class="muted">Compares what the model finds with the accepted annotations of a dataset version. Test photos give the fairest result.</p>
+      <p class="muted" id="evaluatenone" hidden>No dataset version has the same categories as this model.</p>
+      <div id="evaluatefields"><div class="fields"><label>Photos <select id="evaluatephotos"></select></label></div>
+        <div class="actions"><button type="submit" class="button" id="evaluatestart">Start evaluation</button></div></div>
+    </form>
+    <form class="card" id="tryform" hidden>
+      <h2>Try on chosen images</h2>
+      <p class="muted">Shows what the model finds, also on images without annotations.</p>
+      <div class="fields"><label>Dataset <select id="trydataset"></select></label></div>
+      <div class="images" id="tryimages"></div>
+      <div class="actions pager" id="trypages" hidden><button type="button" class="button quiet" id="tryprevious">Previous</button><span class="muted" id="tryrange"></span><button type="button" class="button quiet" id="trynext">Next</button></div>
+      <div class="actions"><button type="submit" class="button" id="trystart" disabled>Try the model</button><span class="muted" id="trychosen"></span></div>
+    </form>
+    <section class="card">
+      <h2>Evaluations</h2>
+      <p class="muted" id="noevaluations" hidden>This model was not evaluated yet.</p>
+      <div class="wide-table"><table id="evaluationtable" hidden><thead><tr><th>Photos</th><th>Status</th><th class="num">mAP50-95</th><th class="num">mAP50</th><th class="num">Precision</th><th class="num">Recall</th></tr></thead><tbody id="evaluationrows"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="view-evaluation" hidden>
+    <p><a id="evaluationmodel"></a></p>
+    <div class="split"><h1 id="evaluationname"></h1><span id="evaluationstatus"></span></div>
+    <p class="muted" id="evaluationabout"></p>
+    <p class="message error" id="evaluationerror" hidden></p>
+    <section class="card" id="evaluationwork" hidden>
+      <b id="evaluationdoing"></b>
+      <progress id="evaluationbar" aria-labelledby="evaluationdoing"></progress>
+      <div class="actions"><button type="button" class="button quiet" id="evaluationstop">Stop</button></div>
+    </section>
+    <section class="card" id="evaluationscores" hidden>
+      <h2>Accuracy</h2>
+      <p class="muted">mAP50 counts a box as found when it roughly fits. mAP50-95 also asks for an exact fit. 1 is perfect.</p>
+      <dl class="numbers" id="evaluationnumbers"></dl>
+      <ul class="notes" id="evaluationnotes"></ul>
+    </section>
+    <section class="card" id="evaluationcontrols" hidden>
+      <div class="filters">
+        <label>Confidence from <span class="slider"><input type="range" id="evaluationconfidence" min="0.05" max="0.95" step="0.05" value="0.4"> <b id="evaluationconfidencevalue">40%</b></span></label>
+        <label id="evaluationbesidelabel" hidden>Show next to <select id="evaluationbeside"></select></label>
+      </div>
+      <p class="muted">Boxes with a lower confidence are left out below. The D-FINE inspection uses 40%.</p>
+      <div id="evaluationcounts">
+        <dl class="numbers" id="evaluationfound"></dl>
+        <h3>By category</h3>
+        <div class="wide-table"><table><thead><tr><th>Category</th><th class="num">Annotated</th><th class="num">Found</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">mAP50</th><th class="num">mAP50-95</th></tr></thead><tbody id="evaluationcategories"></tbody></table></div>
+        <h3>Confusion matrix</h3>
+        <div class="wide-table"><table><thead><tr id="evaluationmatrixhead"></tr></thead><tbody id="evaluationmatrix"></tbody></table></div>
+      </div>
+    </section>
+    <section class="card" id="evaluationpictures" hidden>
+      <div class="split"><h2>Photos</h2><label class="check" id="evaluationmistakeslabel"><input type="checkbox" id="evaluationmistakes"> Only photos with mistakes</label></div>
+      <div class="legend" id="evaluationlegend"></div>
+      <p class="muted" id="evaluationnone" hidden>No photo has a mistake.</p>
+      <div class="photos" id="evaluationphotos"></div>
+      <div class="actions pager" id="evaluationpages" hidden><button type="button" class="button quiet" id="evaluationprevious">Previous</button><span class="muted" id="evaluationrange"></span><button type="button" class="button quiet" id="evaluationnext">Next</button></div>
+    </section>
+  </div>
+
+  <div id="view-import" hidden>
+    <h1>Import a dataset</h1>
+    <p class="muted lead">COCO, YOLO, or images without annotations. Files are checked first. Nothing joins a dataset until you confirm.</p>
+    <p class="message" id="importtarget" hidden></p>
+
+    <section id="upload" class="card">
+      <h2>Choose files</h2>
+      <div class="choices">
+        <label class="drop" id="zipdrop"><b>ZIP archive</b><span>Choose or drop one .zip file</span><input type="file" id="zip" accept=".zip,application/zip"></label>
+        <label class="drop"><b>Folder</b><span>Includes its subfolders</span><input type="file" id="folder" webkitdirectory multiple></label>
+        <label class="drop"><b>Files</b><span>Images, with an annotation file if you have one</span><input type="file" id="files" multiple></label>
+      </div>
+    </section>
+
+    <section id="job" class="card" hidden>
+      <div class="split"><h2 id="jobname"></h2><span class="badge" id="jobstatus"></span></div>
+      <div id="running" hidden>
+        <p id="phase" class="muted"></p>
+        <progress id="progress" max="1"></progress>
+      </div>
+      <p id="joberror" class="message error" hidden></p>
+
+      <div id="summary" hidden>
+        <dl class="numbers" id="numbers"></dl>
+        <div id="issues" hidden>
+          <h3>Problems found</h3>
+          <table><thead><tr><th>Type</th><th>Problem</th><th class="num">Count</th><th class="num">Annotations not imported</th></tr></thead><tbody id="issuecodes"></tbody></table>
+          <p><button type="button" class="link" id="showissues">Show each file</button> · <a id="report">Download report (CSV)</a></p>
+          <div id="issuelist" class="scroll" hidden><table><thead><tr><th>File</th><th>Detail</th></tr></thead><tbody id="issuerows"></tbody></table></div>
+          <button type="button" class="link" id="moreissues" hidden>Show more</button>
+        </div>
+      </div>
+
+      <form id="confirm" hidden>
+        <h3>Save as</h3>
+        <div class="fields">
+          <label>Dataset <select id="target"></select></label>
+          <label class="new">Name <input id="name" maxlength="80" autocomplete="off"></label>
+          <label class="new">Camera view
+            <select id="view"><option value="GENERAL">General</option><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
+          <label class="new wide">Description (optional) <input id="description" maxlength="2000"></label>
+        </div>
+        <div id="categories">
+          <h3>Categories</h3>
+          <table><thead><tr><th>Import</th><th>Name</th><th>Original ID</th><th class="num">Annotations</th></tr></thead><tbody id="categoryrows"></tbody></table>
+        </div>
+        <label id="newcategories" hidden>Categories, separated by commas <input id="categorynames" value="present"></label>
+        <p class="muted">Imported annotations are saved as drafts for review.</p>
+      </form>
+
+      <div class="actions">
+        <button type="button" class="button" id="save" hidden>Save dataset</button>
+        <button type="button" class="button" id="resume" hidden>Resume</button>
+        <button type="button" class="button quiet" id="cancel" hidden>Discard upload</button>
+        <a class="button quiet" id="annotate" hidden>Open in the Annotation Studio</a>
+        <button type="button" class="button quiet" id="another" hidden>Import another</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Import history</h2>
+      <p class="muted" id="noimports" hidden>No imports yet.</p>
+      <table id="importtable" hidden><thead><tr><th>Source</th><th>Status</th><th>Started</th><th>By</th><th></th></tr></thead><tbody id="imports"></tbody></table>
+    </section>
+  </div>
+</main>
+<dialog id="dialog" aria-labelledby="dialogtitle">
+  <form id="dialogform">
+    <h2 id="dialogtitle"></h2>
+    <p class="muted" id="dialogtext"></p>
+    <div class="dialogfields" id="dialogfields"></div>
+    <p class="message error" id="dialogerror" role="alert" hidden></p>
+    <div class="actions"><button class="button" id="dialogok"></button><button type="button" class="button quiet" id="dialogcancel">Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="photodialog" aria-labelledby="phototitle">
+  <h2 id="phototitle"></h2>
+  <p class="muted" id="photofacts"></p>
+  <div id="photolarge"></div>
+  <div class="actions"><button type="button" class="button quiet" id="photoclose">Close</button></div>
+</dialog>
+<dialog id="studiokeys" aria-labelledby="studiokeystitle">
+  <h2 id="studiokeystitle">Shortcuts</h2>
+  <table><tbody><tr><td>Select, Box, Polygon, Pan</td><td><kbd>V B P H</kbd></td></tr><tr><td>Include, Exclude, Area</td><td><kbd>I X O</kbd></td></tr><tr><td>Choose a category</td><td><kbd>1 to 9</kbd></td></tr><tr><td>Previous or next image</td><td><kbd>A D</kbd></td></tr><tr><td>Accept or reject</td><td><kbd>E R</kbd></td></tr><tr><td>Needs correction</td><td><kbd>C</kbd></td></tr><tr><td>Undo, redo</td><td><kbd>Ctrl+Z, Ctrl+Shift+Z</kbd></td></tr><tr><td>Finish a polygon or keep an outline</td><td><kbd>Enter</kbd></td></tr><tr><td>Remove the last polygon point while drawing</td><td><kbd>Backspace</kbd></td></tr><tr><td>Delete the chosen point or annotation</td><td><kbd>Delete</kbd></td></tr><tr><td>Move by 1 px or 10 px</td><td><kbd>Arrows, Shift+Arrows</kbd></td></tr><tr><td>Move the image</td><td><kbd>Space and drag</kbd></td></tr><tr><td>Zoom in, zoom out, fit</td><td><kbd>+ - F</kbd></td></tr><tr><td>Show or hide names</td><td><kbd>N</kbd></td></tr><tr><td>Cancel</td><td><kbd>Esc</kbd></td></tr></tbody></table>
+  <p class="muted">Polygon points: drag a point to move it, or drag an edge to add one.</p>
+  <div class="actions"><button type="button" class="button quiet" id="studiokeysclose">Close</button></div>
+</dialog>
+<script src="{{ url_for('static', filename='platform/shapes.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/common.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/datasets.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/import.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/studio.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/review.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/export.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/chart.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/training.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/models.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/evaluation.js') }}"></script>
+</body>
+</html>

@@ -22,6 +22,7 @@
 *.avi
 *.data
 *.json
+!config/camera_checkpoint_map.json
 *.cfg
 !setup.cfg
 !cfg/yolov3*.cfg
@@ -50,17 +51,13 @@ VOC/
 *.mat
 !targets*.mat
 
-# Neural Network weights -----------------------------------------------------------------------------------------------
-*.weights
-*.pt
+# Neural Network weights ---------------------------------------------------------------------------------------------
 *.pb
-*.onnx
 *.engine
 *.mlmodel
 *.mlpackage
 *.torchscript
 *.tflite
-*.h5
 *_saved_model/
 *_web_model/
 *_openvino_model/
@@ -151,6 +148,9 @@ celerybeat-schedule
 
 # SageMath parsed files
 *.sage.py
+
+# Project data. The Python package is project_mgmt/, not this folder.
+/projects/
 
 # dotenv
 .env

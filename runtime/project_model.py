@@ -1,0 +1,95 @@
+"""The active model of the open project, for the D-FINE inspection of the station.
+
+Without an open project, or without an active model that inspection can use,
+the station's own D-FINE model inspects. An active model that is damaged or
+missing is an error: inspecting with another model than the chosen one would
+go unnoticed.
+"""
+
+import hashlib
+import io
+import tempfile
+import threading
+from collections import OrderedDict
+from pathlib import Path
+
+from runtime import dfine_torch as station
+from training.base import TrainingError
+from training.models import registry
+from training.packages import TOOL
+
+KEPT = 2  # Going back to the model before is then immediate.
+_loading = threading.Lock()
+_engines = OrderedDict()
+
+
+class ProjectModel:
+    def __init__(self, manifest, artifact, engine):
+        self.model_id, self.artifact, self.engine = manifest["model_id"], artifact, engine
+        self.name = f"{manifest['model_name']}, version {manifest['model_version']}"
+
+
+def unsuitable(manifest):
+    """Why the D-FINE inspection cannot use this model, or None."""
+    if manifest["model_family"] != "dfine":
+        return "The station inspects with its own YOLO models or with a D-FINE model."
+    if not manifest.get("source"):
+        return "It was not trained here."
+    if not any(station.is_absent(item["class_name"]) for item in manifest["classes"]):
+        return "It has no category ABSENT, so it could never report a missing part."
+    return None
+
+
+def active(target):
+    """The model that inspects for this project, or None for the station's own. `target` comes from inspection_target()."""
+    manifest = chosen(target)
+    return None if manifest is None or unsuitable(manifest) else _load(target["folder"], target["projectId"], manifest)
+
+
+def chosen(target):
+    """The description of the project's active model, also when inspection cannot use it."""
+    return registry.active_manifest(target["folder"], target["projectId"], TOOL) if target else None
+
+
+def prepare(folder, project_id, model_id):
+    """Load a model before it becomes active, so that a broken one is refused and the next inspection does not wait."""
+    manifest = registry.manifest_of(folder, project_id, model_id)
+    if not unsuitable(manifest):
+        _load(folder, project_id, manifest)
+
+
+def _load(folder, project_id, manifest):
+    checksum = manifest["artifact"]["sha256"]
+    names = tuple(item["class_name"] for item in manifest["classes"])
+    key = (checksum, manifest["source"]["architecture"], manifest["input"]["width"], names)
+    with _loading:
+        if key not in _engines:
+            path, _manifest = registry.artifact_file(folder, project_id, manifest["model_id"])
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != checksum:
+                raise TrainingError("The weights of the active model were changed after it was registered.", 409)
+            _engines[key] = _build(data, *key[1:])
+            while len(_engines) > KEPT:
+                _engines.popitem(last=False)
+        _engines.move_to_end(key)
+        engine = _engines[key]
+    return ProjectModel(manifest, f"tools/{TOOL}/model_packages/{manifest['model_id']}/{manifest['artifact']['filename']}", engine)
+
+
+def _build(data, architecture, size, names):
+    import yaml
+
+    from training.backends import dfine
+
+    if architecture not in dfine.SIZES:
+        raise TrainingError("This D-FINE size is not known.", 409)
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            settings = Path(folder) / "settings.yml"
+            settings.write_text(yaml.safe_dump(dfine.inference_settings(architecture, len(names), size)), encoding="utf-8")
+            return station.build_engine(settings, io.BytesIO(data), dict(enumerate(names)), size)
+    except Exception as error:
+        import traceback
+
+        traceback.print_exc()
+        raise TrainingError("The weights of this model cannot be loaded.", 409) from error
