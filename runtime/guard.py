@@ -227,8 +227,8 @@ def _known_family(family_id):
 
 
 def _trainer_for_family(family_id):
-    if family_id == "dfine":
-        return "dfine"
+    if family_id in ("dfine", "rtdetr"):
+        return family_id
     if family_id == "yolo_style":
         return "yolo_compatible"
     return ""

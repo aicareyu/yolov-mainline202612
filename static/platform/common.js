@@ -114,7 +114,9 @@ const Platform = (function(){
     $('noproject').hidden = !blocked;
     Object.keys(views).forEach(key => { $('view-' + key).hidden = blocked || key !== current; });
     active = blocked ? null : view;
+    const flow = platform.flow.show(current, parts);
     if(blocked) return;
+    if(view.ofDataset) await flow;  // These pages show the current dataset and its state.
     try{ await view.show(...(parts.length ? parts.map(decodeURIComponent) : [''])); }
     catch(error){ say(error.message, true); }
   }
@@ -153,8 +155,15 @@ const Platform = (function(){
       catch(error){ say(error.message, true); }
       await loadProject();
       // A dataset page of the previous project does not exist in this one.
-      platform.go(location.hash.startsWith('#dataset/') ? 'datasets' : location.hash.startsWith('#run/') ? 'training' : /^#(model|evaluation)\//.test(location.hash) ? 'models' : (location.hash.slice(1).split('/')[0] || 'dashboard'));
+      platform.go(/^#(dataset|auto)\//.test(location.hash) ? (location.hash.startsWith('#auto') ? 'auto' : 'datasets') : location.hash.startsWith('#run/') ? 'training' : /^#(model|evaluation)\//.test(location.hash) ? 'models' : (location.hash.slice(1).split('/')[0] || 'dashboard'));
     };
+    $('projectcreate').onclick = () => ask({title:'Create project', action:'Create project', fields:[{name:'name', label:'Name', value:''}],
+      run: async values => {
+        const made = (await post('/projects', {name:values.name})).project;
+        await post('/projects/open', {projectId:made.projectId});
+        await loadProject();
+        platform.go('import');
+      }});
     $('dialogcancel').onclick = () => $('dialog').close();
     window.addEventListener('hashchange', () => { if(location.hash !== shown) say(''); route(); });
     start();

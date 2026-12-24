@@ -361,7 +361,7 @@ def _public(folder, row, names):
     details = _version(folder, row["project_id"], row["dataset_version_id"])
     result.update({
         "name": row["configuration_name"], "model": backends.label(row["architecture"]),
-        "dataset": names.get(master.get("dataset_id"), ""), "version": details["version_name"] if details else "",
+        "dataset_id": master.get("dataset_id"), "dataset": names.get(master.get("dataset_id"), ""), "version": details["version_name"] if details else "",
         "best_epoch": None if row["best_epoch"] is None else row["best_epoch"] + 1,
         "has_model": _best_path(folder, row["job_id"]) is not None, "progress": None,
     })

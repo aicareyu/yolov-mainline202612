@@ -9,7 +9,7 @@ import sqlite3
 import uuid
 from datetime import datetime
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 _V1_COLUMNS = (
     ("datasets", "description", "TEXT NOT NULL DEFAULT ''"),
@@ -178,6 +178,31 @@ _V4_STATEMENTS = (
     "CREATE INDEX IF NOT EXISTS idx_export_jobs_project ON export_jobs(project_id, created_at)",
 )
 
+_V5_STATEMENTS = (
+    """
+    CREATE TABLE IF NOT EXISTS autolabel_jobs (
+        job_id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        dataset_id TEXT NOT NULL,
+        options_json TEXT NOT NULL,
+        status TEXT NOT NULL,
+        note TEXT,
+        summary_json TEXT,
+        error TEXT,
+        progress_done INTEGER NOT NULL DEFAULT 0,
+        progress_total INTEGER NOT NULL DEFAULT 0,
+        owner TEXT NOT NULL,
+        heartbeat_at REAL NOT NULL,
+        created_by TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        completed_at TEXT,
+        FOREIGN KEY (dataset_id) REFERENCES datasets(dataset_id)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_autolabel_jobs_dataset ON autolabel_jobs(dataset_id, created_at)",
+)
+
 
 class SchemaTooNew(Exception):
     """The database was written by a newer version of the application."""
@@ -210,6 +235,8 @@ def migrate(connection, path, existing):
                 _add(connection, _V3_COLUMNS, _V3_STATEMENTS)
             if version < 4:
                 _add(connection, (), _V4_STATEMENTS)
+            if version < 5:
+                _add(connection, (), _V5_STATEMENTS)
             connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         connection.commit()
     except Exception:

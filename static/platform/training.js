@@ -32,11 +32,61 @@
   }
 
   // All trainings ------------------------------------------------------------
-  async function show(){
+  const METHOD = {dfine:['Transformer detector. Finds small parts well.', 'This station can inspect with it.'],
+    yolo11:['Fast detector, the newer YOLO here.', 'For testing and download. Station inspection cannot use it yet.'], yolov8:['Fast detector, widely supported.', 'For testing and download. Station inspection cannot use it yet.'],
+    rtdetr:['Large transformer detector. Trains slower and needs more GPU memory.', 'For testing and download. Station inspection cannot use it yet.']};
+  function methods(){
+    const usable = family => choices.sizes.some(item => item.family === family && item.installed);
+    $('trainmethods').replaceChildren(...choices.families.map(item => {
+      const [text, use] = METHOD[item.family] || ['', ''], card = button('', () => { $('trainfamily').value = item.family; $('trainfamily').dispatchEvent(new Event('input')); }, '', 'method');
+      card.append(node('b', null, item.name), node('span', null, text), node('small', null, usable(item.family) ? use : item.problem || 'The start weights are not installed.'));
+      card.disabled = !usable(item.family); card.dataset.family = item.family;
+      return card;
+    }));
+    paintMethod();
+  }
+  const paintMethod = () => $('trainmethods').querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', item.dataset.family === $('trainfamily').value));
+  // A training needs a fixed copy of the accepted annotations. People should not have to know that.
+  function preparation(datasetId){
+    const known = Platform.flow.dataset, own = choices.versions.filter(item => known && item.dataset_id === known.dataset_id), s = Platform.flow.state('review');
+    $('trainingprepare').hidden = !Platform.canEdit || !known;
+    if($('trainingprepare').hidden) return;
+    $('preparetext').textContent = !s.accepted ? 'Accept annotations of ' + known.name + ' in the review first.'
+      : (own.length ? 'The newest training data of ' + known.name + ' is version ' + own[0].version_name + ' from ' + when(own[0].created_at) + ' with ' + count(own[0].annotations) + ' annotations. Prepare it again after you accept more photos.'
+        : 'This makes a fixed copy of the accepted annotations of ' + known.name + ' for training, ' + plural(s.accepted, 'photo', 'photos') + '. Photos without a split are divided into 70% training, 20% validation, and 10% test.')
+        + (s.to_review || s.corrections ? ' Some annotations are not accepted yet and stay out.' : '');
+    $('prepare').disabled = !s.accepted;
+    $('prepare').className = 'button' + (own.length ? ' quiet' : ''); $('prepare').textContent = own.length ? 'Prepare again' : 'Prepare training data';
+    if(datasetId && own.length) $('trainversion').value = own[0].version_id;
+  }
+  const divide = (known, scope) => post('/annotation/datasets/' + known.dataset_id + '/splits', {confirm:true, seed:42, scope:scope, ratios:{train:.7, val:.2, test:.1}});
+  // Photos that already have a split keep it, unless one of the three would be empty and the person agrees.
+  async function prepare(){
+    const known = Platform.flow.dataset, splitsOf = async () => (await call('/annotation/datasets/' + known.dataset_id + '/statistics')).statistics.splits;
+    try{
+      let splits = await splitsOf();
+      if(splits.capture.images){ await divide(known, 'unassigned'); splits = await splitsOf(); }
+      const empty = [['train','training'], ['valid','validation'], ['test','test']].filter(([name]) => !splits[name].images).map(([,label]) => label);
+      if(!empty.length) return await publish(known);
+      ask({title:'Divide the photos again?', action:'Divide and prepare', text:'There are no ' + empty.join(' and no ') + ' photos. A training needs all three groups. Every photo gets a new group: 70% training, 20% validation, and 10% test.',
+        run: async () => { await divide(known, 'all'); await publish(known); }});
+    }catch(error){ fail(error); }
+  }
+  async function publish(known){
+    const names = choices.versions.filter(item => item.dataset_id === known.dataset_id).map(item => item.version_name);
+    let number = names.length + 1;
+    while(names.includes('v' + number)) number++;
+    $('prepare').disabled = true; say('Preparing the training data. This can take a minute.');
+    try{
+      await post('/annotation/coco-master/publish', {confirm:true, dataset_id:known.dataset_id, version_name:'v' + number, split_mode:'preserve'});
+      await show(known.dataset_id); say('The training data is ready as version v' + number + '. Choose a training method.');
+    }catch(error){ fail(error); }
+    finally{ $('prepare').disabled = false; }
+  }
+  async function show(datasetId){
     clearTimeout(timer);
     choices = await call(API + '/options');
     $('trainingproblem').hidden = !choices.problem; $('trainingproblem').textContent = choices.problem || '';
-    $('trainingnone').hidden = !!choices.versions.length;
     $('trainingform').hidden = !Platform.canEdit || !!choices.problem || !choices.versions.length;
     const before = $('trainversion').value;
     $('trainversion').replaceChildren(...choices.versions.map(item => new Option(item.dataset + ', version ' + item.version_name, item.version_id)));
@@ -48,6 +98,8 @@
       sizes();
       $('trainimage').replaceChildren(...choices.image_sizes.map(size => new Option(size + ' × ' + size, size)));
     }
+    methods();
+    preparation(datasetId);
     advise();
     await list();
   }
@@ -181,11 +233,12 @@
     if(end) box.scrollTop = box.scrollHeight;
   }
 
-  Platform.view('training', {needsProject:true, show:show});
+  Platform.view('training', {needsProject:true, ofDataset:true, show:show});
   Platform.view('run', {needsProject:true, under:'training', show:open});
   $('trainingform').onsubmit = start;
   ['trainversion','trainsize','trainimage','trainbatch'].forEach(id => { $(id).addEventListener('input', advise); });
-  $('trainfamily').addEventListener('input', () => { sizes(); advise(); });
+  $('trainfamily').addEventListener('input', () => { sizes(); paintMethod(); advise(); });
+  $('prepare').onclick = prepare;
   $('trainrate').addEventListener('input', () => { rateTouched = !!$('trainrate').value; });
   $('runlogbox').addEventListener('toggle', () => { if($('runlogbox').open) log().catch(fail); });
   window.addEventListener('resize', () => { if(!$('view-run').hidden && shown){ drawn = ''; refresh().catch(fail); } });

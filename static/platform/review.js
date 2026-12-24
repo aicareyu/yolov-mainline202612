@@ -51,7 +51,7 @@
   }
 
   // Drafts that accepting many at once will take. The server decides again.
-  const ready = image => image.sent_back ? [] : image.annotations.filter(item => item.status === 'draft' && !item.needs_correction && !item.made_by_model);
+  const ready = image => image.sent_back ? [] : image.annotations.filter(item => item.status === 'draft' && !item.needs_correction);
   const editable = () => Platform.canEdit && dataset.status === 'active';
   function tile(image){
     const open = '#studio/' + dataset.dataset_id + '/' + image.image_id + '/' + $('reviewstate').value;
@@ -61,7 +61,7 @@
       closeUps(image, open),
       node('b', {title:image.filename}, node('a', {href:open}, Platform.short(image.filename, 34))),
       node('small', null, plural(image.annotations.length, 'annotation', 'annotations') + ', ' + count(drafts.length) + ' to review'),
-      byModel ? node('small', null, count(byModel) + ' made by a model, open to accept') : '',
+      byModel ? node('small', null, count(byModel) + ' made by SAM2') : '',
       image.needs_correction ? node('small', {className:'warning-text'}, 'Needs correction') : '');
     if(editable() && ready(image).length){
       const box = node('input', {type:'checkbox', onchange:() => { if(box.checked) chosen.add(image.image_id); else chosen.delete(image.image_id); paintChosen(); }});
@@ -100,6 +100,7 @@
   }
   const boxes = () => [...$('reviewimages').querySelectorAll('input')];
   const chosenAnnotations = () => page.images.filter(image => chosen.has(image.image_id)).reduce((total, image) => total + ready(image).length, 0);
+  const byModel = () => page.images.filter(image => chosen.has(image.image_id)).reduce((total, image) => total + ready(image).filter(item => item.made_by_model).length, 0);
   function paintChosen(){
     const all = boxes().length;
     $('reviewbulk').hidden = !all;
@@ -108,12 +109,12 @@
     $('reviewchosen').textContent = chosen.size ? plural(chosen.size, 'image', 'images') + ' chosen, ' + plural(chosenAnnotations(), 'annotation', 'annotations') : 'Choose the images you checked.';
   }
   const accept = () => ask({title:'Accept ' + plural(chosenAnnotations(), 'annotation', 'annotations') + '?', action:'Accept',
-    text:'This covers all categories on ' + plural(chosen.size, 'chosen image', 'chosen images') + '. Accepted annotations are used for new versions and training.',
+    text:'This covers all categories on ' + plural(chosen.size, 'chosen image', 'chosen images') + '.' + (byModel() ? ' SAM2 made ' + count(byModel()) + ' of them, so look at the close-ups first.' : '') + ' Accepted annotations are used for new versions and training.',
     run: async () => {
-      const result = await post(url('/review/accept'), {confirm:true, image_ids:[...chosen], seen:page.seen}), left = result.left;
+      const result = await post(url('/review/accept'), {confirm:true, image_ids:[...chosen], seen:page.seen, include_model:true}), left = result.left;
       await load();
+      Platform.flow.refresh();
       say(['Accepted ' + plural(result.accepted, 'annotation', 'annotations') + ' on ' + plural(result.images, 'image', 'images') + '.',
-        left.made_by_model ? count(left.made_by_model) + ' made by a model were left. Open the image to accept them.' : '',
         left.changed ? count(left.changed) + ' changed after you loaded this page and were left.' : '',
         left.needs_correction ? count(left.needs_correction) + ' need correction and were left.' : ''].filter(Boolean).join(' '));
     }});

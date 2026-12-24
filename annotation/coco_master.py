@@ -124,13 +124,18 @@ def verify_master(folder, project_id, version_id):
     }
 
 
+def _preparation(manifest, trainer_id):
+    """RT-DETR reads the YOLO files, so that versions made before it can be trained too."""
+    return (manifest.get("preparations") or {}).get("yolo_compatible" if trainer_id == "rtdetr" else trainer_id)
+
+
 def prepare_trainer(folder, project_id, version_id, trainer_id):
     """Return the derived files for one trainer. Files are not rewritten."""
     manifest = _load_manifest(folder, project_id, version_id)
     verification = verify_master(folder, project_id, version_id)
     if not verification["verified"]:
         raise AnnotationError(verification["problems"][0], 400)
-    prepared = (manifest.get("preparations") or {}).get(trainer_id)
+    prepared = _preparation(manifest, trainer_id)
     if not prepared:
         raise AnnotationError("Trainer preparation is not available for this version.", 400)
     return {
@@ -743,7 +748,7 @@ def job_snapshot(folder, project_id, document, checksum):
             "manifest_sha256": checksum,
             "class_mapping": document.get("class_mapping"),
             "split": published["split"],
-            "prepared": (published.get("preparations") or {}).get(trainer_id),
+            "prepared": _preparation(published, trainer_id),
             "source": "coco_master",
         }
     from annotation.training_dataset_versions import version_details

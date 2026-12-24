@@ -103,6 +103,7 @@ def register_annotation_routes(app):
     # Imported here because these routes use the helpers above.
     from annotation.datasets.routes import register_dataset_routes
     from annotation.importing.routes import register_import_routes
+    from annotation.autolabel.routes import register_autolabel_routes
     from annotation.export_routes import register_export_routes
     from annotation.studio_routes import register_studio_routes
 
@@ -110,6 +111,7 @@ def register_annotation_routes(app):
     register_dataset_routes(app)
     register_studio_routes(app)
     register_export_routes(app)
+    register_autolabel_routes(app)
 
     @app.route("/annotation/datasets", methods=["GET"])
     def annotation_datasets():

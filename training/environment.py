@@ -35,6 +35,7 @@ def _collect(folder):
         "frameworks": {
             "dfine": _backend("dfine"),
             "yolo_trainer": _backend("yolo_compatible"),
+            "rtdetr": _backend("rtdetr"),
         },
         "execution_available": False,
         "message": "Training execution is not available in this development phase.",

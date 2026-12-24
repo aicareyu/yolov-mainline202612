@@ -99,7 +99,7 @@ def _add(folder, project_id, user, path, name, facts):
             "classes": [{"class_id": item["class_id"], "class_name": item["class_name"]} for item in facts["classes"]],
             "input": {"width": facts["size"], "height": facts["size"], "channels": 3, "formats": ["jpeg", "png", "bmp"]},
             "created_at": facts["created_at"], "artifact": {"filename": filename, "sha256": checksum},
-            "preprocessing": {"resize": "stretch" if family.family_id == "dfine" else "letterbox", "normalize": "0-1"},
+            "preprocessing": {"resize": "letterbox" if family.family_id == "yolo_style" else "stretch", "normalize": "0-1"},
             "source": facts["source"], **{key: facts[key] for key in ("dataset", "training") if key in facts}}
         return registry.register_package(folder, project_id, user, document)
     except Exception:

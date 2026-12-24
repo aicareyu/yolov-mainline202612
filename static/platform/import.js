@@ -106,6 +106,7 @@
     $('another').hidden = busy;
     if(ready && !job.summary.can_import){ $('joberror').hidden = false; $('joberror').textContent = 'No usable images were found, so there is nothing to save.'; }
     if(settled) lists();
+    if(settled && job.status === 'completed'){ Platform.flow.choose(job.dataset_id); Platform.flow.refresh(); }
   }
   async function poll(){
     const id = job && job.import_id;
@@ -152,7 +153,7 @@
     $('description').value = ''; $('view').value = 'GENERAL';
     const found = job.summary.categories;
     $('categories').hidden = !found.length; $('newcategories').hidden = !!found.length;
-    $('categorynames').value = 'present';
+    $('categorynames').value = 'PRESENT, ABSENT';
     if(datasets.some(item => item.dataset_id === preferred)) $('target').value = preferred;
     $('categoryrows').replaceChildren(...found.map(item => {
       const box = document.createElement('input'), name = document.createElement('input');

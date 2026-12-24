@@ -3,6 +3,7 @@
 Imported only when a segmentation request loads the checkpoint.
 """
 
+import contextlib
 import hashlib
 
 import numpy as np
@@ -61,3 +62,26 @@ class OfficialPredictor:
             else:
                 masks, scores, _logits = self.predictor.predict(**kwargs)
         return masks, scores
+
+    # For annotation from samples, see annotation/autolabel/teach.py -------
+    def embed(self, crops):
+        """One feature map per picture. All pictures have the same size."""
+        with self._running():
+            self._image_key = None  # The predictor holds one set of pictures at a time.
+            self.predictor.set_image_batch(crops)
+            return self.predictor._features["image_embed"].float()
+
+    def outlines(self, crops, boxes):
+        """The possible masks for one box (x1, y1, x2, y2) on each picture."""
+        with self._running():
+            self._image_key = None
+            self.predictor.set_image_batch(crops)
+            masks, _scores, _logits = self.predictor.predict_batch(
+                box_batch=[np.asarray([box], dtype=np.float32) for box in boxes], multimask_output=True)
+        return [mask.reshape(-1, *mask.shape[-2:]) for mask in masks]
+
+    @contextlib.contextmanager
+    def _running(self):
+        torch = self._torch
+        with torch.inference_mode(), torch.autocast("cuda", torch.float16, enabled=self.device == "cuda"):
+            yield

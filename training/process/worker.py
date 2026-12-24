@@ -97,7 +97,7 @@ class Run:
     def __init__(self, area, folder, project_id, job_id):
         self.area, self.folder, self.project_id, self.job_id = area, folder, project_id, job_id
         self.worker_id = "w_" + uuid.uuid4().hex
-        self.child, self.seen, self.document, self.backend = None, {}, None, None
+        self.child, self.seen, self.best, self.document, self.backend = None, {}, None, None, None
         self.quiet = threading.Event()
 
     def execute(self):
@@ -188,10 +188,11 @@ class Run:
     def _copy_metrics(self, target):
         found = self.backend.read_metrics(target)
         new = {epoch: values for epoch, values in found.items() if self.seen.get(epoch) != values}
-        if new:
-            runs.save_metrics(self.folder, self.job_id, new, gpu.read_json(target / common.BEST))
+        best = gpu.read_json(target / common.BEST)
+        if new or best != self.best:  # The best model is saved after the results of its epoch.
+            runs.save_metrics(self.folder, self.job_id, new, best)
             runs.update(self.folder, self.job_id, seconds=self.before + time.monotonic() - self.begun)
-            self.seen = found
+            self.seen, self.best = found, best
 
     def _no_progress(self, target):
         rule = self.document["early_stopping"]

@@ -1,4 +1,4 @@
-"""Runs YOLO training in its own process, without changes to the Ultralytics package.
+"""Runs YOLO or RT-DETR training in its own process, without changes to the Ultralytics package.
 
 Adds to it:
 - no network: Ultralytics would download files, install packages, and send usage data
@@ -39,11 +39,14 @@ def stay_offline(config_folder):
     socket.socket.connect, socket.getaddrinfo = local_only, no_names
 
 
-def trainer_class(progress, signals):
-    from ultralytics.models.yolo.detect import DetectionTrainer
+def trainer_class(progress, signals, rtdetr=False):
+    if rtdetr:
+        from ultralytics.models.rtdetr.train import RTDETRTrainer as Base
+    else:
+        from ultralytics.models.yolo.detect import DetectionTrainer as Base
     from ultralytics.utils.torch_utils import strip_optimizer
 
-    class Trainer(DetectionTrainer):
+    class Trainer(Base):
         def __init__(self, overrides):
             self._place = overrides["data"], str(Path(overrides["project"]) / overrides["name"])
             super().__init__(overrides=overrides)
@@ -121,7 +124,8 @@ def main():
         settings["resume"] = options.resume
     if settings["device"] != "cpu":
         limit_memory(torch)
-    trainer_class(progress, Path(os.environ["AIE_TRAINING_AREA"]))(settings).train()
+    rtdetr = Path(yaml.safe_load(Path(options.settings).read_text(encoding="utf-8"))["model"]).stem.startswith("rtdetr")
+    trainer_class(progress, Path(os.environ["AIE_TRAINING_AREA"]), rtdetr)(settings).train()
     if settings["device"] != "cpu":
         print(f"Most GPU memory used: {torch.cuda.max_memory_reserved() // 1024 ** 2} MB", flush=True)
 

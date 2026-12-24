@@ -96,14 +96,26 @@ class YoloStyleFamily(ModelFamily):
     licence_note = YOLO_LICENCE_NOTE
 
 
+class RTDetrFamily(ModelFamily):
+    family_id = "rtdetr"
+    display_name = "RT-DETR"
+    tasks = ("detection",)
+    required_capabilities = ("classification", "bounding_boxes")
+    allowed_capabilities = ("classification", "bounding_boxes")
+    licence_status = "verification_required"
+    licence_note = "RT-DETR is trained with the Ultralytics package. Its licence is not approved for commercial use until it is verified."
+
+
 _FAMILIES = {
     "dfine": DFineFamily(),
     "yolo_style": YoloStyleFamily(),
+    "rtdetr": RTDetrFamily(),
 }
 
 _TRAINER_FAMILY = {
     "dfine": "dfine",
     "yolo_compatible": "yolo_style",
+    "rtdetr": "rtdetr",
 }
 
 

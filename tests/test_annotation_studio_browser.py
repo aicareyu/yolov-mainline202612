@@ -282,6 +282,57 @@ class BrowserTests(studio_tests.StudioCase):
         self.ready(1)
         self.assertEqual(self.chrome.run("document.getElementById('studiofilter').value"), "reviewed")
 
+    def test_the_steps_lead_from_samples_to_training(self):
+        import test_auto_annotation as auto_tests
+
+        case = auto_tests.JobTests("test_the_steps_follow_the_work")
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        dataset = case.dataset["dataset_id"]
+        self.chrome.run(f"fetch('/projects/open', {{method:'POST', headers:{{'Content-Type':'application/json'}}, body:JSON.stringify({{projectId:'{case.project['projectId']}'}})}})")
+        self.chrome.open("about:blank")
+        self.chrome.open(f"{self.address}/platform#auto/{dataset}")
+        self.chrome.wait("!document.getElementById('autobody').hidden && document.querySelectorAll('#steps a').length === 7")
+        names = "[...document.querySelectorAll('#steps b')].map(item => item.firstChild.textContent)"
+        self.assertEqual(self.chrome.run(names), ["Upload dataset", "Annotate by hand", "Auto annotate", "Review", "Download", "Train model", "Use model"])
+        self.assertEqual(self.chrome.run("document.querySelector('#steps [aria-current]').title"), "Auto annotate")
+        self.assertTrue(self.chrome.run("document.getElementById('autostart').disabled"))
+        for index in (0, 3, 6):
+            case.sample(index)
+        self.chrome.open("about:blank")
+        self.chrome.open(f"{self.address}/platform#auto/{dataset}")
+        self.chrome.wait("!document.getElementById('autobody').hidden && !document.getElementById('autostart').disabled")
+        self.press_button("autostart")
+        self.chrome.wait("!document.getElementById('autoresult').hidden && document.getElementById('autotext').textContent === 'Every photo has annotations.'")
+        self.press_button("autoreview")
+        self.chrome.wait("!document.getElementById('review').hidden && document.querySelectorAll('#reviewimages polygon').length === 16")
+        self.press_button("reviewall")
+        self.press_button("reviewaccept")
+        self.chrome.wait("document.getElementById('dialog').open")
+        self.assertIn("SAM2 made 10 of them", self.text("dialog"))
+        self.answer()
+        self.chrome.wait("document.getElementById('message').textContent.startsWith('Accepted 16 annotations on 8 images.')")
+        self.chrome.wait("document.getElementById('flownext').textContent === 'Next: Download' && !document.getElementById('flownext').className.includes('quiet')")
+        case.sql("UPDATE images SET split = 'capture' WHERE dataset_id = ?", dataset)  # As after an upload of plain photos.
+        self.press_button("flownext")
+        self.chrome.wait("!document.getElementById('exportstart').disabled")
+        self.chrome.run("document.querySelector('[name=exportformat][value=yolo]').click()")
+        self.chrome.wait("document.getElementById('exportnotes').innerText.includes('8 images left out: not divided') && document.getElementById('exportstart').disabled")
+        self.chrome.run("document.querySelector('#exportnotes button').click()")
+        self.chrome.wait("!document.getElementById('exportstart').disabled")
+        self.press_button("exportstart")
+        self.chrome.wait("document.querySelector('#exportrows .badge')?.textContent === 'Ready' && !document.getElementById('flownext').className.includes('quiet')")
+        self.press_button("flownext")
+        self.chrome.wait("!document.getElementById('trainingprepare').hidden && !document.getElementById('prepare').disabled")
+        case.sql("UPDATE images SET split = 'train' WHERE dataset_id = ?", dataset)
+        self.press_button("prepare")
+        self.chrome.wait("document.getElementById('dialog').open")
+        self.assertIn("no validation and no test photos", self.text("dialog"))
+        self.answer()
+        self.chrome.wait("!document.getElementById('trainingform').hidden && document.querySelectorAll('#trainmethods button').length === 4")
+        self.assertIn("version v1", self.text("message"))
+        self.assertEqual(self.chrome.run("document.getElementById('trainversion').selectedOptions.length"), 1)
+
     def test_export_a_dataset(self):
         self.draw_box()
         self.chrome.open(f"{self.address}/platform#export/{self.dataset['dataset_id']}")

@@ -95,7 +95,8 @@ def register_studio_routes(app):
 
         def run(folder, project, actor):
             _confirmed(body, "Confirm before accepting annotations.")
-            return reviews.accept_images(folder, project, dataset_id, actor, body.get("image_ids"), body.get("seen"))
+            return reviews.accept_images(folder, project, dataset_id, actor, body.get("image_ids"), body.get("seen"),
+                                         include_model=body.get("include_model") is True)
 
         return change(run)
 

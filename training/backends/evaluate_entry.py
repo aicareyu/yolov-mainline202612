@@ -54,17 +54,26 @@ def training_size(photo_size, size):
 
 
 def yolo_model(task, torch, device, _folder):
-    import cv2
-    import numpy
     from ultralytics import YOLO
 
-    network, size = YOLO(task["weights"]), task["image_size"]
+    return ultralytics_model(YOLO(task["weights"]), task["image_size"], device, training_size)
+
+
+def rtdetr_model(task, torch, device, _folder):
+    from ultralytics import RTDETR
+
+    return ultralytics_model(RTDETR(task["weights"]), task["image_size"], device, lambda _photo_size, size: (size, size))
+
+
+def ultralytics_model(network, size, device, shape):
+    import cv2
+    import numpy
 
     def find(photo):
         picture = numpy.ascontiguousarray(numpy.asarray(photo)[:, :, ::-1])  # Ultralytics expects blue first.
         # `predict` rounds differently from training. That moves boxes by half a pixel, which counts for small parts.
-        if max(photo.size) != size:
-            picture = cv2.resize(picture, training_size(photo.size, size), interpolation=cv2.INTER_LINEAR)
+        if photo.size != shape(photo.size, size):
+            picture = cv2.resize(picture, shape(photo.size, size), interpolation=cv2.INTER_LINEAR)
         boxes = network.predict(picture, imgsz=size, conf=FAINTEST, max_det=MOST_BOXES, device=device, verbose=False, save=False)[0].boxes
         return [[int(label), *box, score] for label, box, score in zip(boxes.cls.tolist(), boxes.xyxyn.tolist(), boxes.conf.tolist())]
     return find
@@ -118,7 +127,7 @@ def main():
     if device != "cpu":
         limit_memory(torch)
     wait_for_station(progress, signals, 0, len(task["photos"]))
-    find = {"dfine": dfine_model, "yolo_compatible": yolo_model}[task["trainer_id"]](task, torch, device, folder)
+    find = {"dfine": dfine_model, "yolo_compatible": yolo_model, "rtdetr": rtdetr_model}[task["trainer_id"]](task, torch, device, folder)
     progress.phase = "checking"
     write_json(folder / "result.json", evaluate(task, find, lambda number, total: wait_for_station(progress, signals, number, total)))
 

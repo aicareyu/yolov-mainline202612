@@ -169,8 +169,11 @@ def _thin(polygon_json):
     return json.dumps(points[::-(-len(points) // MAX_PREVIEW_POINTS)]) if points else None
 
 
-def accept_images(folder, project_id, dataset_id, actor, image_ids, seen):
-    """Accept the drafts a reviewer saw on these images. Everything left out is counted with its reason."""
+def accept_images(folder, project_id, dataset_id, actor, image_ids, seen, include_model=False):
+    """Accept the drafts a reviewer saw on these images. Everything left out is counted with its reason.
+
+    Annotations made by a model are left out unless the reviewer asks for them too. Those marked as unsure always stay.
+    """
     chosen = _image_ids(image_ids)
     if isinstance(seen, bool) or not isinstance(seen, int):
         raise AnnotationError("Load the review page again.", 400)
@@ -189,7 +192,7 @@ def accept_images(folder, project_id, dataset_id, actor, image_ids, seen):
                 FROM annotations WHERE image_id = ? AND status = 'draft'
                 """, (image_id,)).fetchall():
                 reason = ("needs_correction" if image["needs_correction"] or row["needs_correction"]
-                          else "made_by_model" if row["source"] not in HAND_MADE
+                          else "made_by_model" if row["source"] not in HAND_MADE and not include_model
                           else "changed" if row["revision"] > seen else None)
                 if reason:
                     left[reason] += 1

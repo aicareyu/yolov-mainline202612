@@ -8,7 +8,7 @@
     training_job_created:'Training job created', model_registered:'Model registered', annotations_created:'Annotations drawn',
     annotations_edited:'Annotations edited', annotations_accepted:'Annotations accepted', annotations_rejected:'Annotations rejected',
     annotations_deleted:'Annotations deleted', annotations_needs_correction:'Annotations sent back',
-    bulk_accepted:'Accepted from review', exported:'Exported'};
+    bulk_accepted:'Accepted from review', auto_annotated:'Annotated by SAM2', exported:'Exported'};
   const KIND = {full:'Full', settings:'Databases and settings', 'before-restore':'Saved before a restore'};
   Platform.actionName = action => ACTION[action] || Platform.words(action);
   let timer = null;

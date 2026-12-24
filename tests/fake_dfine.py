@@ -26,7 +26,8 @@ for epoch in range(0 if last is None else last + 1, settings["epochs"]):
     time.sleep(plan.get("seconds", 0.01))
     (folder / LAST).write_text(str(epoch))
     value = plan["maps"][epoch] if epoch < len(plan.get("maps", [])) else 0.1 + epoch / 100
-    if value > best["map"]:
+    better = value > best["map"]
+    if better and not plan.get("late"):
         best = {"epoch": epoch, "map": value, "map50": value + 0.1, "file": BEST}
         (folder / BEST).write_text(f"model {epoch}")
         (folder / "best.json").write_text(json.dumps(best))
@@ -36,6 +37,11 @@ for epoch in range(0 if last is None else last + 1, settings["epochs"]):
             if new:
                 log.write("epoch,time,train/box_loss,train/cls_loss,train/dfl_loss,metrics/precision(B),metrics/recall(B),metrics/mAP50(B),metrics/mAP50-95(B),lr/pg0\n")
             log.write(f"{epoch + 1},1,1,2,3,0.7,0.6,{value + 0.1},{value},0.001\n")
+        if better and plan.get("late"):  # Like Ultralytics, which saves a large model after its results.
+            time.sleep(plan["late"])
+            best = {"epoch": epoch, "map": value, "map50": value + 0.1, "file": BEST}
+            (folder / BEST).write_text(f"model {epoch}")
+            (folder / "best.json").write_text(json.dumps(best))
         print("epoch", epoch, flush=True)
         continue
     result = [value, value + 0.1, value, -1, -1, value, 0, 0, 0.5, 0, 0, 0]

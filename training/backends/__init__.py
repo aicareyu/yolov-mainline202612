@@ -1,8 +1,8 @@
 """Trainers that run in a process of their own. Every backend module offers the same names."""
 
-from training.backends import dfine, yolo
+from training.backends import dfine, rtdetr, yolo
 
-BACKENDS = {module.TRAINER: module for module in (dfine, yolo)}
+BACKENDS = {module.TRAINER: module for module in (dfine, yolo, rtdetr)}
 
 
 def get(trainer_id):

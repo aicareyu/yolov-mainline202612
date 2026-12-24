@@ -23,7 +23,7 @@ for folder in (ROOT, ROOT / "tests"):
 import app as station
 import test_training_runs as run_tests
 from training import runs
-from training.backends import common, yolo, yolo_entry
+from training.backends import common, rtdetr, yolo, yolo_entry
 from training.base import TrainingError
 from training.process import gpu
 
@@ -75,6 +75,13 @@ class YoloRunTests(YoloCase):
         self.assertEqual([(self.folder_of(job) / name).exists() for name in ("last.pt", "work")], [False, False])
         self.assertEqual(contents(self.source), before)
 
+    def test_the_last_epoch_can_be_the_best(self):
+        self.plan(maps=[0.1, 0.2, 0.3, 0.4], late=1.5)
+        job = self.begin()
+        run_tests.drain()
+        run = self.run_(job)
+        self.assertEqual((run["best_epoch"], run["best_map"]), (4, 0.4))
+
     def test_pause_and_go_on(self):
         self.plan(seconds=0.4)
         job = self.begin(epochs=6)
@@ -106,13 +113,13 @@ class YoloRunTests(YoloCase):
 
     def test_the_form_gets_both_models(self):
         found = self.ok(self.client.get(f"{HTTP}/options"))
-        self.assertEqual([item["family"] for item in found["families"]], ["dfine", "yolo11", "yolov8"])
+        self.assertEqual([item["family"] for item in found["families"]], ["dfine", "yolo11", "yolov8", "rtdetr"])
         self.assertEqual({item["architecture"]: item["installed"] for item in found["sizes"] if item["architecture"] in ("yolo11n", "yolo11s")}, {"yolo11n": True, "yolo11s": False})
         self.assertAlmostEqual(found["versions"][0]["yolo_rate"], 0.01 / 6, 5)
         with patch.object(yolo, "missing", lambda: "Not here."):
             found = self.ok(self.client.get(f"{HTTP}/options"))
             self.assertIsNone(found["problem"])
-            self.assertFalse(any(item["installed"] for item in found["sizes"] if item["family"] != "dfine"))
+            self.assertFalse(any(item["installed"] for item in found["sizes"] if item["family"].startswith("yolo")))
 
 
 class YoloFileTests(YoloCase):
@@ -189,6 +196,61 @@ class YoloFileTests(YoloCase):
         with self.assertRaises(SystemExit) as ended:
             half_done._build_train_pipeline()
         self.assertIn("smaller batch", yolo.explain(str(ended.exception)))
+
+
+@unittest.skipUnless(rtdetr.weights("rtdetr-l"), "The RT-DETR start weights are not installed")
+class RTDetrTests(YoloCase):
+    def test_a_run_from_start_to_model(self):
+        before = contents(self.source)
+        self.plan(maps=[0.1, 0.4, 0.3, 0.2])
+        job = self.begin(architecture="rtdetr-l")
+        run_tests.drain()
+        run = self.run_(job)
+        self.assertEqual((run["status"], run["model"], run["best_epoch"], run["best_map"], run["error"]), ("completed", "RT-DETR Large", 2, 0.4, None))
+        self.assertEqual(contents(self.source), before)
+        model = self.send("/training/models/from-run", {"confirm": True, "job_id": job})["model"]
+        self.assertEqual((model["model_family"], model["licence_status"]), ("rtdetr", "verification_required"))
+
+    def test_settings(self):
+        target = Path(tempfile.mkdtemp(prefix="run-"))
+        document = self.document(architecture="rtdetr-l", batch_size=4)
+        self.assertEqual((document["trainer_id"], document["learning_rate"]), ("rtdetr", 0.0001))
+        rtdetr.prepare(target, document, self.source, resume=False)
+        settings = yaml.safe_load((target / "settings.yml").read_text())
+        self.assertEqual([Path(settings["model"]).name] + [settings[key] for key in ("nbs", "batch", "deterministic", "lr0")], ["rtdetr-l.pt", 4, 4, False, 0.0001])
+        self.assertIn("not installed", self.begin(409, architecture="rtdetr-x")["error"])
+        found = self.ok(self.client.get(f"{HTTP}/options"))
+        self.assertEqual([item["learning_rate"] for item in found["sizes"] if item["family"] == "rtdetr"], [0.0001, 0.0001])
+
+    def test_losses_with_other_names(self):
+        folder = Path(tempfile.mkdtemp(prefix="csv-"))
+        names = [f"{part}/{name}_loss" for part in ("train", "val") for name in ("giou", "cls", "l1")]
+        (folder / "results.csv").write_text("epoch," + ",".join((*names, *yolo.METRICS.values())) + "\n1,1,2,3,4,5,6,0.1,0.2,0.3,0.4,0.001\n")
+        self.assertEqual([rtdetr.read_metrics(folder)[0][name] for name in ("loss", "val_loss", "map")], [6, 15, 0.1])
+
+    def test_real_training_and_evaluation(self):
+        """The accuracy of a separate evaluation is the accuracy that training measured."""
+        import torch
+
+        if not torch.cuda.is_available():
+            self.skipTest("No GPU")
+        from training import evaluation
+        from training.process import evaluate
+
+        with patch.dict(os.environ, {"AIE_TRAINING_GPU_RESERVE_MB": "2048"}), \
+                patch.object(evaluate, "COMMAND", [sys.executable, "-m", "training.backends.evaluate_entry"]):
+            with patch.object(yolo, "prepare", real_prepare):
+                job = self.begin(architecture="rtdetr-l", epochs=2)
+                run_tests.drain()
+            run, log = self.run_(job), self.ok(self.client.get(f"{HTTP}/{job}/log"))["log"]
+            self.assertEqual((run["status"], run["epochs_done"], run["error"]), ("completed", 2, None), log[-3000:])
+            self.assertNotIn("Downloading", log)
+            model = self.send("/training/models/from-run", {"confirm": True, "job_id": job})["model"]
+            started = self.send("/training/evaluations", {"confirm": True, "model_id": model["model_id"], "version_id": self.version_id, "split": "val"})
+            run_tests.drain()
+            result = evaluation.get(self.folder, self.project["projectId"], started["evaluation"]["evaluation_id"])
+        self.assertEqual((result["status"], result["error"]), ("completed", None))
+        self.assertAlmostEqual(result["map"], run["best_map"], delta=.05)
 
 
 class SharedGpuTests(YoloCase):

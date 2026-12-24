@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dataset platform · Care Yu Mainline Vision</title>
+<title>AI Training Platform · Care Yu Mainline Vision</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -11,23 +11,22 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="/"><img src="/static/careyu-logo.png" alt="Care Yu Automation"><span>Dataset platform</span></a>
-  <nav aria-label="Main">
-    <a href="#dashboard" data-view="dashboard">Dashboard</a>
-    <a href="#datasets" data-view="datasets">Datasets</a>
-    <a href="#studio" data-view="studio">Annotation Studio</a>
-    <a href="#review" data-view="review">Dataset Review</a>
-    <a href="#export" data-view="export">Dataset Export</a>
-    <a href="#training" data-view="training">Model Training</a>
-    <a href="#models" data-view="models">Model Registry</a>
-    <a href="#import" data-view="import">Import</a>
-    <a href="/">Station</a>
-  </nav>
+  <a class="brand" href="#dashboard"><img src="/static/careyu-logo.png" alt="Care Yu Automation"><span>AI Training Platform<small>Dataset, annotation, and models</small></span></a>
   <label class="project">Project <select id="project"></select></label>
-  <span class="muted" id="user"></span>
+  <span class="user" id="user"></span>
+  <a class="button quiet" href="/">Station</a>
 </header>
-
+<div class="shell">
+<aside class="side">
+  <label class="flowdataset">Dataset <select id="flowdataset"></select></label>
+  <nav aria-label="Steps"><ol id="steps"></ol></nav>
+  <nav class="more-links" aria-label="Overview">
+    <a href="#dashboard" data-view="dashboard">Dashboard</a>
+    <a href="#datasets" data-view="datasets">All datasets</a>
+  </nav>
+</aside>
 <main>
+  <div class="flow" id="flow" hidden><span id="flowwhere"></span><a class="button" id="flownext"></a></div>
   <p id="message" class="message" role="status" aria-live="polite" hidden></p>
 
   <section id="signin" class="card" hidden>
@@ -38,11 +37,16 @@
 
   <section id="noproject" class="card" hidden>
     <h1>Open a project</h1>
-    <p class="muted">Datasets belong to a project. Choose one at the top of the page, or create one from the station's project list.</p>
+    <p class="muted">Datasets and models belong to a project. Choose one at the top of the page, or create a new one.</p>
+    <button type="button" class="button edit" id="projectcreate">Create project</button>
   </section>
 
   <div id="view-dashboard" hidden>
     <h1>Dashboard</h1>
+    <section class="hero" id="continue" hidden>
+      <div><small>Next step</small><h2 id="continuestep"></h2><p id="continuetext"></p></div>
+      <a class="button" id="continuego"></a>
+    </section>
     <dl class="numbers tiles" id="totals"></dl>
 
     <section class="card">
@@ -67,7 +71,7 @@
   </div>
 
   <div id="view-datasets" hidden>
-    <div class="split"><h1>Datasets</h1><a class="button edit" href="#import">Import a dataset</a></div>
+    <div class="split"><h1>Datasets</h1><a class="button edit" href="#import">Upload dataset</a></div>
     <section class="card">
       <div class="filters">
         <label>Search <input id="datasetsearch" type="search" placeholder="Name, description, or category"></label>
@@ -161,9 +165,9 @@
 
   <div id="view-studio" hidden>
     <div id="studiopick" hidden>
-      <h1>Annotation Studio</h1>
-      <p class="muted">Choose a dataset to annotate.</p>
-      <p class="muted" id="studionone" hidden>No dataset with images yet. <a href="#import">Import one</a> to start.</p>
+      <h1>Annotate by hand</h1>
+      <p class="muted">Choose a dataset. The photos you annotate become the samples for SAM2.</p>
+      <p class="muted" id="studionone" hidden>No dataset with images yet. <a href="#import">Upload one</a> to start.</p>
       <div class="picks" id="studiodatasets"></div>
     </div>
     <div id="studio" hidden>
@@ -173,6 +177,7 @@
         <span class="steps"><button type="button" class="button quiet" id="studioprevious">Previous</button><span id="studioposition"></span><button type="button" class="button quiet" id="studionext">Next</button></span>
         <span class="steps"><button type="button" class="button quiet" id="studioundo">Undo</button><button type="button" class="button quiet" id="studioredo">Redo</button></span>
         <span class="badge" id="studiosaved" role="status"></span>
+        <a class="button" id="studioflow" hidden></a>
         <button type="button" class="link" id="studiohelp">Shortcuts</button>
       </div>
       <p class="message error" id="studioproblem" role="alert" hidden><span id="studioproblemtext"></span> <button type="button" class="link" id="studioretry">Try again</button> <button type="button" class="link" id="studioreload">Reload image and drop unsaved changes</button></p>
@@ -244,9 +249,44 @@
     </div>
   </div>
 
+  <div id="view-auto" hidden>
+    <h1>Auto annotate</h1>
+    <p class="muted lead">SAM2 learns from the photos you annotated by hand and annotates the others in the same way: same parts, same categories, boxes or outlines as in your samples. You check the result in the next step.</p>
+    <section class="card" id="autonone" hidden><p class="muted">Upload a dataset first.</p><a class="button" href="#import">Upload dataset</a></section>
+    <div id="autobody" hidden>
+      <section class="card">
+        <div class="split"><h2>Your samples</h2><b id="autosamples"></b></div>
+        <progress id="autosamplebar" aria-label="Samples"></progress>
+        <p class="muted" id="autosampletext"></p>
+        <p class="notice" id="autoimported" hidden></p>
+        <a class="button" id="autosample">Annotate the next sample</a>
+      </section>
+      <section class="card">
+        <h2>Annotate the other photos</h2>
+        <form id="autorunform">
+          <p class="muted" id="autotext"></p>
+          <label class="check" id="autorepeatlabel"><input type="checkbox" id="autorepeat"><span id="autorepeattext"></span></label>
+          <button class="button" id="autostart"></button>
+        </form>
+        <div id="autorunning" hidden>
+          <p class="muted" id="autophase" aria-live="polite"></p>
+          <progress id="autobar" aria-labelledby="autophase"></progress>
+          <div class="actions"><button type="button" class="button quiet" id="autostop">Stop</button></div>
+        </div>
+        <p class="message error" id="autoerror" hidden></p>
+      </section>
+      <section class="card" id="autoresult" hidden>
+        <h2 id="autoresulttitle"></h2>
+        <dl class="numbers" id="autonumbers"></dl>
+        <details class="more" id="autoleft"><summary>Photos that were left empty</summary><ul class="notes" id="autofiles"></ul></details>
+        <div class="actions"><a class="button" id="autoreview">Review the annotations</a><a class="button quiet" id="autounsure">Check the unsure ones</a></div>
+      </section>
+    </div>
+  </div>
+
   <div id="view-review" hidden>
     <div id="reviewpick" hidden>
-      <h1>Dataset Review</h1>
+      <h1>Review</h1>
       <p class="muted" id="reviewpicktext">Choose a dataset to review.</p>
       <div class="picks" id="reviewdatasets"></div>
     </div>
@@ -270,12 +310,11 @@
   </div>
 
   <div id="view-export" hidden>
-    <h1>Dataset Export</h1>
-    <p class="muted lead">Makes a ZIP file with the images and their accepted annotations. The dataset does not change.</p>
-    <p class="muted" id="exportnone" hidden>No dataset with images yet. <a href="#import">Import one</a> to start.</p>
+    <h1>Download dataset</h1>
+    <p class="muted lead">Which format do you need? You get a ZIP file with the images and their accepted annotations.</p>
+    <p class="muted" id="exportnone" hidden>No dataset with images yet. <a href="#import">Upload one</a> to start.</p>
 
     <form class="card edit" id="exportform">
-      <h2>New export</h2>
       <div class="fields">
         <label>Dataset <select id="exportdataset"></select></label>
         <label>Annotations <select id="exportversion"></select></label>
@@ -303,21 +342,26 @@
   </div>
 
   <div id="view-training" hidden>
-    <h1>Model Training</h1>
-    <p class="muted lead">Trains a D-FINE or YOLO model on a published dataset version. The model learns boxes only, not outlines. Models used for inspection do not change.</p>
+    <h1>Train model</h1>
+    <p class="muted lead">Choose a training method. Training starts from ready-made weights and learns your parts from the accepted annotations. It learns boxes only, not outlines. Models used for inspection do not change.</p>
     <p class="message" id="trainingstation" hidden></p>
-    <p class="message" id="trainingother" hidden>A retrain from the station pages is using the GPU. Trainings here wait until it ends.</p>
-    <p class="muted" id="trainingnone" hidden>No dataset version yet. Accept annotations in <a href="#review">Dataset Review</a>, then create a version on the page of a <a href="#datasets">dataset</a>.</p>
+    <p class="message" id="trainingother" hidden>Automatic annotation or a retrain from the station pages is using the GPU. Trainings here wait until it ends.</p>
+    <section class="card" id="trainingprepare" hidden>
+      <h2>Training data</h2>
+      <p class="muted" id="preparetext"></p>
+      <button type="button" class="button" id="prepare">Prepare training data</button>
+    </section>
     <p class="message error" id="trainingproblem" hidden></p>
 
     <form class="card" id="trainingform" hidden>
-      <h2>New training</h2>
+      <h2>Training method</h2>
+      <div class="formats methods" id="trainmethods" role="group" aria-label="Training method"></div>
+      <label hidden>Method <select id="trainfamily"></select></label>
       <div class="fields">
         <label class="wide">Dataset version <select id="trainversion"></select></label>
       </div>
       <p class="muted" id="trainfacts"></p>
       <div class="fields">
-        <label>Model <select id="trainfamily"></select></label>
         <label>Model size <select id="trainsize"></select></label>
         <label>Image size <select id="trainimage"></select></label>
         <label>Epochs <input id="trainepochs" type="number" min="1" max="1000" value="120" required></label>
@@ -368,7 +412,7 @@
   </div>
 
   <div id="view-models" hidden>
-    <h1>Model Registry</h1>
+    <h1>Use model</h1>
     <p class="muted lead">Trained models of this project. The active model is used by D-FINE inspection at the station while this project is open there. YOLO inspection keeps its own models.</p>
     <section class="card">
       <h2>Active model</h2>
@@ -461,8 +505,8 @@
   </div>
 
   <div id="view-import" hidden>
-    <h1>Import a dataset</h1>
-    <p class="muted lead">COCO, YOLO, or images without annotations. Files are checked first. Nothing joins a dataset until you confirm.</p>
+    <h1>Upload dataset</h1>
+    <p class="muted lead">Photos without annotations, or a COCO or YOLO dataset. Make one dataset per camera side. Files are checked first, and nothing is saved until you confirm.</p>
     <p class="message" id="importtarget" hidden></p>
 
     <section id="upload" class="card">
@@ -506,7 +550,7 @@
           <h3>Categories</h3>
           <table><thead><tr><th>Import</th><th>Name</th><th>Original ID</th><th class="num">Annotations</th></tr></thead><tbody id="categoryrows"></tbody></table>
         </div>
-        <label id="newcategories" hidden>Categories, separated by commas <input id="categorynames" value="present"></label>
+        <label id="newcategories" hidden>Categories, separated by commas <input id="categorynames"></label>
         <p class="muted">Imported annotations are saved as drafts for review.</p>
       </form>
 
@@ -514,7 +558,7 @@
         <button type="button" class="button" id="save" hidden>Save dataset</button>
         <button type="button" class="button" id="resume" hidden>Resume</button>
         <button type="button" class="button quiet" id="cancel" hidden>Discard upload</button>
-        <a class="button quiet" id="annotate" hidden>Open in the Annotation Studio</a>
+        <a class="button" id="annotate" hidden>Next: Annotate by hand</a>
         <button type="button" class="button quiet" id="another" hidden>Import another</button>
       </div>
     </section>
@@ -526,6 +570,7 @@
     </section>
   </div>
 </main>
+</div>
 <dialog id="dialog" aria-labelledby="dialogtitle">
   <form id="dialogform">
     <h2 id="dialogtitle"></h2>
@@ -549,10 +594,12 @@
 </dialog>
 <script src="{{ url_for('static', filename='platform/shapes.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/common.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/workflow.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/dashboard.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/datasets.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/import.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/studio.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/auto.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/review.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/export.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/chart.js') }}"></script>

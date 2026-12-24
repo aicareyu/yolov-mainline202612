@@ -1,6 +1,6 @@
 # Dataset, annotation and training platform: Phase 1 audit and plan
 
-Status: plan approved on 2026-12-23. Phase 2 (section 12), Phase 3 (section 13), Phase 4 (section 14), Phase 5 (section 15), Phase 6 (section 16), Phase 7 (section 17), Phase 8 (section 18), Phase 9 (section 19), and Phase 10 (section 20) are implemented. Sections 1 to 11 describe the code before Phase 2.
+Status: plan approved on 2026-12-23. Phase 2 (section 12), Phase 3 (section 13), Phase 4 (section 14), Phase 5 (section 15), Phase 6 (section 16), Phase 7 (section 17), Phase 8 (section 18), Phase 9 (section 19), and Phase 10 (section 20) are implemented. The guided steps and automatic annotation are in section 21. Sections 1 to 11 describe the code before Phase 2.
 
 Items marked **(inferred)** come from reading the code and were not executed.
 
@@ -586,3 +586,42 @@ Limits to know:
 After Phase 10, `/clear_detection_history`, `/clear_results`, `/upload_training_zip`, and `/upload_annotated_image` got the sign-in requirement too. The last one also accepts only LHS, TOP, and RHS now.
 
 Found but not changed: `/export_feedback`, `/report_mistake`, and the `/florence2/*` functions need no sign-in.
+
+## 21. Guided steps and automatic annotation
+
+The platform page leads through seven steps: upload dataset, annotate by hand, auto annotate, review, download, train model, use model. `GET /platform/workflow` tells how far a dataset is. All earlier pages and addresses still work.
+
+| What | Where |
+|---|---|
+| Learning from samples | `annotation/autolabel/teach.py` |
+| Background job and API | `annotation/autolabel/jobs.py`, `annotation/autolabel/routes.py` |
+| SAM2 features and outlines for many cut-outs | `annotation/sam2_engine/runtime.py`, `annotation/sam2_engine/lifecycle.py` |
+| Table `autolabel_jobs` (schema version 5, added with a backup) | `annotation/migrations.py` |
+| Progress of the steps | `platform_index/workflow.py`, `static/platform/workflow.js` |
+| Pages | `static/platform/auto.js`, `templates/platform.html`, `static/platform/platform.css` |
+| Tests | `tests/test_auto_annotation.py`, `tests/test_annotation_studio_browser.py` |
+
+Automatic annotation:
+
+- Samples are photos where every annotation was made or accepted by a person. The goal is 20 per dataset, at least 3 are needed, and at most 60 are used.
+- Shared image points place each sample on a new photo. The SAM2 features then show the exact place and the most similar sample, which gives the category. Samples with boxes give boxes, samples with outlines give outlines.
+- Results are drafts with the source `sam2-auto`. A place that looks different from all samples, or where the samples disagree, is marked as needs correction. A photo unlike all samples stays empty and is listed.
+- Photos with annotations are never changed. "Redo" replaces only drafts that nobody touched.
+- The camera line, inspections, and trainings go first on the GPU.
+- In the review, a person can now accept chosen photos together with the annotations made by SAM2. The API needs `include_model` for that. Unsure annotations always stay behind.
+
+Measured with 20 samples: 242 of 250 parts on 50 photos of R1-R2 in 45 s with 1 extra box, and all 822 parts in two runs on the Basler photos. The right category was found each time. These photos show few different vehicles, so new vehicles can give worse results. No place in them has both PRESENT and ABSENT, so telling the two apart was only tested with photos where parts were painted out.
+
+RT-DETR is the fourth training method:
+
+| What | Where |
+|---|---|
+| Settings, start weights, and problems | `training/backends/rtdetr.py`, which reuses the file handling of `yolo.py` |
+| Training and evaluation process | `training/backends/yolo_entry.py`, `training/backends/evaluate_entry.py` |
+| Trainer and model family | `training/registry.py`, `training/models/families.py` |
+| Start weights | `yolo/rtdetr-l.pt` from the Ultralytics assets release v8.4.0, SHA-256 `6de60b10d4bc566f00cda0f5b4d64afe4b66d48dc9695d2171effb7859d8e73f` |
+
+- It learns after every batch. Ultralytics normally collects 64 photos first. With 49 training photos the model then learned nothing in 20 epochs.
+- Photos are stretched to a square in training and in the evaluation.
+- It uses the YOLO files of a dataset version, so older versions can be trained too.
+- Station inspection cannot use it. Its licence must be verified before commercial use, as for the other Ultralytics models.

@@ -30,6 +30,7 @@ SCHEDULERS = ("linear", "cosine")  # The first one is the default.
 METRICS = {"map": "metrics/mAP50-95(B)", "map50": "metrics/mAP50(B)", "precision": "metrics/precision(B)",
            "recall": "metrics/recall(B)", "learning_rate": "lr/pg0"}
 LOSSES = {"loss": "train", "val_loss": "val"}  # Each is the sum of three parts.
+NO_PACKAGE = "The Python package ultralytics is not installed."
 LAST = "last.pt"
 WORK = "work"
 
@@ -48,10 +49,14 @@ def available():
     return missing() is None
 
 
+def has_package():
+    return importlib.util.find_spec("ultralytics") is not None
+
+
 def missing():
     """What prevents YOLO training on this computer, or None."""
-    if importlib.util.find_spec("ultralytics") is None:
-        return "The Python package ultralytics is not installed."
+    if not has_package():
+        return NO_PACKAGE
     if not any(weights(name) for name in SIZES):
         return "No YOLO start weights are installed in the yolo folder."
     return None
@@ -78,8 +83,8 @@ def problems(document, details):
     return found + common.settings_problems("YOLO", document, details)
 
 
-def prepare(run_dir, document, version_folder, resume):
-    """Write the settings of this start and return the command that trains."""
+def prepare(run_dir, document, version_folder, resume, start=None, **more):
+    """Write the settings of this start and return the command that trains. `start` and `more` are for other models of the package."""
     run_dir = common.require_outside(run_dir, (model_dir, ROOT), "model")
     version_folder, epochs = Path(version_folder).resolve(), document["epochs"]
     common.require_validation(version_folder)
@@ -87,7 +92,7 @@ def prepare(run_dir, document, version_folder, resume):
     cuda = common.uses_cuda(document)
     adam = document["optimizer"] != "sgd"
     settings = {
-        "model": str(weights(document["architecture"])), "data": str(data), "project": str(run_dir.parent), "name": run_dir.name, "exist_ok": True,
+        "model": str(start or weights(document["architecture"])), "data": str(data), "project": str(run_dir.parent), "name": run_dir.name, "exist_ok": True,
         "epochs": epochs, "batch": document["batch_size"], "imgsz": document["image_width"], "workers": document["workers"],
         "device": "0" if cuda else "cpu", "amp": cuda and document["mixed_precision"] == "fp16", "seed": document["seed"],
         "optimizer": {"sgd": "SGD", "adam": "Adam", "adamw": "AdamW"}[document["optimizer"]], "lr0": document["learning_rate"],
@@ -97,11 +102,12 @@ def prepare(run_dir, document, version_folder, resume):
         # The last epochs train on whole photos. Ultralytics never gets there if this is longer than the run.
         "close_mosaic": min(10, epochs // 10),
         "patience": 0, "plots": False, "val": True,  # The worker stops early, for all backends in the same way.
+        **more,
     }
     path, last = run_dir / "settings.yml", run_dir / LAST
     path.write_text(yaml.safe_dump(settings, sort_keys=False), encoding="utf-8")
-    start = ["--resume", str(last)] if resume and last.is_file() else []
-    return [sys.executable, "-m", "training.backends.yolo_entry", "--settings", str(path), *start]
+    again = ["--resume", str(last)] if resume and last.is_file() else []
+    return [sys.executable, "-m", "training.backends.yolo_entry", "--settings", str(path), *again]
 
 
 def _dataset(work, version_folder, classes):
@@ -156,7 +162,9 @@ def read_metrics(run_dir):
         try:
             row = {key.strip(): value for key, value in row.items()}
             found = {name: float(row[key]) for name, key in METRICS.items()}
-            found.update({name: sum(float(row[f"{part}/{kind}_loss"]) for kind in ("box", "cls", "dfl")) for name, part in LOSSES.items() if f"{part}/box_loss" in row})
+            for name, part in LOSSES.items():  # The parts have other names in each kind of model.
+                values = [float(value) for key, value in row.items() if key.startswith(f"{part}/") and key.endswith("_loss")]
+                found.update({name: sum(values)} if values else {})
             epochs[int(row["epoch"]) - 1] = {name: value for name, value in found.items() if math.isfinite(value)}
         except (KeyError, TypeError, ValueError, AttributeError):
             continue

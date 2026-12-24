@@ -1,5 +1,6 @@
 """In-process SAM 2.1 lifecycle. Flask startup does not load the model."""
 
+import contextlib
 import os
 import threading
 import time
@@ -208,6 +209,21 @@ class Sam2Engine:
             "image_height": height,
             "candidates": candidates,
         }
+
+    @contextlib.contextmanager
+    def borrow(self):
+        """The loaded model for one short piece of work. Requests from the studio wait until it is given back."""
+        status = self.load()
+        if status["state"] != "ready":
+            raise AnnotationError(status["error"] or "SAM 2.1 is not ready.", 503)
+        with self._infer_lock:
+            with self._lock:
+                predictor = self._predictor
+                if predictor is None or self._state != "ready":
+                    raise AnnotationError("SAM 2.1 is not ready.", 503)
+            yield predictor
+            with self._lock:
+                self._touch()
 
     def candidate(self, candidate_id, project_id, image_id):
         with self._lock:

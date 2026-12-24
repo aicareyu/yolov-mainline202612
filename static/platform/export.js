@@ -9,7 +9,7 @@
   const PROBLEM = {annotation_left_out:'annotations were not valid and left out', outline_changed:'outlines were not valid and exported in a simpler form',
     image_missing:'image files are missing and left out', image_changed:'image files differ from the imported ones and were left out',
     image_unreadable:'image files could not be read and were left out', rotation_tag:'images have a rotation tag that other tools may apply'};
-  let datasets = [], timer = null, request = 0, loadedFor = null;
+  let datasets = [], timer = null, request = 0, loadedFor = null, wasBusy = false;
   const fail = error => say(error.message, true);
   const size = bytes => bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : bytes < 1073741824 ? count(Math.round(bytes / 1048576)) + ' MB' : (bytes / 1073741824).toFixed(1) + ' GB';
 
@@ -19,7 +19,8 @@
     $('exportform').hidden = !Platform.canEdit || !datasets.length;
     const before = $('exportdataset').value;
     $('exportdataset').replaceChildren(...datasets.map(item => new Option(item.name + (item.status === 'archived' ? ' (archived)' : ''), item.dataset_id)));
-    const wanted = [datasetId, before].find(id => datasets.some(item => item.dataset_id === id));
+    const known = Platform.flow.dataset;
+    const wanted = [datasetId, before, known && known.dataset_id].find(id => datasets.some(item => item.dataset_id === id));
     if(wanted) $('exportdataset').value = wanted;
     await Promise.all([list(), $('exportform').hidden ? null : versions()]);
   }
@@ -58,12 +59,19 @@
     $('exportnotes').replaceChildren(...notes(data).map(([text, warning]) => node('li', {className:warning ? 'warning-text' : ''}, ...[].concat(text))));
     $('exportstart').disabled = !data.images;
   }
+  // Newly uploaded photos have no split. The page of the dataset offers other shares.
+  const divideButton = () => button('Divide them 70 / 20 / 10', async () => {
+    try{
+      await post('/annotation/datasets/' + encodeURIComponent($('exportdataset').value) + '/splits', {confirm:true, seed:42, scope:'unassigned', ratios:{train:.7, val:.2, test:.1}});
+      await preview();
+    }catch(error){ say(error.message, true); }
+  }, '', 'link');
   function notes(data){
     const id = $('exportdataset').value, out = data.left_out, list = [], link = (path, text) => node('a', {href:'#' + path + '/' + id}, text);
     if(!data.images) list.push(['There is nothing to export with these choices.', true]);
     if(out.waiting) list.push([[images(out.waiting) + ' left out: not completely reviewed. ', link('review', 'Review them')]]);
     if(out.no_annotations) list.push([images(out.no_annotations) + ' left out: no accepted annotations.']);
-    if(out.no_split) list.push([[images(out.no_split) + ' left out: no train, validation, or test split. ', link('dataset', 'Apply a split')]]);
+    if(out.no_split) list.push([[images(out.no_split) + ' left out: not divided into training, validation, and test photos. ', divideButton()]]);
     const text = {
       partly_reviewed:total => images(total) + ' will have parts without an annotation, because those are not accepted yet. A model learns that nothing is there.',
       no_train:() => 'There are no training images. YOLO needs them for training.', no_val:() => 'There are no validation images. YOLO needs them for training.',
@@ -77,6 +85,8 @@
     const items = (await call(API)).exports, busy = items.some(item => item.status === 'queued' || item.status === 'running');
     $('noexports').hidden = !!items.length; $('exporttable').hidden = !items.length;
     $('exportrows').replaceChildren(...items.map(line));
+    if(wasBusy && !busy) Platform.flow.refresh();
+    wasBusy = busy;
     if(busy) timer = setTimeout(() => { if(!$('view-export').hidden) list().catch(fail); }, 1000);
   }
   function line(item){
@@ -106,7 +116,7 @@
     text:'The ZIP file is deleted. The dataset does not change, and you can export it again.',
     run: async () => { await send('DELETE', API + '/' + item.export_id); await list(); }});
 
-  Platform.view('export', {needsProject:true, show:show});
+  Platform.view('export', {needsProject:true, ofDataset:true, show:show});
   $('exportdataset').onchange = () => versions().catch(fail);
   ['exportversion','exportonefile','exportcomplete','exportempty'].forEach(id => { $(id).onchange = () => preview().catch(fail); });
   document.querySelectorAll('[name=exportformat]').forEach(item => { item.onchange = () => preview().catch(fail); });

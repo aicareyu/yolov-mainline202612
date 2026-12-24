@@ -22,6 +22,15 @@ class YoloCompatibleTrainer(Trainer):
     dependency = "yolo_trainer"
 
 
+class RTDetrTrainer(Trainer):
+    trainer_id = "rtdetr"
+    display_name = "RT-DETR"
+    architectures = ("rtdetr-l", "rtdetr-x")
+    optimizers = ("adamw",)
+    schedulers = ("linear", "cosine")
+    dependency = "rtdetr"
+
+
 _TRAINERS = {}
 
 
@@ -49,3 +58,4 @@ def registered_ids():
 
 register_trainer(DFineTrainer())
 register_trainer(YoloCompatibleTrainer())
+register_trainer(RTDetrTrainer())

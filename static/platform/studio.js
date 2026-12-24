@@ -112,6 +112,7 @@
   }
   function accept(rows, sent){
     saved = S.merge(saved, shapes, sent, rows);
+    Platform.flow.soon();
     if(selected && !shapes.has(selected)) selected = null;
     paint();
     loadReview();
@@ -154,7 +155,7 @@
     }
     $('studiohistory').replaceChildren(...history.map(item => {
       const shape = item.annotation_id && shapes.get(item.annotation_id), name = item.class_name || (shape && shape.class_name);
-      const title = (item.action === 'created' && item.source !== 'manual' ? (item.source === 'import' ? 'Imported' : 'Added from ' + item.source.toUpperCase()) : DONE[item.action] || Platform.words(item.action))
+      const title = (item.action === 'created' && item.source !== 'manual' ? (item.source === 'import' ? 'Imported' : item.source === 'sam2-auto' ? 'Annotated by SAM2 from samples' : 'Added from ' + item.source.toUpperCase()) : DONE[item.action] || Platform.words(item.action))
         + (item.times > 1 ? ' ' + count(item.times) + ' times' : '');
       return node('li', null, node('b', null, title), ' ',
         shape ? button(name, () => { selected = item.annotation_id; vertex = -1; setTool('select'); }, 'Select ' + name) : name || (item.annotation_id ? 'a deleted annotation' : ''),
@@ -580,7 +581,7 @@
     if(!shape) return;
     const box = shape.box;
     $('studiofacts').textContent = STATUS[status] + '. ' + Math.round(box.bbox_width * W()) + ' × ' + Math.round(box.bbox_height * H()) + ' px. '
-      + (!row || row.source === 'manual' ? 'Drawn by hand.' : row.source === 'import' ? 'Imported.' : 'Made with ' + (helper && helper.source === row.source ? helper.label : row.source) + '.');
+      + (!row || row.source === 'manual' ? 'Drawn by hand.' : row.source === 'import' ? 'Imported.' : row.source === 'sam2-auto' ? 'Annotated by SAM2 from your samples.' : 'Made with ' + (helper && helper.source === row.source ? helper.label : row.source) + '.');
     $('studioactions').hidden = !editable;
     $('studioaccept').disabled = status === 'accepted'; $('studioreject').disabled = status === 'rejected';
     $('studioreturn').hidden = status === 'correction'; $('studioreopen').hidden = status !== 'correction';

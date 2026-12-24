@@ -61,3 +61,4 @@ class JobRunner:
 
 import_runner = JobRunner("dataset-import")
 export_runner = JobRunner("dataset-export")
+label_runner = JobRunner("auto-annotation")
