@@ -107,7 +107,7 @@ class YoloRunTests(YoloCase):
 
     def test_settings_that_cannot_work_are_refused(self):
         for settings, status, text in (({"architecture": "yolo11s"}, 409, "not installed"), ({"architecture": "yolov5s"}, 400, "model size"), ({"architecture": ["x"]}, 400, "model size"),
-                                       ({"scheduler": "step"}, 400, "Scheduler"), ({"batch_size": 2}, 409, "larger than"), ({"image_size": 650}, 409, "square")):
+                                       ({"scheduler": "step"}, 400, "Scheduler"), ({"batch_size": 2}, 409, "larger than"), ({"image_size": 650}, 409, "image sizes")):
             with self.subTest(str(settings)):
                 self.assertIn(text, self.begin(status, **settings)["error"])
 
@@ -130,6 +130,9 @@ class YoloFileTests(YoloCase):
         settings = yaml.safe_load((target / "settings.yml").read_text())
         self.assertEqual([settings[key] for key in ("epochs", "batch", "imgsz", "lr0", "cos_lr", "optimizer", "warmup_epochs", "warmup_bias_lr", "close_mosaic", "patience")],
                          [50, 1, 960, 0.004, True, "AdamW", 3, 0.0, 5, 0])
+        whole = Path(tempfile.mkdtemp(prefix="run-"))
+        real_prepare(whole, self.document(image_size=2448), self.source, resume=False)
+        self.assertEqual(yaml.safe_load((whole / "settings.yml").read_text())["imgsz"], 2464)  # A multiple of 32.
         data = yaml.safe_load(Path(settings["data"]).read_text())
         self.assertEqual(data["names"], {0: "present", 1: "it's: \"odd\""})
         (photo,) = (target / "work" / "train.txt").read_text().splitlines()

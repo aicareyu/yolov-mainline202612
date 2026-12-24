@@ -93,7 +93,7 @@ def prepare(run_dir, document, version_folder, resume, start=None, **more):
     adam = document["optimizer"] != "sgd"
     settings = {
         "model": str(start or weights(document["architecture"])), "data": str(data), "project": str(run_dir.parent), "name": run_dir.name, "exist_ok": True,
-        "epochs": epochs, "batch": document["batch_size"], "imgsz": document["image_width"], "workers": document["workers"],
+        "epochs": epochs, "batch": document["batch_size"], "imgsz": common.on_grid(max(document["image_width"], document["image_height"])), "workers": document["workers"],
         "device": "0" if cuda else "cpu", "amp": cuda and document["mixed_precision"] == "fp16", "seed": document["seed"],
         "optimizer": {"sgd": "SGD", "adam": "Adam", "adamw": "AdamW"}[document["optimizer"]], "lr0": document["learning_rate"],
         "momentum": 0.9 if adam else 0.937, "weight_decay": document["weight_decay"], "cos_lr": document["scheduler"] == "cosine",

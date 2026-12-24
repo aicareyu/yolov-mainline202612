@@ -7,6 +7,7 @@ import uuid
 
 from annotation.store import contained_path
 from training import backends, jobs, runs
+from training.backends import common
 from training.base import TrainingError
 from training.models import registry
 from training.models.families import family_for_trainer
@@ -29,7 +30,7 @@ def add_run(folder, project_id, user, job_id, name=None):
     job = jobs.get_job(folder, project_id, job_id)
     snapshot = runs.snapshot(folder, project_id, job_id)
     return _add(folder, project_id, user, path, name or _name_for(run), {
-        "classes": snapshot["class_mapping"], "size": snapshot["image_width"], "trainer_id": snapshot["trainer_id"], "created_at": run["finished_at"],
+        "classes": snapshot["class_mapping"], "size": (snapshot["image_width"], snapshot["image_height"]), "trainer_id": snapshot["trainer_id"], "created_at": run["finished_at"],
         "dataset": {"version_id": snapshot["dataset_version_id"], "checksum": job["manifest_sha256"]},
         "training": {"configuration_id": job["configuration_id"], "revision": int(job["configuration_revision"]),
                      "trainer_id": snapshot["trainer_id"], "architecture": snapshot["architecture"]},
@@ -51,7 +52,7 @@ def add_station(folder, project_id, user):
     trained = datetime.fromtimestamp(station.DFINE_WEIGHTS.stat().st_mtime).astimezone().isoformat(timespec="seconds")
     return _add(folder, project_id, user, station.DFINE_WEIGHTS, "Station D-FINE", {
         "classes": [{"class_id": index, "class_name": name} for index, name in sorted(station.CLASS_NAMES.items())],
-        "size": station.INPUT_SIZE, "trainer_id": backends.dfine.TRAINER, "created_at": trained,
+        "size": (station.INPUT_SIZE, station.INPUT_SIZE), "trainer_id": backends.dfine.TRAINER, "created_at": trained,
         "source": {"kind": "station", "architecture": "dfine_s"}})
 
 
@@ -97,7 +98,7 @@ def _add(folder, project_id, user, path, name, facts):
             "model_version": registry.next_version(folder, project_id, name), "model_family": family.family_id, "model_task": "detection",
             "capabilities": ["classification", "bounding_boxes"],
             "classes": [{"class_id": item["class_id"], "class_name": item["class_name"]} for item in facts["classes"]],
-            "input": {"width": facts["size"], "height": facts["size"], "channels": 3, "formats": ["jpeg", "png", "bmp"]},
+            "input": {"width": common.on_grid(facts["size"][0]), "height": common.on_grid(facts["size"][1]), "channels": 3, "formats": ["jpeg", "png", "bmp"]},
             "created_at": facts["created_at"], "artifact": {"filename": filename, "sha256": checksum},
             "preprocessing": {"resize": "letterbox" if family.family_id == "yolo_style" else "stretch", "normalize": "0-1"},
             "source": facts["source"], **{key: facts[key] for key in ("dataset", "training") if key in facts}}

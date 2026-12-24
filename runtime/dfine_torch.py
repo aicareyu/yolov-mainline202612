@@ -134,7 +134,7 @@ class _Engine:
         self.model = model
         self.device = device
         self.names = names
-        self.size = size
+        self.shape = (size, size) if isinstance(size, int) else tuple(size)  # Height and width
 
     def predict(self, frame_bgr, confidence):
         import torch
@@ -144,7 +144,7 @@ class _Engine:
         rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
         image = Image.fromarray(rgb)
         width, height = image.size
-        tensor = T.Compose([T.Resize((self.size, self.size)), T.ToTensor()])(image)
+        tensor = T.Compose([T.Resize(self.shape), T.ToTensor()])(image)
         tensor = tensor.unsqueeze(0).to(self.device)
         orig_size = torch.tensor([[width, height]], device=self.device)
         with _LOCK:

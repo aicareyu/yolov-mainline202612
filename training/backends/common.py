@@ -9,9 +9,26 @@ from pathlib import Path
 from app_config import APP_ROOT
 from training.base import TrainingError
 
-IMAGE_SIZES = (640, 800, 960, 1280)
+# Width and height. The last one is a whole photo of the Basler cameras.
+IMAGE_SIZES = ((640, 640), (800, 800), (960, 960), (1280, 1280), (2448, 2048))
+GRID = 32  # The networks divide a photo into fields of this many pixels.
 BEST = "best.json"
 STATE = "state.json"
+
+
+def image_shape(width):
+    """The choice with this width. Another value gives a square, which `settings_problems` refuses."""
+    return next((shape for shape in IMAGE_SIZES if shape[0] == width), (width, width))
+
+
+def on_grid(pixels):
+    """The next larger size that a network accepts: 2464 for 2448."""
+    return math.ceil(pixels / GRID) * GRID
+
+
+def chosen_shape(width, height):
+    """The choice in the start form that belongs to the size of a registered model."""
+    return next((shape for shape in IMAGE_SIZES if (on_grid(shape[0]), on_grid(shape[1])) == (width, height)), (width, height))
 
 
 def read_coco(version_folder, split):
@@ -28,8 +45,8 @@ def object_size(version_folder):
 
 def settings_problems(name, document, details):
     found = []
-    if document["image_width"] != document["image_height"] or document["image_width"] not in IMAGE_SIZES:
-        found.append(f"{name} needs a square image size: {', '.join(map(str, IMAGE_SIZES))}.")
+    if (document["image_width"], document["image_height"]) not in IMAGE_SIZES:
+        found.append(f"{name} needs one of these image sizes: {', '.join(f'{width} × {height}' for width, height in IMAGE_SIZES)}.")
     if document["validation_interval"] != 1:
         found.append(f"{name} checks its accuracy after every epoch. Set the validation interval to 1.")
     train = int((details.get("split_counts") or {}).get("train") or 0)

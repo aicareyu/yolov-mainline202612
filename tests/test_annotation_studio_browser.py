@@ -8,6 +8,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 for folder in (ROOT, ROOT / "tests"):
@@ -404,7 +405,11 @@ class BrowserTests(studio_tests.StudioCase):
         read = "[document.getElementById('trainsize').value, document.getElementById('trainrate').value, document.getElementById('trainschedule').value]"
         self.assertEqual(self.chrome.run(f"{choose}('yolo11'); {read}"), ["yolo11n", "0.001667", "linear"])
         self.assertEqual(self.chrome.run(f"{choose}('dfine'); {read}"), ["dfine_s", "0.0002", "constant"])
-        self.chrome.run("document.getElementById('trainbatch').value = 1; document.getElementById('trainepochs').value = 5")
+        size = "(value => { const box = document.getElementById('trainimage'); box.value = value; box.dispatchEvent(new Event('input')); return document.getElementById('trainbatch').value; })"
+        self.assertEqual(self.chrome.run(f"{size}(2448)"), "1")
+        self.assertIn("Whole camera photos", self.text("trainnotes"))
+        self.assertEqual(self.chrome.run(f"{size}(640)"), "8")
+        self.chrome.run(f"{size}(2448); document.getElementById('trainepochs').value = 5")
         self.press_button("trainstart")
         self.chrome.wait("location.hash.startsWith('#run/') && document.getElementById('runstatus').textContent === 'Waiting'")
         thread = case.working()
@@ -412,6 +417,7 @@ class BrowserTests(studio_tests.StudioCase):
         self.chrome.wait("document.getElementById('runstatus').textContent === 'Finished'")
         thread.join(20)
         self.assertIn("5 of 5 epochs", self.text("runprogress"))
+        self.assertIn("2448 × 2048", self.text("runsettings"))
         self.assertEqual(self.chrome.run("[document.querySelectorAll('#accuracychart .line').length, document.querySelectorAll('#epochrows tr').length, document.getElementById('runmodel').hidden]"), [2, 5, False])
 
     def test_register_evaluate_and_activate_a_model(self):
@@ -446,6 +452,19 @@ class BrowserTests(studio_tests.StudioCase):
         self.assertIn("missed", self.chrome.run("document.querySelector('#photolarge .marktext').textContent"))
         self.press_button("photoclose")
         self.chrome.run("document.getElementById('evaluationmodel').click()")
+        self.chrome.wait("!document.getElementById('modelactivate').hidden")
+        from runtime import project_model
+
+        address = self.chrome.run("location.href")
+        with patch.object(project_model, "refusal", return_value="It never saw a missing part."):
+            self.chrome.open(f"{self.address}/platform#models")
+            self.chrome.wait("document.querySelectorAll('#modelrows tr').length > 0")
+            self.chrome.open(address)
+            self.chrome.wait("document.getElementById('modeluse').textContent === 'This model must not inspect. It never saw a missing part.'")
+            self.assertTrue(self.chrome.run("document.getElementById('modelactivate').hidden"))
+        self.chrome.open(f"{self.address}/platform#models")
+        self.chrome.wait("document.getElementById('view-model').hidden")
+        self.chrome.open(address)
         self.chrome.wait("!document.getElementById('modelactivate').hidden")
         self.press_button("modelactivate")
         self.chrome.wait("document.getElementById('dialog').open")

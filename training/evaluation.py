@@ -227,7 +227,7 @@ def task(folder, project_id, evaluation_id):
     if registry.file_sha256(weights) != manifest["artifact"]["sha256"]:
         raise TrainingError("The weights of this model were changed after it was registered.", 409)
     backend = _backend(manifest)
-    result = {"trainer_id": backend.TRAINER, "architecture": manifest["source"]["architecture"], "weights": str(weights), "image_size": manifest["input"]["width"],
+    result = {"trainer_id": backend.TRAINER, "architecture": manifest["source"]["architecture"], "weights": str(weights), "image_size": manifest["input"]["width"], "image_height": manifest["input"]["height"],
               "model_categories": len(manifest["classes"]), "measure": row["kind"] == "measure", "lowest": LOWEST, "seen_in_training": None}
     if row["kind"] == "try":
         names = [item["class_name"] for item in manifest["classes"]]

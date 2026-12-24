@@ -563,6 +563,7 @@ Which model inspects:
 Activation:
 
 - The model is loaded and checked before the switch. A model that does not load is refused, and the active one stays.
+- A D-FINE model whose training photos have no ABSENT annotation is refused, also when going back, because it would report missing parts as OK. The model page says why and has no "Activate" button. If the dataset version is not in the project, as after an import from another project, this cannot be checked and the model is accepted.
 - Going back takes effect with the next photo. Deactivating returns to the station's own model.
 - Checkpoints are loaded as plain data, so they cannot run code. This also holds for models from imported project packages.
 - `runtime/guard.py` still refuses packages in the general runtime, because the licences are not confirmed. The D-FINE inspection does not go through it, as before.
@@ -629,3 +630,5 @@ RT-DETR is the fourth training method:
 The platform is the start page: `/` leads to `/platform`, which has its own sign-in form. The station screens are unchanged and moved from `/` to `/station`. `/advanced` and all API addresses are as before.
 
 Each user can change the own password on `/platform#account` (`POST /auth/password`, `new_part/auth.py`). New passwords are stored with the scrypt hash of Werkzeug, older ones keep working until they are changed. A change ends the other sign-ins of that account. Tests use accounts of their own (`tests/conftest.py`, `AIE_USERS_FILE`).
+
+Image sizes for training are in `training/backends/common.py` (`IMAGE_SIZES`). 2448 × 2048 is a whole photo of the Basler cameras. The networks need multiples of 32, so D-FINE gets 2464 × 2048 and Ultralytics a side of 2464. Measured on an RTX 4070 with 12 GB: D-FINE Small fits with batch size 1, YOLO11 Nano and YOLOv8 Nano with 2; YOLO11 Large and Extra large and RT-DETR Large do not fit. On 12 photos YOLOv8 Nano reached mAP50 0.91 after 60 epochs and D-FINE Small 0.12 after 90. Registered models keep the network size, 2464 × 2048; the pages show the size that was chosen.

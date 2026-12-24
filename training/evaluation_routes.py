@@ -46,7 +46,7 @@ def register_evaluation_routes(app, call, project, editor, confirmed):
     def shown(folder, project_id, model):
         source = model["source"] or {}
         reason = project_model.unsuitable(model)
-        return {**model, "inspection": {"usable": reason is None, "reason": reason}, "model": backends.label(source["architecture"]) if source else model["model_family"],
+        return {**model, "inspection": {"usable": reason is None, "reason": reason, "refused": project_model.refusal(folder, project_id, model)}, "model": backends.label(source["architecture"]) if source else model["model_family"],
                 "active": packages.TOOL in model["active_for"], "can_evaluate": bool(source and model["weights_present"])}
 
     # Models -----------------------------------------------------------------

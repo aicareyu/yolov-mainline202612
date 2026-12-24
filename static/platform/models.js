@@ -37,9 +37,10 @@
     }));
     $('activename').replaceChildren(active ? node('a', {href:'#model/' + active.model_id}, title(active)) : 'None');
     $('activeuse').textContent = !active ? 'D-FINE inspection uses the station\'s own model.' : !active.inspection.usable ? 'Inspection cannot use this model and keeps the station\'s own one. ' + active.inspection.reason
+      : active.inspection.refused ? 'D-FINE inspection uses this model, but it should not. ' + active.inspection.refused + ' Go back or deactivate it.'
       : active.weights_present ? 'D-FINE inspection uses this model wherever this project is open.' : 'The weights of this model are missing, so D-FINE inspection stops with an error while this project is open. Go back or deactivate it.';
     $('activeactions').replaceChildren(...(Platform.canEdit ? [active && button('Deactivate', deactivate, '', 'button quiet'),
-      all.earlier && button('Go back to ' + title(all.earlier), rollBack, '', 'button quiet')].filter(Boolean) : []));
+      all.earlier && !all.earlier.inspection.refused && button('Go back to ' + title(all.earlier), rollBack, '', 'button quiet')].filter(Boolean) : []));
     await comparison();
     again('view-models', show, moving(all.evaluations));
   }
@@ -91,15 +92,15 @@
     $('modelstatus').replaceChildren(status(model));
     const source = model.source || {};
     $('modelabout').textContent = 'Registered by ' + model.registered_by + ', ' + when(model.registered_at) + '.';
-    $('modelfacts').replaceChildren(...[['Model', model.model], ['Image size', model.image_size], ['Categories', count(model.classes.length), model.classes.map(item => item.class_name).join(', ')],
+    $('modelfacts').replaceChildren(...[['Model', model.model], ['Image size', model.image_size + ' × ' + model.image_height], ['Categories', count(model.classes.length), model.classes.map(item => item.class_name).join(', ')],
       ['Trained on', model.trained_on ? model.trained_on.dataset : 'Not known', model.trained_on ? 'version ' + model.trained_on.version : ''], ['Trained', new Date(model.created_at).toLocaleDateString()],
       ...(source.map == null ? [] : [['Best mAP50-95 in training', score(source.map), 'in epoch ' + source.epoch]]),
       ['Licence', model.licence_status === 'approved' ? 'Approved' : 'Not confirmed', 'Check it before commercial use']].map(item => number(...item)));
     $('modelfile').textContent = model.artifact ? 'File in the project: ' + model.artifact : '';
-    $('modeluse').textContent = !model.weights_present ? '' : model.inspection.usable ? 'D-FINE inspection can use this model.' : 'Inspection cannot use this model. ' + model.inspection.reason;
+    $('modeluse').textContent = !model.weights_present ? '' : model.inspection.refused ? 'This model must not inspect. ' + model.inspection.refused : model.inspection.usable ? 'D-FINE inspection can use this model.' : 'Inspection cannot use this model. ' + model.inspection.reason;
     $('modelrun').hidden = source.kind !== 'run'; $('modelrun').href = '#run/' + source.job_id;
     $('modelweights').hidden = !Platform.canEdit || !model.weights_present; $('modelweights').href = API + '/' + model.model_id + '/weights';
-    $('modelactivate').hidden = !Platform.canEdit || model.active || !model.weights_present;
+    $('modelactivate').hidden = !Platform.canEdit || model.active || !model.weights_present || !!model.inspection.refused;
     $('modeldeactivate').hidden = !Platform.canEdit || !model.active;
     $('noevaluations').hidden = !!data.evaluations.length; $('evaluationtable').hidden = !data.evaluations.length;
     $('evaluationrows').replaceChildren(...data.evaluations.map(item => row([node('span', null, node('a', {href:'#evaluation/' + item.evaluation_id}, photosOf(item)), node('small', null, when(item.created_at) + ', ' + item.created_by)),

@@ -160,9 +160,9 @@ class StationModelTests(model_tests.ModelCase):
     def inspect(self, client=None, route="/detect_dfine", **more):
         return (client or self.client).post(route, json={"filename": self.photo, "camera_view": "LHS", **more}).get_json()
 
-    def package(self, name, classes=("ABSENT", "PRESENT"), path=None, family=dfine.TRAINER, architecture="dfine_s"):
+    def package(self, name, classes=("ABSENT", "PRESENT"), path=None, family=dfine.TRAINER, architecture="dfine_s", size=(640, 640)):
         return packages._add(self.folder, self.project["projectId"], "admin", path or dfine_torch.DFINE_WEIGHTS, name, {
-            "classes": [{"class_id": index, "class_name": label} for index, label in enumerate(classes)], "size": 640, "trainer_id": family,
+            "classes": [{"class_id": index, "class_name": label} for index, label in enumerate(classes)], "size": size, "trainer_id": family,
             "created_at": "2026-12-24T00:00:00+00:00", "source": {"kind": "station", "architecture": architecture}})["model"]
 
     def parts(self, answer):
@@ -191,6 +191,28 @@ class StationModelTests(model_tests.ModelCase):
         self.choose(same, "deactivate")
         again = self.inspect()
         self.assertEqual((again["model_source"], self.parts(again)), ("station", own))
+
+    def test_a_model_for_whole_camera_photos(self):
+        import torch
+        import yaml
+
+        # The weights of the station, with the places for the larger photos.
+        folder = Path(tempfile.mkdtemp(prefix="whole-"))
+        (folder / "settings.yml").write_text(yaml.safe_dump(dfine.inference_settings("dfine_s", 2, [2048, 2464])))
+        state = torch.load(dfine_torch.DFINE_WEIGHTS, map_location="cpu", weights_only=True)
+        state = state["ema"]["module"] if "ema" in state else state["model"]
+        fresh = dfine_torch._config(folder / "settings.yml").model.state_dict()
+        state.update({key: fresh[key] for key in ("decoder.anchors", "decoder.valid_mask")})
+        torch.save({"model": state}, folder / "model.pth")
+        self.assertIn("cannot be loaded", self.choose(self.package("Small", size=(2448, 2048)), status=409)["error"])
+        self.choose(self.package("Whole", path=folder / "model.pth", size=(2448, 2048)))
+        self.assertEqual(self.inspect()["model_source"], "project")
+        (engine,) = project_model._engines.values()
+        self.assertEqual(engine.shape, (2048, 2464))
+        sizes = []
+        engine.model.register_forward_pre_hook(lambda _model, given: sizes.append(tuple(given[0].shape)))
+        self.inspect()
+        self.assertEqual(sizes, [(1, 3, 2048, 2464)])
 
     def test_only_where_the_project_is_open(self):
         model = self.package("Mine")
@@ -262,7 +284,7 @@ class StationModelTests(model_tests.ModelCase):
 class WholeWayTests(StationModelTests):
     """Only one test here. The others of the parent class are not repeated."""
 
-    test_the_active_model_inspects = test_only_where_the_project_is_open = test_models_that_cannot_inspect = None
+    test_a_model_for_whole_camera_photos = test_the_active_model_inspects = test_only_where_the_project_is_open = test_models_that_cannot_inspect = None
     test_a_damaged_model_stops_the_inspection = test_a_checkpoint_cannot_run_code = test_two_loaded_models_do_not_disturb_the_station = None
 
     def test_real_import_to_inspection(self):

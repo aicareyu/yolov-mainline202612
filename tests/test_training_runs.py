@@ -17,7 +17,7 @@ for folder in (ROOT, ROOT / "tests"):
 
 import test_dataset_export as export_tests
 from training import dataset_adapter, runs
-from training.backends import dfine, dfine_entry
+from training.backends import common, dfine, dfine_entry
 from training.base import TrainingError
 from training.process import gpu, launcher, worker
 
@@ -280,7 +280,7 @@ class RequestTests(RunCase):
     def test_settings_that_cannot_work_are_refused(self):
         for settings, status, text in (
                 ({"version_id": "../x"}, 400, "published"), ({"version_id": 5}, 400, "published"), ({"batch_size": 2}, 409, "larger than"),
-                ({"image_size": 500}, 409, "square"), ({"architecture": "dfine_q"}, 400, "size"), ({"epochs": 0}, 400, "Epoch"),
+                ({"image_size": 500}, 409, "image sizes"), ({"image_size": [640]}, 409, "image sizes"), ({"architecture": "dfine_q"}, 400, "size"), ({"epochs": 0}, 400, "Epoch"),
                 ({"learning_rate": "x"}, 400, "Learning rate"), ({"output_dir": "/"}, 400, "Unknown"), ({"confirm": False}, 400, "Confirm"),
                 ({"patience": 4}, 400, "patience"), ({"name": "../x"}, 400, "name")):
             with self.subTest(str(settings)):
@@ -345,6 +345,25 @@ class RequestTests(RunCase):
 
 
 class GuardTests(RunCase):
+    def test_whole_camera_photos(self):
+        details = runs._version(self.folder, self.project["projectId"], self.version_id)
+        document = runs._document({"epochs": 50, "batch_size": 1, "image_size": 2448}, details)
+        self.assertEqual((document["image_width"], document["image_height"]), (2448, 2048))
+        self.assertEqual(common.settings_problems("X", document, details), [])
+        self.assertTrue(common.settings_problems("X", {**document, "image_height": 2448}, details))
+        target = Path(tempfile.mkdtemp(prefix="run-"))
+        real_prepare(target, document, self.folder / details["relative_dir"], resume=False)
+        import yaml
+
+        settings = yaml.safe_load((target / "settings.yml").read_text())
+        self.assertEqual(settings["eval_spatial_size"], [2048, 2464])  # Height first, and a multiple of 32.
+        for loader in ("train_dataloader", "val_dataloader"):
+            self.assertEqual([item["size"] for item in settings[loader]["dataset"]["transforms"]["ops"] if item["type"] == "Resize"], [[2048, 2464]])
+        self.assertIsNone(settings["train_dataloader"]["collate_fn"]["base_size_repeat"])
+        job = self.begin(image_size=2448)
+        self.assertEqual([self.run_(job)["settings"][key] for key in ("image_size", "image_height")], [2448, 2048])
+        self.assertIn([2448, 2048], self.ok(self.client.get(f"{HTTP}/options"))["image_sizes"])
+
     def test_the_station_goes_first(self):
         area = gpu.area()
         self.assertIsNone(gpu.station_busy(area))

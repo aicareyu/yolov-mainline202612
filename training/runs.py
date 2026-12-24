@@ -132,6 +132,7 @@ def _document(body, details):
     usable = all(isinstance(value, int) and not isinstance(value, bool) and value > 0 for value in (epochs, batch))
     base = backend.recommended(architecture, train, *((batch, epochs) if usable else (8, 120)), max(1, len(details["classes"])))
     patience = body.get("patience") or 0
+    width, height = common.image_shape(body.get("image_size", 640))
     name = body.get("name") or ""
     if not isinstance(name, str):
         raise TrainingError("Enter a name.", 400)
@@ -139,7 +140,7 @@ def _document(body, details):
         "name": name.strip() or f"{backends.label(architecture)} {time.strftime('%Y-%m-%d %H.%M.%S')} {uuid.uuid4().hex[:4]}",
         "trainer_id": backend.TRAINER, "architecture": architecture, "dataset_version_id": details["version_id"],
         "class_mapping": [{"class_id": item["class_id"], "class_name": item["class_name"]} for item in details["classes"]],
-        "image_width": body.get("image_size", 640), "image_height": body.get("image_size", 640),
+        "image_width": width, "image_height": height,
         "batch_size": batch, "epochs": epochs, "learning_rate": body.get("learning_rate", base["learning_rate"]),
         "optimizer": base["optimizer"], "weight_decay": base["weight_decay"], "scheduler": body.get("scheduler", backend.SCHEDULERS[0]),
         "warmup_epochs": body.get("warmup_epochs", base["warmup_epochs"]), "seed": body.get("seed", 0),
@@ -171,7 +172,7 @@ def get(folder, project_id, job_id):
     result["metrics"] = list(metrics.values())
     result["settings"] = {key: snapshot[key] for key in (
         "architecture", "epochs", "batch_size", "learning_rate", "warmup_epochs", "scheduler", "seed", "mixed_precision", "early_stopping")}
-    result["settings"]["image_size"] = snapshot["image_width"]
+    result["settings"].update(image_size=snapshot["image_width"], image_height=snapshot["image_height"])
     result["categories"] = [item["class_name"] for item in snapshot["class_mapping"]]
     result["splits"] = ((snapshot.get("dataset_master") or {}).get("split") or {}).get("counts") or {}
     result["version_id"] = snapshot["dataset_version_id"]

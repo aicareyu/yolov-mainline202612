@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from training import detection
-from training.backends import dfine
+from training.backends import common, dfine
 from training.backends.child import Progress, follow_parent, limit_memory, wait_for_station
 from training.backends.yolo_entry import stay_offline
 from training.process.gpu import write_json
@@ -32,13 +32,13 @@ def dfine_model(task, torch, device, folder):
     sys.path.insert(0, str(dfine.ROOT))
     from src.core import YAMLConfig
 
-    path = folder / "settings.yml"
-    path.write_text(yaml.safe_dump(dfine.inference_settings(task["architecture"], task["model_categories"], task["image_size"])), encoding="utf-8")
+    path, shape = folder / "settings.yml", dfine.network_shape(task["image_size"], task["image_height"])
+    path.write_text(yaml.safe_dump(dfine.inference_settings(task["architecture"], task["model_categories"], shape)), encoding="utf-8")
     settings = YAMLConfig(str(path))
     state = torch.load(task["weights"], map_location="cpu", weights_only=True)
     settings.model.load_state_dict(state["ema"]["module"] if "ema" in state else state["model"])
     network, finish = settings.model.deploy().to(device).eval(), settings.postprocessor.deploy()
-    prepare = T.Compose([T.Resize((task["image_size"],) * 2), T.ToTensor()])
+    prepare = T.Compose([T.Resize(shape), T.ToTensor()])
 
     def find(photo):
         with torch.no_grad():
@@ -53,16 +53,20 @@ def training_size(photo_size, size):
     return tuple(min(math.ceil(side * scale), size) for side in photo_size)
 
 
+def longest(task):
+    return common.on_grid(max(task["image_size"], task["image_height"]))
+
+
 def yolo_model(task, torch, device, _folder):
     from ultralytics import YOLO
 
-    return ultralytics_model(YOLO(task["weights"]), task["image_size"], device, training_size)
+    return ultralytics_model(YOLO(task["weights"]), longest(task), device, training_size)
 
 
 def rtdetr_model(task, torch, device, _folder):
     from ultralytics import RTDETR
 
-    return ultralytics_model(RTDETR(task["weights"]), task["image_size"], device, lambda _photo_size, size: (size, size))
+    return ultralytics_model(RTDETR(task["weights"]), longest(task), device, lambda _photo_size, size: (size, size))
 
 
 def ultralytics_model(network, size, device, shape):

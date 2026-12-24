@@ -96,7 +96,7 @@
       $('trainfamily').replaceChildren(...choices.families.map(item => Object.assign(new Option(item.name + (usable(item.family) ? '' : ' (not installed)'), item.family), {disabled:!usable(item.family)})));
       $('trainfamily').value = (choices.families.find(item => usable(item.family)) || {}).family || '';
       sizes();
-      $('trainimage').replaceChildren(...choices.image_sizes.map(size => new Option(size + ' × ' + size, size)));
+      $('trainimage').replaceChildren(...choices.image_sizes.map(([width, height]) => new Option(width + ' × ' + height + (width === height ? '' : ' (whole camera photo)'), width)));
     }
     methods();
     preparation(datasetId);
@@ -115,13 +115,14 @@
     const version = choices.versions.find(item => item.version_id === $('trainversion').value), notes = [];
     if(!rateTouched) $('trainrate').value = (choices.sizes.find(item => item.architecture === $('trainsize').value) || {}).learning_rate || (version || {}).yolo_rate || '';
     if(!version) return;
-    const train = version.splits.train || 0, val = version.splits.val || 0, size = Number($('trainimage').value), pixels = Math.round((version.object_share || 0) * size);
+    const train = version.splits.train || 0, val = version.splits.val || 0, size = Number($('trainimage').value), [width, height] = choices.image_sizes.find(shape => shape[0] === size), whole = width !== height, pixels = Math.round((version.object_share || 0) * Math.sqrt(width * height));
     $('trainfacts').textContent = images(train) + ' for training, ' + images(val) + ' for validation, ' + plural(version.annotations, 'annotation', 'annotations') + '. Categories: ' + version.categories.join(', ') + '.';
     if(!train || !val) notes.push(['This version needs training and validation images. Apply a split to the dataset and create a new version.', true]);
     else if(train < Number($('trainbatch').value)) notes.push(['The batch size is larger than the number of training images.', true]);
     if(val && val < 30) notes.push(['With only ' + images(val) + ' for validation, small differences in accuracy are chance.']);
     if(pixels) notes.push(['A typical object is about ' + pixels + ' pixels wide at this image size.' + (pixels < 16 ? ' That is very small. A larger image size can find more of them.' : ''), pixels < 16]);
-    if(size > 640) notes.push(['A larger image size needs more GPU memory. Use a smaller batch size if training fails.']);
+    if(whole) notes.push(['Whole camera photos keep every detail, but need far more GPU memory and time. On a 12 GB GPU the YOLO Nano models fit with batch size 1 or 2, and learn best at this size. D-FINE Small fits with batch size 1, but learns slowly. Larger models do not fit.', true]);
+    else if(size > 640) notes.push(['A larger image size needs more GPU memory. Use a smaller batch size if training fails.']);
     $('trainnotes').replaceChildren(...notes.map(([text, warning]) => node('li', {className:warning ? 'warning-text' : ''}, text)));
     $('trainstart').disabled = !train || !val;
   }
@@ -183,7 +184,7 @@
     registration(run, data.model);
     charts(run);
     const set = run.settings;
-    $('runsettings').replaceChildren(...[['Model', run.model], ['Image size', set.image_size], ['Epochs', set.epochs], ['Batch size', set.batch_size], ['Learning rate', set.learning_rate, SCHEDULE[set.scheduler]],
+    $('runsettings').replaceChildren(...[['Model', run.model], ['Image size', set.image_size + ' × ' + set.image_height], ['Epochs', set.epochs], ['Batch size', set.batch_size], ['Learning rate', set.learning_rate, SCHEDULE[set.scheduler]],
       ['Warm-up', plural(set.warmup_epochs, 'epoch', 'epochs')], ['Early stop', set.early_stopping.enabled ? set.early_stopping.patience + ' epochs' : 'Off'], ['Random seed', set.seed],
       ['Images', count(run.splits.train), count(run.splits.val) + ' validation'], ['Categories', count(run.categories.length), run.categories.join(', ')]].map(item => number(...item)));
     if($('runlogbox').open) await log();
@@ -236,6 +237,12 @@
   Platform.view('training', {needsProject:true, ofDataset:true, show:show});
   Platform.view('run', {needsProject:true, under:'training', show:open});
   $('trainingform').onsubmit = start;
+  let usualBatch = '';  // Whole camera photos start with one at a time. The other sizes get their number back.
+  $('trainimage').addEventListener('input', () => {
+    const [width, height] = choices.image_sizes.find(shape => shape[0] === Number($('trainimage').value));
+    if(width !== height){ usualBatch = $('trainbatch').value; $('trainbatch').value = 1; }
+    else if(usualBatch){ $('trainbatch').value = usualBatch; usualBatch = ''; }
+  });
   ['trainversion','trainsize','trainimage','trainbatch'].forEach(id => { $(id).addEventListener('input', advise); });
   $('trainfamily').addEventListener('input', () => { sizes(); paintMethod(); advise(); });
   $('prepare').onclick = prepare;

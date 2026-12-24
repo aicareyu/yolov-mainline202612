@@ -82,7 +82,7 @@ def problems(document, details):
 def prepare(run_dir, document, version_folder, resume):
     """Write the settings of this start and return the command that trains."""
     run_dir = common.require_outside(run_dir, (ROOT, ROOT / "output"), "D-FINE")
-    version_folder, size = Path(version_folder).resolve(), document["image_width"]
+    version_folder, shape = Path(version_folder).resolve(), network_shape(document["image_width"], document["image_height"])
     common.require_validation(version_folder)
     config = _base(document["architecture"])
     epochs = document["epochs"]
@@ -92,7 +92,7 @@ def prepare(run_dir, document, version_folder, resume):
     cuda = common.uses_cuda(document)
     config.update({
         "output_dir": str(run_dir), "num_classes": len(document["class_mapping"]), "remap_mscoco_category": False,
-        "eval_spatial_size": [size, size], "epochs": epochs, "print_freq": 10, "checkpoint_freq": document["checkpoint_interval"],
+        "eval_spatial_size": shape, "epochs": epochs, "print_freq": 10, "checkpoint_freq": document["checkpoint_interval"],
         "use_amp": cuda and document["mixed_precision"] == "fp16", "use_wandb": False, "sync_bn": False,
         "seed": document["seed"], "device": "cuda" if cuda else "cpu",
     })
@@ -108,19 +108,26 @@ def prepare(run_dir, document, version_folder, resume):
         loader.update({"total_batch_size": document["batch_size"], "num_workers": document["workers"]})
         for step in loader["dataset"]["transforms"]["ops"]:
             if step["type"] == "Resize":
-                step["size"] = [size, size]
+                step["size"] = shape
     config["train_dataloader"]["dataset"]["transforms"]["policy"]["epoch"] = calm
-    config["train_dataloader"]["collate_fn"].update({"stop_epoch": calm, "base_size": size})
+    config["train_dataloader"]["collate_fn"].update({"stop_epoch": calm, "base_size": shape[1]})
+    if shape[0] != shape[1]:
+        config["train_dataloader"]["collate_fn"]["base_size_repeat"] = None  # D-FINE changes the size between batches only for squares.
     path, last = run_dir / "settings.yml", run_dir / LAST
     path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     start = ["--resume", str(last)] if resume and last.is_file() else ["--tuning", str(weights(document["architecture"]))]
     return [sys.executable, "-m", "training.backends.dfine_entry", "--dfine", str(ROOT), "--settings", str(path), *start]
 
 
-def inference_settings(architecture, categories, size):
+def network_shape(width, height):
+    """Height and width, in the order of D-FINE."""
+    return [common.on_grid(height), common.on_grid(width)]
+
+
+def inference_settings(architecture, categories, shape):
     """Settings to load a finished model."""
     config = _base(architecture)
-    config.update({"num_classes": categories, "remap_mscoco_category": False, "eval_spatial_size": [size, size]})
+    config.update({"num_classes": categories, "remap_mscoco_category": False, "eval_spatial_size": shape})
     config["HGNetv2"]["pretrained"] = False
     return config
 

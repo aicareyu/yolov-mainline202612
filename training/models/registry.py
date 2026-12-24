@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from annotation.store import contained_path
+from training.backends import common
 from training.base import TrainingError
 from training.models.families import family_for_trainer, get_family, list_families
 from training.models.schema import ARTIFACTS, FIELD_STATUS, KNOWN_FIELDS, SCHEMA_VERSION
@@ -466,6 +467,7 @@ def _public(connection, row, folder=None):
     if manifest.get("artifact"):
         relative = f"tools/tool_001/model_packages/{row['model_id']}/{manifest['artifact']['filename']}"
     source = manifest.get("source") or {}
+    shape = common.chosen_shape(manifest["input"]["width"], manifest["input"]["height"])
     return {
         "model_id": row["model_id"],
         "project_id": row["project_id"],
@@ -481,7 +483,8 @@ def _public(connection, row, folder=None):
         "weights_present": bool(relative and folder is not None and contained_path(folder, relative).is_file()),
         "source": source or None,
         "architecture": source.get("architecture"),
-        "image_size": manifest["input"]["width"],
+        "image_size": shape[0],
+        "image_height": shape[1],
         "dataset": manifest.get("dataset"),
         "training": manifest.get("training"),
         "registered_by": row["registered_by"],

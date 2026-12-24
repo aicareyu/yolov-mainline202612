@@ -21,7 +21,7 @@ for folder in (ROOT, ROOT / "tests"):
 
 import app as station
 import test_training_runs as run_tests
-from runtime import dfine_torch
+from runtime import dfine_torch, project_model
 from training import detection, evaluation, packages, runs
 from training.backends import dfine, evaluate_entry, yolo
 from training.models import registry
@@ -160,6 +160,51 @@ class RegistryTests(ModelCase):
         # The model stays when the files of its training are gone.
         shutil.rmtree(self.folder_of(job))
         self.assertTrue(self.overview()["models"][1]["weights_present"])
+
+    def test_a_model_that_never_saw_a_missing_part_cannot_become_active(self):
+        project_id = self.project["projectId"]
+        path = self.folder / runs._version(self.folder, project_id, self.version_id)["relative_dir"] / "coco" / "instances_train.json"
+        document = json.loads(path.read_text())
+
+        def annotated(names, count):
+            """The training photos of the version get these categories, and `count` annotations of the last one."""
+            document["categories"] = [{"id": index, "name": name} for index, name in enumerate(names)]
+            document["annotations"] = [{"id": 1, "category_id": 0}] + [{"id": 2 + index, "category_id": 1} for index in range(count)]
+            path.write_text(json.dumps(document))
+            project_model._absent_examples.cache_clear()
+
+        def package(name, dataset=True, family=dfine.TRAINER, architecture="dfine_s"):
+            weights = Path(tempfile.mkdtemp(prefix="weights-")) / "model.pth"
+            self.addCleanup(shutil.rmtree, weights.parent, True)
+            weights.write_bytes(name.encode())
+            return packages._add(self.folder, project_id, "admin", weights, name, {
+                "classes": [{"class_id": 0, "class_name": "PRESENT"}, {"class_id": 1, "class_name": "Absent"}], "size": (640, 640), "trainer_id": family,
+                "created_at": "2026-12-24T00:00:00+00:00", "source": {"kind": "station", "architecture": architecture},
+                **({"dataset": {"version_id": self.version_id, "checksum": "0" * 64}} if dataset else {})})["model"]
+
+        refused = lambda model: next(item for item in self.overview()["models"] if item["model_id"] == model["model_id"])["inspection"]["refused"]
+        with patch.object(project_model, "_load") as load:
+            blind, other = package("Blind"), package("Unknown", dataset=False)
+            annotated(("PRESENT", "Absent"), 0)
+            answer = self.choose(blind, status=409)
+            self.assertIn("no ABSENT annotation", answer["error"])
+            self.assertIn("version v1", refused(blind))
+            self.assertFalse(load.called)
+            self.assertEqual(self.active(), [])
+            # Only D-FINE models inspect, and without the version nothing is known.
+            for model in (package("Yolo", family="yolo_compatible", architecture="yolo11n"), other):
+                self.assertIsNone(refused(model))
+                self.choose(model)
+            # One example is enough. Later the way back is closed too.
+            annotated(("PRESENT", "Absent"), 1)
+            self.assertIsNone(refused(blind))
+            self.choose(blind)
+            self.choose(other)
+            annotated(("PRESENT", "Absent"), 0)
+            self.assertIn("no ABSENT annotation", self.choose(blind, "rollback", status=409)["error"])
+            self.assertEqual(self.active(), [other["model_id"]])
+            path.unlink()
+            self.assertIsNone(refused(blind))
 
     def test_what_cannot_be_registered(self):
         for job in ("0" * 32, "../x", None, 5):
@@ -405,10 +450,17 @@ class RealTests(ModelCase):
         with patch.object(module, "prepare", prepare):
             job = self.trained(**settings)
         model = self.send(f"{MODELS}/from-run", {"confirm": True, "job_id": job})["model"]
+        size = settings.get("image_size", 640)
+        self.assertEqual((model["image_size"], model["image_height"]), (size, 2048 if size == 2448 else size))
         before = (self.folder / model["artifact"]).read_bytes()
         result = self.evaluated(model, version_id=self.version_id, split="val")
         self.assertAlmostEqual(result["map"], self.run_(job)["best_map"], delta=.05)
         self.assertEqual((self.folder / model["artifact"]).read_bytes(), before)
+
+    def test_real_evaluation_with_whole_camera_photos(self):
+        self.check(dfine, run_tests.real_prepare, epochs=2, image_size=2448)
+        if yolo.missing() is None and yolo.weights("yolo11n"):
+            self.check(yolo, yolo.prepare, epochs=2, architecture="yolo11n", image_size=2448)
 
     def test_real_dfine_evaluation(self):
         self.check(dfine, run_tests.real_prepare, epochs=2)
@@ -423,7 +475,7 @@ class RealTests(ModelCase):
         import torch
 
         with patch("sys.path", list(sys.path)), tempfile.TemporaryDirectory() as folder:
-            find = evaluate_entry.dfine_model({"architecture": "dfine_s", "model_categories": 2, "image_size": 640, "weights": str(dfine_torch.DFINE_WEIGHTS)},
+            find = evaluate_entry.dfine_model({"architecture": "dfine_s", "model_categories": 2, "image_size": 640, "image_height": 640, "weights": str(dfine_torch.DFINE_WEIGHTS)},
                                               torch, "cuda:0", Path(folder))
             engine, parts = dfine_torch.load_engine(), 0
             for path in sorted(PHOTOS.rglob("*.jpg"))[:8]:

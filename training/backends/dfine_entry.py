@@ -1,10 +1,11 @@
 """Runs D-FINE training in its own process, without changes to the D-FINE code.
 
-Adds four things around it:
+Adds five things around it:
 - a checkpoint is complete or absent, also when the process is stopped while saving
 - the best checkpoint stays the best one after a pause (D-FINE compares only with the last epoch then)
 - training waits between batches while the station works
 - a memory limit, so that the station keeps room on the GPU
+- photos may be wider than high: D-FINE counts its operations for the log only with squares
 """
 
 import argparse
@@ -88,6 +89,9 @@ def main():
         return result
 
     det_solver.train_one_epoch, det_solver.evaluate = paced_training, paced_evaluation
+    height, width = settings.yaml_cfg["eval_spatial_size"]
+    if height != width:
+        det_solver.stats = lambda cfg: (sum(item.numel() for item in cfg.model.parameters()), {f"Photos of {width} x {height}"})
     dist_utils.save_on_master = save_with(dist_utils.save_on_master, best)
     dist_utils.setup_distributed(0, "builtin", seed=settings.seed)
     TASKS[settings.yaml_cfg["task"]](settings).fit()
