@@ -627,3 +627,5 @@ RT-DETR is the fourth training method:
 - Station inspection cannot use it. Its licence must be verified before commercial use, as for the other Ultralytics models.
 
 The platform is the start page: `/` leads to `/platform`, which has its own sign-in form. The station screens are unchanged and moved from `/` to `/station`. `/advanced` and all API addresses are as before.
+
+Each user can change the own password on `/platform#account` (`POST /auth/password`, `new_part/auth.py`). New passwords are stored with the scrypt hash of Werkzeug, older ones keep working until they are changed. A change ends the other sign-ins of that account. Tests use accounts of their own (`tests/conftest.py`, `AIE_USERS_FILE`).

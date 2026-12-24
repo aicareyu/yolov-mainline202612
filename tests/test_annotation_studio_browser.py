@@ -1,5 +1,6 @@
 """The studio in a real browser: drawing, editing, undo, autosave, and SAM2 correction."""
 
+import os
 import shutil
 import subprocess
 import sys
@@ -259,6 +260,25 @@ class BrowserTests(studio_tests.StudioCase):
         self.chrome.run(f"{enter}('admin123')")
         self.chrome.wait("document.getElementById('signin').hidden && document.getElementById('user').textContent === 'admin' && !document.getElementById('view-dashboard').hidden")
         self.assertEqual(self.chrome.run("[document.querySelector('.topbar a.button').getAttribute('href'), document.getElementById('message').hidden]"), ["/station", True])
+
+    def test_change_the_password_and_sign_out(self):
+        users = Path(os.environ["AIE_USERS_FILE"])
+        self.addCleanup(users.write_bytes, users.read_bytes())
+        self.chrome.open(f"{self.address}/platform#account")
+        self.chrome.wait("!document.getElementById('view-account').hidden && document.getElementById('accountname').textContent === 'admin'")
+        enter = "((old, first, second) => { passwordcurrent.value = old; passwordnew.value = first; passwordagain.value = second; passwordform.requestSubmit(); })"
+        self.chrome.run(f"{enter}('admin123', 'long enough 1', 'long enough 2')")
+        self.chrome.wait("document.getElementById('message').textContent.includes('not the same')")
+        self.chrome.run(f"{enter}('admin123', 'long enough 1', 'long enough 1')")
+        self.chrome.wait("document.getElementById('message').textContent.startsWith('Your password was changed')")
+        self.assertEqual(self.chrome.run("[passwordcurrent.value, passwordnew.value]"), ["", ""])
+        self.press_button("signout")
+        self.chrome.wait("!document.getElementById('signin').hidden && !!window.signinform.onsubmit")
+        next_one = self.login("maintenance", "maint123")  # The project is free for the next user.
+        self.assertEqual(next_one.post("/projects/open", json={"projectId": self.project["projectId"]}).status_code, 200)
+        next_one.post("/projects/close", json={})
+        self.chrome.run("signinname.value = 'admin'; signinpassword.value = 'long enough 1'; signinform.requestSubmit()")
+        self.chrome.wait("document.getElementById('signin').hidden && document.getElementById('user').textContent === 'admin'")
 
     def test_send_back_comment_and_correct(self):
         self.draw_box()

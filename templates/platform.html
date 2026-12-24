@@ -13,7 +13,7 @@
 <header class="topbar">
   <a class="brand" href="#dashboard"><img src="/static/careyu-logo.png" alt="Care Yu Automation"><span>AI Training Platform<small>Dataset, annotation, and models</small></span></a>
   <label class="project">Project <select id="project"></select></label>
-  <span class="user" id="user"></span>
+  <a class="user" id="user" href="#account" title="Your account"></a>
   <a class="button quiet" href="/station">Station</a>
 </header>
 <div class="shell">
@@ -32,7 +32,7 @@
   <section id="signin" class="card" hidden>
     <h1>Sign in</h1>
     <p class="muted">Use the same account as on the station.</p>
-    <form id="signinform">
+    <form id="signinform" class="stack">
       <label>Username <input id="signinname" autocomplete="username" required></label>
       <label>Password <input id="signinpassword" type="password" autocomplete="current-password" required></label>
       <button class="button">Sign in</button>
@@ -251,6 +251,22 @@
         </aside>
       </div>
     </div>
+  </div>
+
+  <div id="view-account" hidden>
+    <h1>Your account</h1>
+    <p class="muted lead">Signed in as <b id="accountname"></b>.</p>
+    <section class="card account">
+      <h2>Change password</h2>
+      <form id="passwordform" class="stack">
+        <label>Current password <input id="passwordcurrent" type="password" autocomplete="current-password" required></label>
+        <label>New password <input id="passwordnew" type="password" autocomplete="new-password" minlength="8" maxlength="200" aria-describedby="passwordhint" required></label>
+        <label>New password again <input id="passwordagain" type="password" autocomplete="new-password" minlength="8" maxlength="200" required></label>
+        <p class="muted" id="passwordhint">At least 8 characters. Several words are strong and easy to remember.</p>
+        <button class="button" id="passwordsave">Change password</button>
+      </form>
+    </section>
+    <button type="button" class="button quiet" id="signout">Sign out</button>
   </div>
 
   <div id="view-auto" hidden>
@@ -599,6 +615,7 @@
 <script src="{{ url_for('static', filename='platform/shapes.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/common.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/workflow.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/account.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/dashboard.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/datasets.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/import.js') }}"></script>

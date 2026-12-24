@@ -11,7 +11,15 @@ from flask import jsonify, request, send_file, session
 from werkzeug.utils import secure_filename
 
 from dino.feature_extractor import get_extractor
-from new_part.auth import authenticate, can_edit, current_user, editor_required, login_required
+from new_part.auth import (
+    authenticate,
+    can_edit,
+    change_password,
+    current_user,
+    editor_required,
+    login_required,
+    password_version,
+)
 from new_part.embedding_manager import (
     append_references,
     delete_part,
@@ -81,10 +89,24 @@ def register_dino_part_routes(app):
             return jsonify({"success": False, "error": "Invalid username or password."})
         session["username"] = user["username"]
         session["role"] = user["role"]
+        session["password_version"] = password_version(user["username"])
         session.pop("active_project_id", None)
         session.pop("active_project_name", None)
         audit(user, "login")
         return jsonify({"success": True, **user})
+
+    @app.route("/auth/password", methods=["POST"])
+    @login_required
+    def auth_password():
+        data = request.get_json(silent=True)
+        data = data if isinstance(data, dict) else {}
+        user = current_user()
+        status, problem = change_password(user["username"], data.get("current"), data.get("new"))
+        if problem:
+            return jsonify({"success": False, "error": problem}), status
+        session["password_version"] = password_version(user["username"])
+        audit(user, "changed the own password")
+        return jsonify({"success": True})
 
     @app.route("/auth/logout", methods=["POST"])
     def auth_logout():
