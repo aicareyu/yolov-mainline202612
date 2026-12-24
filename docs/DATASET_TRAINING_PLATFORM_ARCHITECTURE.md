@@ -625,3 +625,5 @@ RT-DETR is the fourth training method:
 - Photos are stretched to a square in training and in the evaluation.
 - It uses the YOLO files of a dataset version, so older versions can be trained too.
 - Station inspection cannot use it. Its licence must be verified before commercial use, as for the other Ultralytics models.
+
+The platform is the start page: `/` leads to `/platform`, which has its own sign-in form. The station screens are unchanged and moved from `/` to `/station`. `/advanced` and all API addresses are as before.

@@ -224,7 +224,7 @@ class AnnotationReviewTests(unittest.TestCase):
         current = self.client.get("/projects/current").get_json()
         self.assertEqual(current["project"]["projectId"], other_id)
         self.assertNotEqual(current["project"]["projectId"], "75d4dc10-41d7-4a22-bf9a-fb781471ba30")
-        page = self.client.get("/")
+        page = self.client.get("/station")
         self.assertEqual(page.status_code, 200)
         self.assertNotIn(b"75d4dc10-41d7-4a22-bf9a-fb781471ba30", page.data)
 

@@ -69,7 +69,7 @@ class CocoExportTests(unittest.TestCase):
         self.database = self.folder / "tools" / "tool_001" / "annotations.db"
 
     def test_page_and_preview_do_not_write(self):
-        page = self.client.get("/").get_data(as_text=True)
+        page = self.client.get("/station").get_data(as_text=True)
         self.assertIn("Preview COCO export", page)
         self.assertIn("annDrawBtn", page)
         self.assertIn("annSegment()", page)

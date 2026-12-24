@@ -133,7 +133,7 @@ class AnnotationUiTests(unittest.TestCase):
         self.assertIn("not saved", PAGE)
         database = self.folder / "tools" / "tool_001" / "annotations.db"
         before = database.read_bytes()
-        page = self.client.get("/")
+        page = self.client.get("/station")
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"Discard unsaved boxes", page.data)
         self.assertNotIn(b"'Source: manual'", page.data)

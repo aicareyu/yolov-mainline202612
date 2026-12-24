@@ -41,7 +41,7 @@ class CocoMasterTests(unittest.TestCase):
         self.assertTrue(self.client.post("/projects/open", json={"projectId": self.project["projectId"]}).get_json()["success"])
 
     def test_page_lists_immutable_master_controls(self):
-        page = self.client.get("/").get_data(as_text=True)
+        page = self.client.get("/station").get_data(as_text=True)
         self.assertIn("COCO master version", page)
         self.assertIn("A published version cannot be edited.", page)
         self.assertIn("annPublishMaster()", page)

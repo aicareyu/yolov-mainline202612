@@ -120,7 +120,7 @@ class RhsImportTests(unittest.TestCase):
 
     def test_preview_detects_rhs_counts_without_copying(self):
         before = _tree_hash(RHS)
-        page = self.client.get("/")
+        page = self.client.get("/station")
         self.assertIn("Select RHS Roboflow", page.get_data(as_text=True))
         self.assertIn("annDrawBtn", page.get_data(as_text=True))
         self.assertIn("annSegment()", page.get_data(as_text=True))

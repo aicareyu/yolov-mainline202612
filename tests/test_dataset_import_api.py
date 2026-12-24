@@ -332,7 +332,7 @@ class ImportApiTests(unittest.TestCase):
 
     def test_the_platform_page_and_station_page_load(self):
         self.assertEqual(self.client.get("/platform").status_code, 200)
-        self.assertIn(b"/platform", self.client.get("/").data)
+        self.assertIn(b"/platform", self.client.get("/station").data)
 
 
 class MigrationTests(unittest.TestCase):

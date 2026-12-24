@@ -246,6 +246,20 @@ class BrowserTests(studio_tests.StudioCase):
         self.press_button("dialogok")
         self.chrome.wait("!document.getElementById('dialog').open")
 
+    def test_the_platform_opens_first_and_signs_in(self):
+        self.chrome.run("fetch('/auth/logout', {method:'POST'}).then(answer => answer.status)")
+        self.chrome.open("about:blank")
+        self.chrome.open(self.address + "/")
+        self.chrome.wait("location.pathname === '/platform' && !document.getElementById('signin').hidden")
+        enter = "(password => { signinname.value = 'admin'; signinpassword.value = password; signinform.requestSubmit(); })"
+        self.chrome.run(f"{enter}('wrong')")
+        self.chrome.wait("document.getElementById('message').className.includes('error') && !!document.getElementById('message').textContent")
+        self.assertFalse(self.chrome.run("document.getElementById('signin').hidden"))
+        self.chrome.errors.clear()  # The browser reports the refused sign-in.
+        self.chrome.run(f"{enter}('admin123')")
+        self.chrome.wait("document.getElementById('signin').hidden && document.getElementById('user').textContent === 'admin' && !document.getElementById('view-dashboard').hidden")
+        self.assertEqual(self.chrome.run("[document.querySelector('.topbar a.button').getAttribute('href'), document.getElementById('message').hidden]"), ["/station", True])
+
     def test_send_back_comment_and_correct(self):
         self.draw_box()
         self.chrome.press("c")
@@ -437,7 +451,7 @@ class BrowserTests(studio_tests.StudioCase):
             if active:
                 case.choose(model)
             self.chrome.open("about:blank")
-            self.chrome.open(f"{self.address}/")
+            self.chrome.open(f"{self.address}/station")
             self.chrome.wait("typeof openAnalyze === 'function' && !!currentUser")
             self.chrome.run("openAnalyze('dfine')")
             self.chrome.wait(f"{help_text}.includes({'the active model of this project, ' + name if active else 'the station model best_stg1.pth'!r})")
@@ -450,7 +464,7 @@ class BrowserTests(studio_tests.StudioCase):
         self.chrome.wait("document.getElementById('activeuse').textContent.startsWith('D-FINE inspection uses this model')")
 
     def test_the_station_screen_still_draws(self):
-        self.chrome.open(self.address + "/")
+        self.chrome.open(self.address + "/station")
         self.chrome.run(f"""(async () => {{ await fetch('/auth/me'); showScreen('annotate'); await annRefresh(); await annSelectDataset('{self.dataset['dataset_id']}');
             await annOpenImage('{self.image}'); }})()""")
         self.chrome.wait("annImage && annImage.naturalWidth")

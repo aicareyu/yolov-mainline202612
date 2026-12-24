@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, send_file, session
+from flask import Flask, render_template, request, jsonify, send_file, session, redirect
 import cv2
 import os
 import subprocess
@@ -1137,6 +1137,11 @@ def parse_detection_results(results_folder, weights_path=FALLBACK_WEIGHTS, image
 
 @app.route('/')
 def index():
+    return redirect('/platform')
+
+
+@app.route('/station')
+def station_ui():
     return render_template('operator.html')
 
 

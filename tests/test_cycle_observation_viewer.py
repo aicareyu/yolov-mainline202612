@@ -121,7 +121,7 @@ class ObservationViewerTests(unittest.TestCase):
         self.assertIn("camSimTrigger('playback')", PAGE)
         self.assertIn("hubArm(false)", PAGE)
         self.assertIn('id="cameraMapDetail"', PAGE)
-        page = self.client.get("/").get_data(as_text=True)
+        page = self.client.get("/station").get_data(as_text=True)
         self.assertIn("Cycle observations", page)
         self.assertIn("Manual Trigger", page)
 

@@ -14,7 +14,7 @@
   <a class="brand" href="#dashboard"><img src="/static/careyu-logo.png" alt="Care Yu Automation"><span>AI Training Platform<small>Dataset, annotation, and models</small></span></a>
   <label class="project">Project <select id="project"></select></label>
   <span class="user" id="user"></span>
-  <a class="button quiet" href="/">Station</a>
+  <a class="button quiet" href="/station">Station</a>
 </header>
 <div class="shell">
 <aside class="side">
@@ -30,9 +30,13 @@
   <p id="message" class="message" role="status" aria-live="polite" hidden></p>
 
   <section id="signin" class="card" hidden>
-    <h1>Sign in first</h1>
-    <p class="muted">Sign in on the station page, then come back here.</p>
-    <a class="button" href="/">Go to sign in</a>
+    <h1>Sign in</h1>
+    <p class="muted">Use the same account as on the station.</p>
+    <form id="signinform">
+      <label>Username <input id="signinname" autocomplete="username" required></label>
+      <label>Password <input id="signinpassword" type="password" autocomplete="current-password" required></label>
+      <button class="button">Sign in</button>
+    </form>
   </section>
 
   <section id="noproject" class="card" hidden>

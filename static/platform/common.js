@@ -124,7 +124,7 @@ const Platform = (function(){
 
   async function start(){
     const me = await fetch('/auth/me').then(response => response.json()).catch(() => ({}));
-    if(!me.authenticated){ $('signin').hidden = false; return; }
+    if(!me.authenticated){ $('signin').hidden = false; $('signinname').focus(); return; }
     signedIn = true;
     platform.canEdit = !!me.can_edit; platform.isAdmin = me.role === 'admin';
     $('user').textContent = me.username;
@@ -156,6 +156,15 @@ const Platform = (function(){
       await loadProject();
       // A dataset page of the previous project does not exist in this one.
       platform.go(/^#(dataset|auto)\//.test(location.hash) ? (location.hash.startsWith('#auto') ? 'auto' : 'datasets') : location.hash.startsWith('#run/') ? 'training' : /^#(model|evaluation)\//.test(location.hash) ? 'models' : (location.hash.slice(1).split('/')[0] || 'dashboard'));
+    };
+    $('signinform').onsubmit = async event => {
+      event.preventDefault();
+      say('');
+      try{ await post('/auth/login', {username:$('signinname').value.trim(), password:$('signinpassword').value}); }
+      catch(error){ say(error.message, true); return; }
+      finally{ $('signinpassword').value = ''; }
+      $('signin').hidden = true;
+      await start();
     };
     $('projectcreate').onclick = () => ask({title:'Create project', action:'Create project', fields:[{name:'name', label:'Name', value:''}],
       run: async values => {
