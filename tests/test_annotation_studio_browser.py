@@ -499,6 +499,20 @@ class BrowserTests(studio_tests.StudioCase):
         self.chrome.wait("document.getElementById('modelstatus').textContent === 'Active'")
         self.chrome.open(f"{self.address}/platform#models")
         self.chrome.wait("document.getElementById('activename').textContent === 'Set D-FINE Small, version 1' && document.querySelectorAll('#comparerows tr').length === 2")
+        # One photo of a complete scooter for each camera.
+        self.assertEqual(self.chrome.run("[...document.querySelectorAll('#expectedrows tr')].map(row => row.children[1].textContent)"), ["Not set"] * 3)
+        self.chrome.run("document.querySelectorAll('#expectedrows a')[1].click()")
+        self.chrome.wait("document.getElementById('expectedname').textContent === 'Expected parts: Top' && !document.getElementById('view-expected').hidden")
+        self.chrome.run("location.reload()")  # The current dataset is chosen at once, also after a reload.
+        self.chrome.wait("document.querySelectorAll('#expectedimages input').length === 3 && document.getElementById('expecteddataset').selectedIndex === 1")
+        self.assertTrue(self.chrome.run("document.getElementById('expectedpreview').hidden"))
+        self.chrome.run("document.querySelector('#expectedimages input').click()")
+        self.chrome.wait("document.querySelectorAll('#expectedphoto .mark').length === 1 && document.querySelector('#expectedphoto img').naturalWidth > 0")
+        self.press_button("expectedsave")
+        self.chrome.wait("!document.getElementById('view-models').hidden && document.querySelectorAll('#expectedrows tr')[1]?.children[1].textContent === '1 part'")
+        self.chrome.run("document.querySelector('#expectedrows button').click()")
+        self.answer()
+        self.chrome.wait("document.querySelectorAll('#expectedrows tr')[1]?.children[1].textContent === 'Not set'")
 
     def test_the_station_shows_which_model_inspects(self):
         import test_production_integration as production
@@ -523,10 +537,19 @@ class BrowserTests(studio_tests.StudioCase):
         self.chrome.run(f"lastAnalyzeFile = '{case.photo}'; runAnalyze()")
         self.chrome.wait(f"document.getElementById('imgMeta').textContent.includes({name + ', version 1'!r}) && document.querySelectorAll('#partTable tr').length > 0", 30)
         self.assertIn(name, self.text("partTable"))
+        self.assertIn("expected parts not set", self.text("imgMeta"))
         self.assertFalse(self.chrome.run("!!window.taken || !!document.querySelector('#imgMeta img, #partTable img, #analyzeHelp img')"))
         self.chrome.open("about:blank")
         self.chrome.open(f"{self.address}/platform#models")
         self.chrome.wait("document.getElementById('activeuse').textContent.startsWith('D-FINE inspection uses this model')")
+        self.assertIn("Expected parts are not set for: Left, Top, Right.", self.text("activeuse"))
+        case.expect(model, "LHS", [{"name": "ABSENT", "box": [place, .02, .01, .01]} for place in (.02, .98)], .01)
+        self.chrome.open(f"{self.address}/station")
+        self.chrome.wait("typeof openAnalyze === 'function' && !!currentUser")
+        self.chrome.run("openAnalyze('dfine')")
+        self.chrome.run(f"lastAnalyzeFile = '{case.photo}'; runAnalyze()")
+        self.chrome.wait("document.getElementById('imgMeta').textContent.includes('2 expected not found')", 30)
+        self.assertEqual(self.text("imgBanner"), "FAIL")
 
     def test_the_station_screen_still_draws(self):
         self.chrome.open(self.address + "/station")

@@ -825,6 +825,23 @@ def _ensure_schema(connection):
         )
         """
     )
+    connection.execute(
+        """
+        CREATE TABLE IF NOT EXISTS expected_parts (
+            project_id TEXT NOT NULL,
+            camera_view TEXT NOT NULL,
+            image_id TEXT NOT NULL,
+            photo TEXT NOT NULL,
+            width INTEGER NOT NULL,
+            height INTEGER NOT NULL,
+            places_json TEXT NOT NULL,
+            reach REAL NOT NULL,
+            set_by TEXT NOT NULL,
+            set_at TEXT NOT NULL,
+            PRIMARY KEY (project_id, camera_view)
+        )
+        """
+    )
     connection.execute("CREATE INDEX IF NOT EXISTS idx_model_evaluations_model ON model_evaluations (project_id, model_id)")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_model_packages_project ON model_packages (project_id, model_name)")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_model_activations_tool ON model_activations (project_id, tool_id, active)")

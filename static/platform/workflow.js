@@ -14,7 +14,7 @@
       text:s => s.to_review ? count(s.to_review) + ' to check' : s.corrections ? count(s.corrections) + ' to correct' : s.accepted ? plural(s.accepted, 'photo', 'photos') + ' accepted' : 'Check and accept'},
     {id:'download', views:['export'], name:'Download', path:id => 'export/' + id, text:s => s.exports ? plural(s.exports, 'file', 'files') + ' made' : 'COCO or YOLO'},
     {id:'train', views:['training','run'], name:'Train model', path:id => 'training/' + id, text:s => s.running ? 'Training' : s.trainings ? plural(s.trainings, 'training', 'trainings') : 'D-FINE, YOLO, RT-DETR'},
-    {id:'use', views:['models','model','evaluation'], name:'Use model', path:() => 'models', text:s => s.model || 'Test and activate'}];
+    {id:'use', views:['models','model','evaluation','expected'], name:'Use model', path:() => 'models', text:s => s.model || 'Test and activate'}];
   let data = null, view = 'dashboard', request = 0, later = null;
 
   const key = () => 'platform-dataset-' + (Platform.project ? Platform.project.projectId : '');

@@ -1125,6 +1125,8 @@ document.getElementById('imgFile').addEventListener('change', async e=>{
   }catch(err){ showMsg('imgMsg','Unable to load image.', true); }
   finally{ busy(false); }
 });
+// Only a project's own model has expected parts.
+const expectedNote=det=>{ const e=det.expected_parts; return !e ? '' : !e.checked ? ' (expected parts not set)' : e.not_found.length ? ' ('+e.not_found.length+' expected not found)' : ''; };
 async function runAnalyze(){
   if(!lastAnalyzeFile){ showMsg('imgMsg','Upload a file first.',true); return; }
   busy(true, 'Analyzing…');
@@ -1152,7 +1154,7 @@ async function runAnalyze(){
     const modeLabel = engine==='dfine' ? 'D-FINE' : ((det.analyze_mode==='hybrid') ? 'Hybrid model' : 'YOLO offline model');
     document.getElementById('imgMeta').innerHTML =
       `Mode: ${modeLabel} · Model: ${plain(det.model_name)} · Tools: ${plain((det.tools_used||[]).join(', '))}` +
-      (det.florence && det.florence.caption ? '<br>Hybrid Florence: '+det.florence.caption.slice(0,280) : '');
+      (det.florence && det.florence.caption ? '<br>Hybrid Florence: '+det.florence.caption.slice(0,280) : '') + (expectedNote(det) ? '<br>Check:'+expectedNote(det) : '');
     const tb=document.getElementById('partTable'); tb.innerHTML='';
     (det.identified_parts||[]).forEach(p=>{
       tb.innerHTML += `<tr><td>${plain(p.name||'—')}</td><td>${plain(p.status||'—')}</td><td>${plain(p.source||'—')}</td></tr>`;
@@ -1402,7 +1404,7 @@ async function triggerStation(manual, code){
       if(!det.success) throw new Error(det.error||(v+' inspect failed'));
       const img=document.getElementById('res'+v);
       if(img) img.src='data:image/jpeg;base64,'+det.detected_image;
-      results.push({view:v, pass:det.verdict==='OK', verdict:det.verdict, missing:det.missing_parts||[], model:engine==='dfine'?det.model_name:''});
+      results.push({view:v, pass:det.verdict==='OK', verdict:det.verdict, missing:det.missing_parts||[], model:engine==='dfine'?det.model_name:'', note:expectedNote(det)});
     }
     const allPass=results.every(r=>r.pass);
     const b=document.getElementById('liveBanner');
@@ -1410,7 +1412,7 @@ async function triggerStation(manual, code){
     b.classList.remove('hidden');
     b.textContent=allPass?'PASS':'FAIL';
     document.getElementById('liveMeta').innerHTML =
-      'Barcode: '+tag+'<br>'+results.map(r=>r.view+': '+(r.pass?'OK':(r.verdict||'NG'))).join('<br>')+(results[0].model?'<br>Model: '+plain(results[0].model):'');
+      'Barcode: '+tag+'<br>'+results.map(r=>r.view+': '+(r.pass?'OK':(r.verdict||'NG'))+r.note).join('<br>')+(results[0].model?'<br>Model: '+plain(results[0].model):'');
     if(code) triggeredBarcode=code;
     showMsg('liveMsg','Station cycle complete for '+tag+'.', false);
   }catch(e){

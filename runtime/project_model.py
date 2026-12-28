@@ -19,7 +19,7 @@ from runtime import dfine_torch as station
 from training import runs
 from training.backends import common
 from training.base import TrainingError
-from training.models import registry
+from training.models import expected, registry
 from training.packages import TOOL
 
 KEPT = 2  # Going back to the model before is then immediate.
@@ -31,6 +31,12 @@ class ProjectModel:
     def __init__(self, manifest, artifact, engine):
         self.model_id, self.artifact, self.engine = manifest["model_id"], artifact, engine
         self.name = f"{manifest['model_name']}, version {manifest['model_version']}"
+        self.expected = {}  # The parts that each camera view must show
+
+    def not_found(self, camera_view, detections, width, height):
+        """The expected parts that were not found, or None when none are set for this view."""
+        setting = self.expected.get(str(camera_view).upper())
+        return None if setting is None else expected.not_found(setting, detections, width, height)
 
 
 def unsuitable(manifest):
@@ -76,7 +82,11 @@ def _absent_examples(version_folder, _changed):
 def active(target):
     """The model that inspects for this project, or None for the station's own. `target` comes from inspection_target()."""
     manifest = chosen(target)
-    return None if manifest is None or unsuitable(manifest) else _load(target["folder"], target["projectId"], manifest)
+    if manifest is None or unsuitable(manifest):
+        return None
+    model = _load(target["folder"], target["projectId"], manifest)
+    model.expected = expected.saved(target["folder"], target["projectId"])
+    return model
 
 
 def chosen(target):

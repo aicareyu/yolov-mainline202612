@@ -450,6 +450,11 @@
       <p class="muted" id="activeuse"></p>
       <div class="actions" id="activeactions"></div>
     </section>
+    <section class="card" id="expectedcard">
+      <h2>Expected parts</h2>
+      <p class="muted">Choose one photo of a complete scooter for each camera. A D-FINE inspection with the active model is then also NG when a part is not found at one of its places. The station's own model does not use this.</p>
+      <div class="wide-table"><table><thead><tr><th>Camera</th><th>Parts</th><th>Photo</th><th></th></tr></thead><tbody id="expectedrows"></tbody></table></div>
+    </section>
     <section class="card" id="comparecard" hidden>
       <h2>Compare on the same photos</h2>
       <div class="filters"><label>Photos <select id="comparephotos"></select></label></div>
@@ -492,6 +497,28 @@
       <h2>Evaluations</h2>
       <p class="muted" id="noevaluations" hidden>This model was not evaluated yet.</p>
       <div class="wide-table"><table id="evaluationtable" hidden><thead><tr><th>Photos</th><th>Status</th><th class="num">mAP50-95</th><th class="num">mAP50</th><th class="num">Precision</th><th class="num">Recall</th></tr></thead><tbody id="evaluationrows"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="view-expected" hidden>
+    <p><a href="#models">All models</a></p>
+    <h1 id="expectedname"></h1>
+    <p class="muted lead">Choose a photo in which every part of this camera view is marked. The camera must stand as in this photo. Places marked ABSENT count too, because a part belongs there.</p>
+    <section class="card" id="expectedpreview" hidden>
+      <p id="expectedabout"></p>
+      <div id="expectedphoto"></div>
+      <div id="expectedsettings">
+        <div class="fields"><label>A part may be off its place by <select id="expectedreach"><option value="0.02">2% of the photo</option><option value="0.05">5% of the photo</option><option value="0.1">10% of the photo</option><option value="0.15">15% of the photo</option></select></label></div>
+        <p class="muted">Choose more if scooters do not always stand in the same place. With more, a part can be taken for its neighbour.</p>
+        <div class="actions"><button type="button" class="button" id="expectedsave">Use these parts</button></div>
+      </div>
+    </section>
+    <section class="card" id="expectedchoose">
+      <h2>Photos with accepted annotations</h2>
+      <div class="filters"><label>Dataset <select id="expecteddataset"></select></label><label>File name <input type="search" id="expectedsearch" autocomplete="off"></label></div>
+      <p class="muted" id="expectednone" hidden>No photo with checked annotations found. Try another dataset or file name.</p>
+      <div class="images" id="expectedimages"></div>
+      <div class="actions pager" id="expectedpages" hidden><button type="button" class="button quiet" id="expectedprevious">Previous</button><span class="muted" id="expectedrange"></span><button type="button" class="button quiet" id="expectednext">Next</button></div>
     </section>
   </div>
 
@@ -635,6 +662,7 @@
 <script src="{{ url_for('static', filename='platform/export.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/chart.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/training.js') }}"></script>
+<script src="{{ url_for('static', filename='platform/expected.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/models.js') }}"></script>
 <script src="{{ url_for('static', filename='platform/evaluation.js') }}"></script>
 </body>

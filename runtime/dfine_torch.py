@@ -20,6 +20,7 @@ CLASS_NAMES = {0: "ABSENT", 1: "PRESENT"}
 DEFAULT_CONFIDENCE = 0.40
 INPUT_SIZE = 640
 NMS_IOU = 0.50
+NOT_FOUND = "Expected part not found"
 
 _LOCK = threading.Lock()
 _ENGINE = None
@@ -81,16 +82,19 @@ def inspect_frame(frame_bgr, camera_view="LHS", confidence=None, model=None):
     """Run D-FINE on one BGR frame and return an annotated inspection result.
 
     `model` is a project's model from `project_model.active()`. None is the station's own.
+    With a project's model, a photo is also NG when an expected part of this camera view was not found.
     """
     if frame_bgr is None or getattr(frame_bgr, "size", 0) == 0:
         raise ValueError("No image detected.")
     conf = DEFAULT_CONFIDENCE if confidence is None else float(confidence)
     engine = model.engine if model else load_engine()
     detections = engine.predict(frame_bgr, confidence=conf)
-    annotated = _draw(frame_bgr, detections, camera_view)
+    height, width = frame_bgr.shape[:2]
+    not_found = model.not_found(camera_view, detections, width, height) if model else None
+    annotated = _draw(frame_bgr, detections, camera_view, not_found or [])
     present = [item for item in detections if item["class"] == "Present"]
     missing = [item for item in detections if item["class"] == "Missing"]
-    verdict = "NG" if missing or not detections else "OK"
+    verdict = "NG" if missing or not_found or not detections else "OK"
     identified = [
         {
             "name": item["class_name"],
@@ -100,10 +104,10 @@ def inspect_frame(frame_bgr, camera_view="LHS", confidence=None, model=None):
             "score": round(float(item["confidence"]), 3),
         }
         for item in detections
-    ]
+    ] + [{"name": NOT_FOUND, "id": None, "status": "Missing", "source": "Expected parts", "score": None} for _place in not_found or []]
     counts = {
         "Present": len(present),
-        "Missing": len(missing),
+        "Missing": len(missing) + len(not_found or []),
         "Not Detected": 0 if detections else 1,
         "Part NA": 0,
         "RFQ Matched": 0,
@@ -111,6 +115,7 @@ def inspect_frame(frame_bgr, camera_view="LHS", confidence=None, model=None):
     }
     present_parts = [{"name": item["class_name"], "confidence": item["confidence"]} for item in present]
     missing_parts = [{"name": item["class_name"], "confidence": item["confidence"]} for item in missing]
+    missing_parts += [{"name": NOT_FOUND, "confidence": None} for _place in not_found or []]
     return {
         "annotated": annotated,
         "detections": detections,
@@ -124,6 +129,7 @@ def inspect_frame(frame_bgr, camera_view="LHS", confidence=None, model=None):
         "model_path": model.artifact if model else str(DFINE_WEIGHTS),
         "model_source": "project" if model else "station",
         "model_id": model.model_id if model else None,
+        "expected_parts": {"checked": not_found is not None, "not_found": [place["box"] for place in not_found or []]} if model else None,
         "camera_view": camera_view,
         "confidence": conf,
     }
@@ -265,7 +271,7 @@ def _iou(a, b):
     return inter / union if union > 0 else 0.0
 
 
-def _draw(frame_bgr, detections, camera_view):
+def _draw(frame_bgr, detections, camera_view, not_found=()):
     annotated = frame_bgr.copy()
     height, width = annotated.shape[:2]
     thickness = max(2, width // 500)
@@ -282,12 +288,23 @@ def _draw(frame_bgr, detections, camera_view):
             annotated, label, (x1, max(18, y1 - 6)),
             cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 2, cv2.LINE_AA,
         )
+    for place in not_found:
+        cx, cy, bw, bh = place["box"]
+        x1, y1 = int((cx - bw / 2.0) * width), int((cy - bh / 2.0) * height)
+        x2, y2 = int((cx + bw / 2.0) * width), int((cy + bh / 2.0) * height)
+        cv2.rectangle(annotated, (x1, y1), (x2, y2), (0, 0, 220), thickness)
+        cv2.line(annotated, (x1, y1), (x2, y2), (0, 0, 220), thickness)
+        cv2.line(annotated, (x1, y2), (x2, y1), (0, 0, 220), thickness)
+        cv2.putText(annotated, "NOT FOUND", (x1, max(18, y1 - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 220), 2, cv2.LINE_AA)
     missing = sum(1 for item in detections if item["class"] == "Missing")
-    verdict_ok = bool(detections) and missing == 0
+    verdict_ok = bool(detections) and missing == 0 and not not_found
     banner_color = (0, 200, 0) if verdict_ok else (0, 0, 220)
-    banner = f"D-FINE {camera_view}: {len(detections)} box(es) | ABSENT {missing}"
-    cv2.rectangle(annotated, (10, 10), (min(width - 10, 620), 55), (0, 0, 0), -1)
-    cv2.rectangle(annotated, (10, 10), (min(width - 10, 620), 55), banner_color, 2)
+    banner = f"D-FINE {camera_view}: {len(detections)} box(es) | ABSENT {missing}" + (f" | NOT FOUND {len(not_found)}" if not_found else "")
+    right = 620
+    if not_found:
+        right = max(right, 30 + cv2.getTextSize(banner, cv2.FONT_HERSHEY_SIMPLEX, 0.75, 2)[0][0])
+    cv2.rectangle(annotated, (10, 10), (min(width - 10, right), 55), (0, 0, 0), -1)
+    cv2.rectangle(annotated, (10, 10), (min(width - 10, right), 55), banner_color, 2)
     cv2.putText(annotated, banner, (20, 42), cv2.FONT_HERSHEY_SIMPLEX, 0.75, banner_color, 2, cv2.LINE_AA)
     if not detections:
         cv2.putText(

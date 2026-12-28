@@ -38,9 +38,10 @@
     $('activename').replaceChildren(active ? node('a', {href:'#model/' + active.model_id}, title(active)) : 'None');
     $('activeuse').textContent = !active ? 'D-FINE inspection uses the station\'s own model.' : !active.inspection.usable ? 'Inspection cannot use this model and keeps the station\'s own one. ' + active.inspection.reason
       : active.inspection.refused ? 'D-FINE inspection uses this model, but it should not. ' + active.inspection.refused + ' Go back or deactivate it.'
-      : active.weights_present ? 'D-FINE inspection uses this model wherever this project is open.' : 'The weights of this model are missing, so D-FINE inspection stops with an error while this project is open. Go back or deactivate it.';
+      : active.weights_present ? 'D-FINE inspection uses this model wherever this project is open.' + Platform.expected.warning(all.expected) : 'The weights of this model are missing, so D-FINE inspection stops with an error while this project is open. Go back or deactivate it.';
     $('activeactions').replaceChildren(...(Platform.canEdit ? [active && button('Deactivate', deactivate, '', 'button quiet'),
       all.earlier && !all.earlier.inspection.refused && button('Go back to ' + title(all.earlier), rollBack, '', 'button quiet')].filter(Boolean) : []));
+    Platform.expected.paint(all.expected);
     await comparison();
     again('view-models', show, moving(all.evaluations));
   }
@@ -50,11 +51,11 @@
     return node('span', {className:'badge'}, 'Registered');
   }
   const reason = [{name:'reason', label:'Reason', max:240, value:''}];
-  const effect = item => item.inspection.usable ? ' From the next photo, D-FINE inspection uses it wherever this project is open.'
+  const effect = (item, expected) => item.inspection.usable ? ' From the next photo, D-FINE inspection uses it wherever this project is open.' + Platform.expected.warning(expected)
     : ' Inspection cannot use it and keeps the station\'s own model. ' + item.inspection.reason;
   const deactivate = () => ask({title:'Deactivate this model?', action:'Deactivate', text:'D-FINE inspection then uses the station\'s own model again.', fields:reason,
     run: async values => { await post(API + '/deactivate', {confirm:true, ...values}); await refresh(); }});
-  const rollBack = () => ask({title:'Go back to ' + title(all.earlier) + '?', action:'Go back', text:'It becomes the active model.' + effect(all.earlier), fields:reason,
+  const rollBack = () => ask({title:'Go back to ' + title(all.earlier) + '?', action:'Go back', text:'It becomes the active model.' + effect(all.earlier, all.expected), fields:reason,
     run: async values => { await post(API + '/rollback', {confirm:true, model_id:all.earlier.model_id, ...values}); await refresh(); }});
   const refresh = () => $('view-model').hidden ? show() : showModel(model.model_id);
 
@@ -161,8 +162,9 @@
   $('modelstation').onclick = () => ask({title:'Add the station\'s D-FINE model?', action:'Add model',
     text:'A copy of the model that inspection uses now joins this project, so that you can compare new models with it. The station keeps its own file.',
     run: async () => { await post(API + '/from-station', {confirm:true}); await show(); }});
-  $('modelactivate').onclick = () => ask({title:'Make this the active model?', action:'Activate', text:'It replaces the active model of this project.' + effect(model), fields:reason,
-    run: async values => { await post(API + '/' + model.model_id + '/activate', {confirm:true, tool_id:'tool_001', ...values}); await showModel(model.model_id); }});
+  $('modelactivate').onclick = async () => { let expected; try{ expected = (await call(API + '/overview')).expected; }catch(error){ fail(error); return; }
+    ask({title:'Make this the active model?', action:'Activate', text:'It replaces the active model of this project.' + effect(model, expected), fields:reason,
+    run: async values => { await post(API + '/' + model.model_id + '/activate', {confirm:true, tool_id:'tool_001', ...values}); await showModel(model.model_id); }}); };
   $('modeldeactivate').onclick = deactivate;
   $('evaluateform').onsubmit = evaluate;
   $('tryform').onsubmit = event => { event.preventDefault(); begin($('trystart'), {dataset_id:$('trydataset').value, image_ids:[...chosen]}); };

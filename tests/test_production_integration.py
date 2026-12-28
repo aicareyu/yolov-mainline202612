@@ -21,6 +21,7 @@ import test_model_evaluation as model_tests
 import test_training_runs as run_tests
 from runtime import dfine_torch, project_model
 from training import packages
+from training.models import expected
 from training.backends import dfine
 from training.process import evaluate
 
@@ -192,6 +193,40 @@ class StationModelTests(model_tests.ModelCase):
         again = self.inspect()
         self.assertEqual((again["model_source"], self.parts(again)), ("station", own))
 
+    def expect(self, model, view, places, reach=0.05):
+        """Sets what `view` must show. The photos of the import have other parts than the station photo."""
+        found = {"image_id": "x", "photo": "a.jpg", "width": 640, "height": 640, "places": places}
+        with patch.object(expected, "places_of", return_value=found):
+            self.send(f"/training/expected-parts/{view}", {"confirm": True, "image_id": "x", "reach": reach})
+
+    def test_a_part_that_is_not_found_makes_the_photo_ng(self):
+        own = self.inspect()
+        self.assertIsNone(own["expected_parts"])
+        model = self.package("Same")
+        self.choose(model)
+        engine = next(iter(project_model._engines.values()))
+        seen = [{"class_id": 1, "class_name": "PRESENT", "class": "Present", "confidence": .9, "bbox": [x, .5, .05, .05]} for x in (.2, .6)]
+        places = [{"name": "PRESENT", "box": [x, .5, .05, .05]} for x in (.21, .6, .9)]
+        with patch.object(engine, "predict", side_effect=lambda *_args, **_more: [dict(item) for item in seen]):
+            free = self.inspect()
+            self.assertEqual((free["verdict"], free["expected_parts"]), ("OK", {"checked": False, "not_found": []}))
+            self.expect(model, "LHS", places)
+            for route in ("/detect_dfine", "/analyze_dfine"):
+                bad = self.inspect(route=route)
+                self.assertEqual((bad["verdict"], bad["expected_parts"]), ("NG", {"checked": True, "not_found": [[.9, .5, .05, .05]]}))
+                self.assertEqual((bad["counts"]["Missing"], bad["counts"]["Present"], bad["total_detections"]), (1, 2, 2))
+                self.assertEqual(([item["name"] for item in bad["missing_parts"]], bad["identified_parts"][-1]["status"]), (["Expected part not found"], "Missing"))
+                self.assertNotEqual(bad["detected_image"], free["detected_image"])
+            self.assertEqual(self.inspect(camera_view="TOP")["verdict"], "OK")  # Each camera has its own setting.
+            self.expect(model, "LHS", places[:2])
+            good = self.inspect()
+            self.assertEqual((good["verdict"], good["expected_parts"], good["missing_parts"]), ("OK", {"checked": True, "not_found": []}, []))
+        # The station's own model never uses the setting.
+        self.expect(model, "LHS", places)
+        self.choose(model, "deactivate")
+        again = self.inspect()
+        self.assertEqual((again["verdict"], again["counts"], self.parts(again), again["expected_parts"]), (own["verdict"], own["counts"], self.parts(own), None))
+
     def test_a_model_for_whole_camera_photos(self):
         import torch
         import yaml
@@ -285,7 +320,7 @@ class WholeWayTests(StationModelTests):
     """Only one test here. The others of the parent class are not repeated."""
 
     test_a_model_for_whole_camera_photos = test_the_active_model_inspects = test_only_where_the_project_is_open = test_models_that_cannot_inspect = None
-    test_a_damaged_model_stops_the_inspection = test_a_checkpoint_cannot_run_code = test_two_loaded_models_do_not_disturb_the_station = None
+    test_a_damaged_model_stops_the_inspection = test_a_checkpoint_cannot_run_code = test_two_loaded_models_do_not_disturb_the_station = test_a_part_that_is_not_found_makes_the_photo_ng = None
 
     def test_real_import_to_inspection(self):
         import torch

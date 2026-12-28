@@ -2748,6 +2748,7 @@ def _run_dfine_inspection(data, source):
         'model_path': result['model_path'],
         'model_source': result['model_source'],
         'model_id': result['model_id'],
+        'expected_parts': result['expected_parts'],
         'tools_used': ['D-FINE', result['model_name']],
         'detected_image': base64.b64encode(buf).decode('utf-8'),
         'identified_parts': result['identified_parts'],

@@ -255,6 +255,9 @@ tbody th[scope=row]{color:var(--text);font-weight:500;font-size:14px}
 .legend .key{width:18px;height:12px;background:none;border-radius:2px;border:2px solid #22c55e}
 .legend .key.wrong{border:3px solid #ef4444}.legend .key.extra{border:2px dotted #f59e0b}.legend .key.missed{border:2px dashed #ef4444}
 #photodialog{width:min(1500px,calc(100vw - 32px));max-width:none}
+#expectedrows td{vertical-align:middle}#expectedrows .actions{margin:0;justify-content:flex-end}
+#expectedsettings .muted{margin-top:10px}
+#expectedphoto .photo{width:min(100%,900px);margin:12px 0 16px}
 #photolarge .photo{width:min(100%,calc((100vh - 230px) * 1.6));margin:0 auto}
 #modelfile{overflow-wrap:anywhere}input[type=range]{padding:0;border:0;accent-color:var(--blue)}
 .slider{display:flex;align-items:center;gap:8px;height:42px;color:var(--text)}#comparenote{margin-top:10px}

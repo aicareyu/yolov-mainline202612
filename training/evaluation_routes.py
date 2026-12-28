@@ -7,14 +7,14 @@ from flask import request, send_file
 from runtime import project_model
 from training import backends, evaluation, packages, runs
 from training.base import TrainingError
-from training.models import registry
+from training.models import expected, registry
 from training.process import gpu
 
 LONGEST_SIDE = 1600
 
 
 def register_evaluation_routes(app, call, project, editor, confirmed):
-    models, base = "/training/models", "/training/evaluations"
+    models, base, parts = "/training/models", "/training/evaluations", "/training/expected-parts"
 
     def edit():
         user, target = editor("Only maintenance or admin can manage models.")
@@ -60,7 +60,8 @@ def register_evaluation_routes(app, call, project, editor, confirmed):
             found.sort(key=lambda item: item["registered_at"], reverse=True)
             earlier = registry.earlier_model(folder, project_id, packages.TOOL)
             return {"models": found, "evaluations": evaluation.list_evaluations(folder, project_id), "earlier": earlier and shown(folder, project_id, earlier),
-                    "station_model": station.weights_ready() and packages.station_model(folder, project_id) is None}
+                    "station_model": station.weights_ready() and packages.station_model(folder, project_id) is None,
+                    "expected": expected.saved(folder, project_id)}
 
         return call(run)
 
@@ -110,6 +111,19 @@ def register_evaluation_routes(app, call, project, editor, confirmed):
                     "evaluations": evaluation.list_evaluations(folder, project_id, model_id)}
 
         return call(run)
+
+    # Expected parts of each camera view -----------------------------------------
+    @app.route(f"{parts}/photo/<image_id>", methods=["GET"])
+    def training_expected_photo(image_id):
+        return call(lambda: expected.places_of(*read(), image_id))
+
+    @app.route(f"{parts}/<view>", methods=["POST"])
+    def training_expected_save(view):
+        return change(lambda folder, project_id, user, body: {"expected": expected.save(folder, project_id, user, view, body.get("image_id"), body.get("reach", expected.REACH))})
+
+    @app.route(f"{parts}/<view>/remove", methods=["POST"])
+    def training_expected_remove(view):
+        return change(lambda folder, project_id, _user, _body: {"expected": expected.remove(folder, project_id, view)})
 
     # Evaluations -------------------------------------------------------------
     @app.route(base, methods=["POST"])
