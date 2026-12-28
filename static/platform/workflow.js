@@ -1,7 +1,7 @@
 'use strict';
 // The numbered steps from uploaded photos to a model in use, for one dataset at a time.
 (function(){
-  const {$, call, node, count} = Platform;
+  const {$, call, node, photo, count} = Platform;
   const plural = (total, one, many) => count(total) + ' ' + (total === 1 ? one : many);
   // `views` lists the pages that belong to a step. `text` describes its state in a few words.
   const STEPS = [
@@ -26,13 +26,24 @@
   async function refresh(){
     clearTimeout(later);
     const mine = ++request;
-    if(!Platform.project){ data = null; return paint(); }
+    if(!Platform.project){ data = null; $('continuephotos').replaceChildren(); return paint(); }
     try{
       const next = await call('/platform/workflow?dataset=' + encodeURIComponent(remembered()));
       if(mine !== request) return;
       data = next;
     }catch(error){ if(mine !== request) return; data = null; }
     paint();
+    if(view === 'dashboard') await photos(mine);
+  }
+  // The dashboard shows photos of the dataset that its next step is about.
+  async function photos(mine){
+    let covers = [];
+    try{
+      const own = data && data.dataset, found = own && (await call('/annotation/datasets/summary')).datasets.find(item => item.dataset_id === own.dataset_id);
+      if(found) covers = found.covers;
+    }catch(error){ /* The panel also works without photos. */ }
+    if(mine !== request) return;
+    $('continuephotos').replaceChildren(...covers.filter((_id, place) => covers.length < 4 || place % 2 === 0).slice(0, 3).map(id => photo(id)));
   }
   // Several saves in a row ask once.
   const soon = () => { clearTimeout(later); later = setTimeout(refresh, 600); };

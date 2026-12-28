@@ -1,12 +1,13 @@
 'use strict';
 (function(){
-  const {$, say, call, send, post, node, row, button, number, meter, when, count, percent, ask} = Platform;
+  const {$, say, call, send, post, node, row, button, number, photo, meter, when, count, percent, ask} = Platform;
   const API = '/annotation/datasets', PAGE = 60;
   const SPLIT = {train:'Train', valid:'Validation', test:'Test', capture:'No split'};
   const STATE = {unannotated:'Not annotated', pending:'Needs review', reviewed:'Reviewed', rejected:'Rejected only'};
   const STATUS = {active:'Active', importing:'Import not finished', copying:'Copying', archived:'Archived'};
   const FORMAT = {coco:'COCO', yolo:'YOLO', images:'Images only'};
   const VIEWS = [['GENERAL','General'],['LHS','LHS'],['TOP','TOP'],['RHS','RHS']];
+  const VIEW = {GENERAL:'All camera views', LHS:'Left side', TOP:'Top', RHS:'Right side'};
   let list = [], current = null, offset = 0, removedView = false, chosen = new Set(), timer = null, request = 0;
 
   // List --------------------------------------------------------------------
@@ -25,7 +26,8 @@
     $('nodatasets').hidden = !!found.length;
     $('nodatasets').textContent = list.length ? 'No dataset matches these filters.' : 'No datasets yet. Import one to start.';
     $('datasets').replaceChildren(...found.map(item => {
-      const name = node('div', null, node('a', {href:'#dataset/' + item.dataset_id}, item.name), item.description ? node('small', null, item.description) : null);
+      const words = node('div', null, node('a', {href:'#dataset/' + item.dataset_id}, item.name), node('small', null, item.description || VIEW[item.view] || item.view));
+      const name = node('div', {className:'withphoto'}, item.covers.length ? photo(item.covers[0]) : node('span', {className:'nophoto'}, Platform.icon('image')), words);
       return row([name, statusCell(item), [count(item.images), 'num'],
         node('span', null, meter(item.images ? item.annotated / item.images : 0), percent(item.annotated, item.images)),
         [count(item.annotations), 'num'], [count(item.pending_annotations), 'num'], [count(item.classes.length), 'num'], item.latest_version || 'None',
@@ -83,13 +85,13 @@
     $('datasetrestore').hidden = !(Platform.canEdit && dataset.status === 'archived');
     const annotated = images.states.pending + images.states.reviewed;
     $('datasetnumbers').replaceChildren(
-      number('Images', count(images.total), images.removed ? count(images.removed) + ' removed' : ''),
-      number('Annotated', count(annotated), percent(annotated, images.total) + ' of images'),
-      number('Not annotated', count(images.total - annotated)),
-      number('Annotations', count(annotations.total), count(annotations.statuses.accepted) + ' accepted, ' + count(annotations.statuses.rejected) + ' rejected'),
+      number('Images', count(images.total), images.removed ? count(images.removed) + ' removed' : 'in this dataset', 'image'),
+      number('Annotated', count(annotated), percent(annotated, images.total) + ' of images', 'done'),
+      number('Not annotated', count(images.total - annotated), 'photos left', 'open'),
+      number('Annotations', count(annotations.total), count(annotations.statuses.accepted) + ' accepted, ' + count(annotations.statuses.rejected) + ' rejected', 'data'),
       number('Annotations to review', count(annotations.statuses.draft - annotations.corrections),
-        images.corrections ? count(images.corrections) + (images.corrections === 1 ? ' image needs correction' : ' images need correction') : ''),
-      number('Categories', count(categories.length)));
+        images.corrections ? count(images.corrections) + (images.corrections === 1 ? ' image needs correction' : ' images need correction') : 'waiting', 'review'),
+      number('Categories', count(categories.length), categories.slice(0, 3).map(item => item.class_name).join(', '), 'tag'));
     paintCategories(editable);
     paintSplits();
     paintVersions(versions);

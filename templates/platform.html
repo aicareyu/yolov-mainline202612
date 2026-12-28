@@ -21,8 +21,8 @@
   <label class="flowdataset">Dataset <select id="flowdataset"></select></label>
   <nav aria-label="Steps"><ol id="steps"></ol></nav>
   <nav class="more-links" aria-label="Overview">
-    <a href="#dashboard" data-view="dashboard">Dashboard</a>
-    <a href="#datasets" data-view="datasets">All datasets</a>
+    <a href="#dashboard" data-view="dashboard"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Dashboard</a>
+    <a href="#datasets" data-view="datasets"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>All datasets</a>
   </nav>
 </aside>
 <main>
@@ -53,11 +53,13 @@
     <h1>Dashboard</h1>
     <section class="hero" id="continue" hidden>
       <div><small>Next step</small><h2 id="continuestep"></h2><p id="continuetext"></p>
-        <div class="track" id="continuetrack"></div></div>
-      <a class="button" id="continuego"></a>
+        <div class="track" id="continuetrack"></div>
+        <a class="button" id="continuego"></a></div>
+      <div class="shots" id="continuephotos" aria-hidden="true"></div>
     </section>
     <dl class="numbers tiles" id="totals"></dl>
 
+    <div class="duo wide-left">
     <section class="card">
       <h2>Projects</h2>
       <p class="muted" id="noprojects" hidden>No projects yet. Create one from the station's project list.</p>
@@ -71,6 +73,7 @@
       <p class="muted" id="nobackups" hidden>No backups yet.</p>
       <div class="scroll"><table id="backuptable" hidden><thead><tr><th>Created</th><th>Contents</th><th class="num">Size</th><th></th></tr></thead><tbody id="backuprows"></tbody></table></div>
     </section>
+    </div>
 
     <section class="card">
       <h2>Recent activity</h2>
@@ -93,7 +96,7 @@
   </div>
 
   <div id="view-dataset" hidden>
-    <p><a href="#datasets">All datasets</a></p>
+    <p class="back"><a href="#datasets">All datasets</a></p>
     <div class="split"><h1 id="datasetname"></h1><span class="badge" id="datasetbadge"></span></div>
     <p class="muted" id="datasetabout"></p>
     <div class="actions">
@@ -279,6 +282,7 @@
     <p class="muted lead">SAM2 learns from the photos you annotated by hand and annotates the others in the same way: same parts, same categories, boxes or outlines as in your samples. You check the result in the next step.</p>
     <section class="card" id="autonone" hidden><p class="muted">Upload a dataset first.</p><a class="button" href="#import">Upload dataset</a></section>
     <div id="autobody" hidden>
+      <div class="duo">
       <section class="card">
         <div class="split"><h2>Your samples</h2><b id="autosamples"></b></div>
         <progress id="autosamplebar" aria-label="Samples"></progress>
@@ -300,6 +304,7 @@
         </div>
         <p class="message error" id="autoerror" hidden></p>
       </section>
+      </div>
       <section class="card" id="autoresult" hidden>
         <h2 id="autoresulttitle"></h2>
         <dl class="numbers" id="autonumbers"></dl>
@@ -413,7 +418,7 @@
   </div>
 
   <div id="view-run" hidden>
-    <p><a href="#training">All trainings</a></p>
+    <p class="back"><a href="#training">All trainings</a></p>
     <div class="split"><h1 id="runname"></h1><span class="badge" id="runstatus"></span></div>
     <p class="muted" id="runabout"></p>
     <p class="message error" id="runerror" hidden></p>
@@ -424,12 +429,12 @@
       <div class="actions"><span class="edit actions" id="runactions"></span><a class="button" id="runmodel" hidden>Download best model</a><button type="button" class="button" id="runregister" hidden>Add to Model Registry</button><a class="button quiet" id="runregistered" hidden>Open in Model Registry</a></div>
     </section>
     <section class="card" id="runcharts" hidden>
-      <h2>Accuracy on validation images</h2>
+      <div class="duo"><div><h2>Accuracy on validation images</h2>
       <p class="muted" id="runaccuracynote"></p>
-      <div id="accuracychart"></div>
-      <h2>Loss</h2>
+      <div id="accuracychart"></div></div>
+      <div><h2>Loss</h2>
       <p class="muted" id="runlossnote"></p>
-      <div id="losschart"></div>
+      <div id="losschart"></div></div></div>
       <details class="more"><summary>All epochs as a table</summary><div class="scroll"><table><thead><tr><th class="num">Epoch</th><th class="num">mAP50-95</th><th class="num">mAP50</th><th class="num">Training loss</th><th class="num">Validation loss</th></tr></thead><tbody id="epochrows"></tbody></table></div></details>
     </section>
     <section class="card"><h2>Settings</h2><dl class="numbers" id="runsettings"></dl></section>
@@ -439,7 +444,7 @@
   <div id="view-models" hidden>
     <h1>Use model</h1>
     <p class="muted lead">Trained models of this project. The active model is used by D-FINE inspection at the station while this project is open there. YOLO inspection keeps its own models.</p>
-    <section class="card">
+    <section class="card activemodel">
       <h2>Active model</h2>
       <p id="activename"></p>
       <p class="muted" id="activeuse"></p>
@@ -537,9 +542,9 @@
     <section id="upload" class="card">
       <h2>Choose files</h2>
       <div class="choices">
-        <label class="drop" id="zipdrop"><b>ZIP archive</b><span>Choose or drop one .zip file</span><input type="file" id="zip" accept=".zip,application/zip"></label>
-        <label class="drop"><b>Folder</b><span>Includes its subfolders</span><input type="file" id="folder" webkitdirectory multiple></label>
-        <label class="drop"><b>Files</b><span>Images, with an annotation file if you have one</span><input type="file" id="files" multiple></label>
+        <label class="drop" id="zipdrop"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M4 14v6h16v-6"/></svg><b>ZIP archive</b><span>Choose or drop one .zip file</span><input type="file" id="zip" accept=".zip,application/zip"></label>
+        <label class="drop"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 3h9v10H3z"/></svg><b>Folder</b><span>Includes its subfolders</span><input type="file" id="folder" webkitdirectory multiple></label>
+        <label class="drop"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg><b>Files</b><span>Images, with an annotation file if you have one</span><input type="file" id="files" multiple></label>
       </div>
     </section>
 

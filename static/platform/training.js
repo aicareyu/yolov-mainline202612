@@ -39,7 +39,7 @@
     const usable = family => choices.sizes.some(item => item.family === family && item.installed);
     $('trainmethods').replaceChildren(...choices.families.map(item => {
       const [text, use] = METHOD[item.family] || ['', ''], card = button('', () => { $('trainfamily').value = item.family; $('trainfamily').dispatchEvent(new Event('input')); }, '', 'method');
-      card.append(node('b', null, item.name), node('span', null, text), node('small', null, usable(item.family) ? use : item.problem || 'The start weights are not installed.'));
+      card.append(node('b', null, item.name), node('span', null, text), node('small', {className:item.family === 'dfine' ? 'good' : ''}, usable(item.family) ? use : item.problem || 'The start weights are not installed.'));
       card.disabled = !usable(item.family); card.dataset.family = item.family;
       return card;
     }));

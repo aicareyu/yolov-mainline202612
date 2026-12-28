@@ -341,6 +341,23 @@ class BrowserTests(studio_tests.StudioCase):
         done = self.chrome.run("document.querySelectorAll('#steps .done').length")
         self.assertEqual(bar, [7, done, 1])
         self.assertEqual(self.chrome.run("document.querySelector('#continuetrack span').textContent"), f"{done} of 7 steps done")
+        self.chrome.run("location.hash = '#dashboard'")
+        self.chrome.wait("[...document.querySelectorAll('#continuephotos img')].some(item => item.naturalWidth)")
+        # Another dataset brings its own photos.
+        pick = "(id => { const s = document.getElementById('flowdataset'); s.value = id || [...s.options].find(item => item.value !== '%s').value; s.onchange(); })" % dataset
+        shown = "[...document.querySelectorAll('#continuephotos img')].map(item => item.getAttribute('src')).join()"
+        own = self.chrome.run(shown)
+        self.chrome.run(f"{pick}('')")
+        self.chrome.wait(f"{shown} !== '{own}'")
+        self.chrome.run(f"{pick}('{dataset}')")
+        self.chrome.wait(f"{shown} === '{own}'")
+        # Controls have one height, and those in a row stand on one line.
+        for page, group in (("datasets", "#view-datasets .filters"), (f"dataset/{dataset}", "#imagefilters"), (f"dataset/{dataset}", "#view-dataset > .actions"), (f"export/{dataset}", "#view-export .fields")):
+            self.chrome.run(f"location.hash = '#{page}'")
+            boxes = f"[...document.querySelectorAll('{group} :is(select, input:not([type=checkbox]), .button)')].map(item => item.getBoundingClientRect()).filter(box => box.width)"
+            self.chrome.wait(f"{boxes}.length > 1")
+            self.assertEqual(self.chrome.run(f"[...new Set({boxes}.map(box => Math.round(box.height)))]"), [42], group)
+            self.assertEqual(self.chrome.run(f"new Set({boxes}.map(box => Math.round(box.top))).size"), 1, group)
         for index in (0, 3, 6):
             case.sample(index)
         self.chrome.open("about:blank")

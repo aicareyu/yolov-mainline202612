@@ -118,6 +118,18 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual(self.ok(self.client.get(f"{self.url}/browse?category=0"))["total"], 2)
         self.ok(self.client.get(f"{self.url}/browse?state=odd"), 400)
 
+    def test_the_list_shows_a_few_photos_from_all_parts_of_a_dataset(self):
+        self.assertEqual(self.summary()["covers"], [])
+        images = self.add(2)
+        self.assertEqual(self.summary()["covers"], images)
+        images += self.add(18, first=2)
+        covers = self.summary()["covers"]
+        self.assertEqual((len(covers), len(set(covers)), covers[0]), (6, 6, images[0]))
+        self.assertEqual(covers, [item for item in images if item in covers])
+        self.assertGreaterEqual(images.index(covers[-1]), 15)
+        self.ok(self.client.post(f"{self.url}/images/remove", json={"image_ids": [images[0]]}))
+        self.assertNotIn(images[0], self.summary()["covers"])
+
     def test_removed_images_leave_every_reader_and_come_back_whole(self):
         images = self.add(3, split="train")
         self.box(images[0], accept=True); self.box(images[0])

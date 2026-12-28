@@ -17,12 +17,12 @@
     clearTimeout(timer);
     const data = await call('/platform/overview'), totals = data.totals;
     $('totals').replaceChildren(
-      number('Datasets', count(totals.datasets), 'in ' + count(data.projects.length) + (data.projects.length === 1 ? ' project' : ' projects')),
-      number('Images', count(totals.images)),
-      number('Annotated images', count(totals.annotated_images), percent(totals.annotated_images, totals.images) + ' of images'),
-      number('Annotations to review', count(totals.pending_annotations), count(totals.correction_images) + (totals.correction_images === 1 ? ' image needs correction' : ' images need correction')),
-      number('Training jobs', count(totals.training_jobs), count(totals.active_training_jobs) + ' active'),
-      number('Models', count(totals.models + totals.station_models), count(totals.station_models) + ' station weights, ' + count(totals.models) + ' registered'));
+      number('Datasets', count(totals.datasets), 'in ' + count(data.projects.length) + (data.projects.length === 1 ? ' project' : ' projects'), 'data'),
+      number('Images', count(totals.images), 'in all datasets', 'image'),
+      number('Annotated images', count(totals.annotated_images), percent(totals.annotated_images, totals.images) + ' of images', 'done'),
+      number('Annotations to review', count(totals.pending_annotations), count(totals.correction_images) + (totals.correction_images === 1 ? ' image needs correction' : ' images need correction'), 'review'),
+      number('Training jobs', count(totals.training_jobs), count(totals.active_training_jobs) + ' active', 'train'),
+      number('Models', count(totals.models + totals.station_models), count(totals.station_models) + ' station weights, ' + count(totals.models) + ' registered', 'model'));
     $('noprojects').hidden = !!data.projects.length; $('projecttable').hidden = !data.projects.length;
     $('projects').replaceChildren(...data.projects.map(item => {
       const c = item.counts;

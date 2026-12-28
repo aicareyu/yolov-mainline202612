@@ -11,6 +11,9 @@ from annotation.store import _classes, _dataset_row, _require_dataset
 SMALL, MEDIUM = 32 * 32, 96 * 96
 
 
+COVERS = 6  # Photos from all parts of a dataset, to recognise it by.
+
+
 def list_summaries(folder, project_id):
     """Every dataset in the project, archived ones included, with its counts."""
     versions = {}
@@ -36,6 +39,15 @@ def list_summaries(folder, project_id):
                 SUM((SELECT COUNT(*) FROM annotations b WHERE b.image_id = images.image_id AND b.status = 'draft' AND b.needs_correction)) AS annotations
             FROM images GROUP BY images.dataset_id
             """)}
+        covers = {}
+        for row in connection.execute(
+            """
+            SELECT dataset_id, image_id FROM (
+                SELECT dataset_id, image_id, ROW_NUMBER() OVER (PARTITION BY dataset_id ORDER BY filename, image_id) - 1 AS place,
+                    COUNT(*) OVER (PARTITION BY dataset_id) AS total FROM images
+            ) WHERE place = 0 OR place * :most / total != (place - 1) * :most / total ORDER BY place
+            """, {"most": COVERS}):
+            covers.setdefault(row["dataset_id"], []).append(row["image_id"])
         items = []
         for row in connection.execute("SELECT * FROM datasets WHERE project_id = ? ORDER BY created_at", (project_id,)).fetchall():
             dataset_id = row["dataset_id"]
@@ -48,6 +60,7 @@ def list_summaries(folder, project_id):
                 "created_by": row["created_by"],
                 "archived_at": row["archived_at"],
                 "images": images,
+                "covers": covers.get(dataset_id, []),
                 "annotated": annotated,
                 "unannotated": images - annotated,
                 "pending_images": found.get("pending") or 0,

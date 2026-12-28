@@ -41,8 +41,18 @@ const Platform = (function(){
     if(label) item.setAttribute('aria-label', label);
     return item;
   }
-  function number(title, value, note){
-    return node('div', null, node('dt', null, title), node('dd', null, value, note ? node('small', null, note) : null));
+  const ICONS = {data:'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5', image:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', done:'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6',
+    review:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', train:'M4 19V9M10 19V5M16 19v-7M21 19H3', model:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.500',
+    tag:'M3 12V4h8l10 10-8 8zM7.500 8h.01', open:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v5M12 16h.01'};
+  function icon(name){
+    const picture = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    picture.setAttribute('viewBox', '0 0 24 24'); picture.setAttribute('class', 'icon'); picture.setAttribute('aria-hidden', 'true');
+    path.setAttribute('d', ICONS[name]); picture.append(path);
+    return picture;
+  }
+  const photo = (id, text) => node('img', {src:'/annotation/images/' + id + '/thumbnail', loading:'lazy', alt:text || ''});
+  function number(title, value, note, sign){
+    return node('div', {className:sign ? 'signed ' + sign : ''}, node('dt', null, sign ? icon(sign) : null, title), node('dd', null, value, note ? node('small', null, note) : null));
   }
   function meter(share, title){
     const bar = node('span', {className:'meter', title:title || ''}, node('i'));
@@ -93,7 +103,7 @@ const Platform = (function(){
     return plain.length > length ? '…' + plain.slice(1 - length) : plain;
   }
 
-  const platform = {$, say, colour, short, call, send, post, node, row, button, number, meter, words, when, count, percent, ask,
+  const platform = {$, say, colour, short, call, send, post, node, row, button, number, icon, photo, meter, words, when, count, percent, ask,
     project:null, canEdit:false, isAdmin:false,
     view(name, view){ views[name] = view; },
     go(hash){ if(location.hash === '#' + hash) route(); else location.hash = hash; }};
