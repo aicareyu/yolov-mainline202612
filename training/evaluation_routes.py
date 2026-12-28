@@ -117,13 +117,13 @@ def register_evaluation_routes(app, call, project, editor, confirmed):
     def training_expected_photo(image_id):
         return call(lambda: expected.places_of(*read(), image_id))
 
-    @app.route(f"{parts}/<view>", methods=["POST"])
-    def training_expected_save(view):
-        return change(lambda folder, project_id, user, body: {"expected": expected.save(folder, project_id, user, view, body.get("image_id"), body.get("reach", expected.REACH))})
+    @app.route(f"{parts}/<view>/<frame>", methods=["POST"])
+    def training_expected_save(view, frame):
+        return change(lambda folder, project_id, user, body: {"expected": expected.save(folder, project_id, user, view, frame, body.get("image_id"), body.get("reach", expected.REACH))})
 
-    @app.route(f"{parts}/<view>/remove", methods=["POST"])
-    def training_expected_remove(view):
-        return change(lambda folder, project_id, _user, _body: {"expected": expected.remove(folder, project_id, view)})
+    @app.route(f"{parts}/<view>/<frame>/remove", methods=["POST"])
+    def training_expected_remove(view, frame):
+        return change(lambda folder, project_id, _user, _body: {"expected": expected.remove(folder, project_id, view, frame)})
 
     # Evaluations -------------------------------------------------------------
     @app.route(base, methods=["POST"])

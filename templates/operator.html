@@ -1126,7 +1126,7 @@ document.getElementById('imgFile').addEventListener('change', async e=>{
   finally{ busy(false); }
 });
 // Only a project's own model has expected parts.
-const expectedNote=det=>{ const e=det.expected_parts; return !e ? '' : !e.checked ? ' (expected parts not set)' : e.not_found.length ? ' ('+e.not_found.length+' expected not found)' : ''; };
+const expectedNote=det=>{ const e=det.expected_parts; return !e ? '' : !e.checked ? ' (expected parts not set)' : !e.frame ? ' (photo fits neither R1 nor R2)' : ' ('+e.frame+(e.not_found.length ? ', '+e.not_found.length+' expected not found' : '')+')'; };
 async function runAnalyze(){
   if(!lastAnalyzeFile){ showMsg('imgMsg','Upload a file first.',true); return; }
   busy(true, 'Analyzing…');

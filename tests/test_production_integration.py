@@ -193,11 +193,11 @@ class StationModelTests(model_tests.ModelCase):
         again = self.inspect()
         self.assertEqual((again["model_source"], self.parts(again)), ("station", own))
 
-    def expect(self, model, view, places, reach=0.05):
+    def expect(self, view, places, reach=0.05, frame="R1"):
         """Sets what `view` must show. The photos of the import have other parts than the station photo."""
         found = {"image_id": "x", "photo": "a.jpg", "width": 640, "height": 640, "places": places}
         with patch.object(expected, "places_of", return_value=found):
-            self.send(f"/training/expected-parts/{view}", {"confirm": True, "image_id": "x", "reach": reach})
+            self.send(f"/training/expected-parts/{view}/{frame}", {"confirm": True, "image_id": "x", "reach": reach})
 
     def test_a_part_that_is_not_found_makes_the_photo_ng(self):
         own = self.inspect()
@@ -209,20 +209,33 @@ class StationModelTests(model_tests.ModelCase):
         places = [{"name": "PRESENT", "box": [x, .5, .05, .05]} for x in (.21, .6, .9)]
         with patch.object(engine, "predict", side_effect=lambda *_args, **_more: [dict(item) for item in seen]):
             free = self.inspect()
-            self.assertEqual((free["verdict"], free["expected_parts"]), ("OK", {"checked": False, "not_found": []}))
-            self.expect(model, "LHS", places)
+            self.assertEqual((free["verdict"], free["expected_parts"]), ("OK", {"checked": False, "frame": None, "not_found": []}))
+            self.expect("LHS", places)
             for route in ("/detect_dfine", "/analyze_dfine"):
                 bad = self.inspect(route=route)
-                self.assertEqual((bad["verdict"], bad["expected_parts"]), ("NG", {"checked": True, "not_found": [[.9, .5, .05, .05]]}))
+                self.assertEqual((bad["verdict"], bad["expected_parts"]), ("NG", {"checked": True, "frame": "R1", "not_found": [[.9, .5, .05, .05]]}))
                 self.assertEqual((bad["counts"]["Missing"], bad["counts"]["Present"], bad["total_detections"]), (1, 2, 2))
                 self.assertEqual(([item["name"] for item in bad["missing_parts"]], bad["identified_parts"][-1]["status"]), (["Expected part not found"], "Missing"))
                 self.assertNotEqual(bad["detected_image"], free["detected_image"])
             self.assertEqual(self.inspect(camera_view="TOP")["verdict"], "OK")  # Each camera has its own setting.
-            self.expect(model, "LHS", places[:2])
+            self.expect("LHS", places[:2])
             good = self.inspect()
-            self.assertEqual((good["verdict"], good["expected_parts"], good["missing_parts"]), ("OK", {"checked": True, "not_found": []}, []))
+            self.assertEqual((good["verdict"], good["expected_parts"], good["missing_parts"]), ("OK", {"checked": True, "frame": "R1", "not_found": []}, []))
+            # The other frame has its parts elsewhere. The found parts say which one it is.
+            self.expect("LHS", [{"name": "PRESENT", "box": [x, .2, .05, .05]} for x in (.2, .6)], frame="R2")
+            self.assertEqual(self.inspect()["expected_parts"]["frame"], "R1")
+            for item in seen:
+                item["bbox"][1] = .2
+            other = self.inspect()
+            self.assertEqual((other["verdict"], other["expected_parts"]["frame"]), ("OK", "R2"))
+            seen[0]["bbox"][1] = .8
+            half = self.inspect()
+            self.assertEqual((half["verdict"], half["expected_parts"]["frame"], len(half["expected_parts"]["not_found"])), ("NG", "R2", 1))
+            seen[1]["bbox"][1] = .8
+            none = self.inspect()
+            self.assertEqual((none["verdict"], none["expected_parts"], none["counts"]["Missing"]), ("NG", {"checked": True, "frame": None, "not_found": []}, 0))
         # The station's own model never uses the setting.
-        self.expect(model, "LHS", places)
+        self.expect("LHS", places)
         self.choose(model, "deactivate")
         again = self.inspect()
         self.assertEqual((again["verdict"], again["counts"], self.parts(again), again["expected_parts"]), (own["verdict"], own["counts"], self.parts(own), None))

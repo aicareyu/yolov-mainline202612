@@ -825,11 +825,17 @@ def _ensure_schema(connection):
         )
         """
     )
+    # A view had one photo before it had two frames.
+    columns = [row[1] for row in connection.execute("PRAGMA table_info(expected_parts)")]
+    older = bool(columns) and "frame" not in columns
+    if older:
+        connection.execute("ALTER TABLE expected_parts RENAME TO expected_parts_before")
     connection.execute(
         """
         CREATE TABLE IF NOT EXISTS expected_parts (
             project_id TEXT NOT NULL,
             camera_view TEXT NOT NULL,
+            frame TEXT NOT NULL,
             image_id TEXT NOT NULL,
             photo TEXT NOT NULL,
             width INTEGER NOT NULL,
@@ -838,10 +844,14 @@ def _ensure_schema(connection):
             reach REAL NOT NULL,
             set_by TEXT NOT NULL,
             set_at TEXT NOT NULL,
-            PRIMARY KEY (project_id, camera_view)
+            PRIMARY KEY (project_id, camera_view, frame)
         )
         """
     )
+    if older:
+        columns = "image_id, photo, width, height, places_json, reach, set_by, set_at"
+        connection.execute(f"INSERT INTO expected_parts (project_id, camera_view, frame, {columns}) SELECT project_id, camera_view, 'R1', {columns} FROM expected_parts_before")
+        connection.execute("DROP TABLE expected_parts_before")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_model_evaluations_model ON model_evaluations (project_id, model_id)")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_model_packages_project ON model_packages (project_id, model_name)")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_model_activations_tool ON model_activations (project_id, tool_id, active)")

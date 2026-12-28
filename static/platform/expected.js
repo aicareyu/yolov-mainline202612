@@ -1,46 +1,50 @@
 'use strict';
-// Expected parts: one photo of a complete scooter for each camera view. Inspection looks for a part at each of its places.
+// Expected parts: one photo of a complete scooter for each camera view and frame. Inspection looks for a part at each of its places.
 (function(){
   const {$, say, call, post, node, row, button, count, when, ask} = Platform;
-  const API = '/training/expected-parts', PAGE = 24, VIEWS = {LHS:'Left', TOP:'Top', RHS:'Right'};
+  const API = '/training/expected-parts', PAGE = 24, VIEWS = {LHS:'Left', TOP:'Top', RHS:'Right'}, FRAMES = {R1:'R1 (front)', R2:'R2 (rear)'};
   const fail = error => say(error.message, true);
   const parts = total => count(total) + (total === 1 ? ' part' : ' parts');
-  let view = '', saved = {}, dataset = '', offset = 0, total = 0, images = [], shown = null, request = 0;
+  let view = '', frame = '', saved = {}, dataset = '', offset = 0, total = 0, images = [], shown = null, request = 0;
 
   // On the page with all models ------------------------------------------------
   function paint(expected){
     saved = expected;
-    $('expectedrows').replaceChildren(...Object.entries(VIEWS).map(([key, name]) => {
-      const item = saved[key];
-      return row([node('b', null, name), item ? parts(item.places.length) : node('span', {className:'warning-text'}, 'Not set'),
+    $('expectedrows').replaceChildren(...Object.keys(VIEWS).flatMap(key => Object.keys(FRAMES).map(part => {
+      const item = (saved[key] || {})[part], place = key + '/' + part;
+      return row([node('b', null, VIEWS[key]), FRAMES[part], item ? parts(item.places.length) : node('span', {className:'warning-text'}, 'Not set'),
         item ? node('span', {title:item.photo}, Platform.short(item.photo, 32), node('small', null, when(item.set_at) + ', ' + item.set_by)) : '',
-        node('span', {className:'actions'}, node('a', {href:'#expected/' + key}, Platform.canEdit ? (item ? 'Change' : 'Set') : item ? 'Show' : ''),
-          item && Platform.canEdit ? button('Remove', () => remove(key), 'Remove the expected parts of ' + name) : null)]);
-    }));
+        node('span', {className:'actions'}, node('a', {href:'#expected/' + place}, Platform.canEdit ? (item ? 'Change' : 'Set') : item ? 'Show' : ''),
+          item && Platform.canEdit ? button('Remove', () => remove(key, part), 'Remove the expected parts of ' + VIEWS[key] + ' ' + part) : null)]);
+    })));
   }
-  const missing = expected => Object.keys(VIEWS).filter(key => !expected[key]).map(key => VIEWS[key]);
   // Said wherever a model is chosen: without this setting a part can be missing unnoticed.
-  const warning = expected => { const names = missing(expected);
-    return names.length ? ' Expected parts are not set for: ' + names.join(', ') + '. There, a missing part that the model does not recognise is not reported.' : ''; };
-  const remove = key => ask({title:'Remove the expected parts of ' + VIEWS[key] + '?', action:'Remove', danger:true,
-    text:'A missing part that the model does not recognise is then no longer reported for this camera.',
-    run: async () => paint((await post(API + '/' + key + '/remove', {confirm:true})).expected)});
+  const warning = expected => {
+    const none = Object.keys(VIEWS).filter(key => !expected[key]).map(key => VIEWS[key]);
+    const half = Object.keys(VIEWS).filter(key => expected[key]).flatMap(key => Object.keys(FRAMES).filter(part => !expected[key][part]).map(part => VIEWS[key] + ' ' + part));
+    return (none.length ? ' Expected parts are not set for: ' + none.join(', ') + '. There, a missing part that the model does not recognise is not reported.' : '')
+      + (half.length ? ' Not set yet: ' + half.join(', ') + '. Photos of ' + (half.length === 1 ? 'this frame' : 'these frames') + ' are NG until then.' : '');
+  };
+  const remove = (key, part) => ask({title:'Remove the expected parts of ' + VIEWS[key] + ' ' + part + '?', action:'Remove', danger:true,
+    text:saved[key] && Object.keys(saved[key]).length > 1 ? 'Photos of this frame are then NG, because the other frame of this camera stays set.'
+      : 'A missing part that the model does not recognise is then no longer reported for this camera.',
+    run: async () => paint((await post(API + '/' + key + '/' + part + '/remove', {confirm:true})).expected)});
 
   // One camera view --------------------------------------------------------------
-  async function show(key){
-    if(!VIEWS[key]){ Platform.go('models'); return; }
-    view = key; shown = null; offset = 0; images = []; total = 0;
+  async function show(key, part){
+    if(!VIEWS[key] || !FRAMES[part]){ Platform.go('models'); return; }
+    view = key; frame = part; shown = null; offset = 0; images = []; total = 0;
     const mine = ++request;
     const [overview, sets] = await Promise.all([call('/training/models/overview'), call('/annotation/datasets/summary')]);
     if(mine !== request) return;
     saved = overview.expected;
-    $('expectedname').textContent = 'Expected parts: ' + VIEWS[key];
+    $('expectedname').textContent = 'Expected parts: ' + VIEWS[key] + ' ' + FRAMES[part];
     const usable = sets.datasets.filter(item => item.images);
     $('expecteddataset').replaceChildren(new Option('Choose a dataset', ''), ...usable.map(item => new Option(item.name, item.dataset_id)));
     const current = Platform.flow.dataset && Platform.flow.dataset.dataset_id;
     dataset = usable.some(item => item.dataset_id === current) ? current : '';
     $('expecteddataset').value = dataset; $('expectedsearch').value = '';
-    const item = saved[key];
+    const item = (saved[key] || {})[part];
     $('expectedreach').value = item ? String(item.reach) : '0.05';
     if(![...$('expectedreach').options].some(option => option.selected)) $('expectedreach').value = '0.05';
     $('expectedchoose').hidden = !Platform.canEdit;
@@ -88,7 +92,7 @@
     const control = $('expectedsave');
     if(control.disabled || !shown) return;
     control.disabled = true;
-    try{ await post(API + '/' + view, {confirm:true, image_id:shown.image_id, reach:Number($('expectedreach').value)}); Platform.go('models'); }
+    try{ await post(API + '/' + view + '/' + frame, {confirm:true, image_id:shown.image_id, reach:Number($('expectedreach').value)}); Platform.go('models'); }
     catch(error){ fail(error); }
     finally{ control.disabled = false; }
   }

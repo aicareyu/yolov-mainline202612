@@ -31,12 +31,12 @@ class ProjectModel:
     def __init__(self, manifest, artifact, engine):
         self.model_id, self.artifact, self.engine = manifest["model_id"], artifact, engine
         self.name = f"{manifest['model_name']}, version {manifest['model_version']}"
-        self.expected = {}  # The parts that each camera view must show
+        self.expected = {}  # The parts that each camera view must show, by frame
 
-    def not_found(self, camera_view, detections, width, height):
-        """The expected parts that were not found, or None when none are set for this view."""
-        setting = self.expected.get(str(camera_view).upper())
-        return None if setting is None else expected.not_found(setting, detections, width, height)
+    def check(self, camera_view, detections, width, height):
+        """The frame that a photo shows and its expected parts that were not found, or None when none are set for this view."""
+        settings = self.expected.get(str(camera_view).upper())
+        return expected.check(settings, detections, width, height) if settings else None
 
 
 def unsuitable(manifest):

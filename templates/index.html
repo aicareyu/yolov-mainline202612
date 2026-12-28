@@ -2362,7 +2362,8 @@
                     verdictBanner.style.border = '2px solid #fca5a5';
                     verdictBanner.textContent = `❌ Inspection FAILED — ${data.counts.Missing || 0} part(s) missing`;
                 }
-                if (data.expected_parts && !data.expected_parts.checked) verdictBanner.textContent += ' (expected parts are not set for this camera view)';
+                if (data.expected_parts) verdictBanner.textContent += !data.expected_parts.checked ? ' (expected parts are not set for this camera view)'
+                    : data.expected_parts.frame ? ` (${data.expected_parts.frame})` : ' (the photo fits neither R1 nor R2)';
             }
 
             // Present / Missing parts summary lists

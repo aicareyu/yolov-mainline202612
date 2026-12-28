@@ -3,6 +3,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 for folder in (ROOT, ROOT / "tests"):
@@ -11,7 +12,7 @@ for folder in (ROOT, ROOT / "tests"):
 
 import app as station
 import test_model_evaluation as model_tests
-from training.models import expected
+from training.models import expected, registry
 
 HTTP = "/training/expected-parts"
 
@@ -56,6 +57,16 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(self.lost([place(.5, name="Bolt")], [seen(.5, name="nut")]), [.5])
         self.assertEqual(self.lost([place(.5, name="Bolt")], [seen(.5, name="bolt ")]), [])
 
+    def test_the_found_parts_say_which_frame_it_is(self):
+        frames = {"R1": {"places": [place(.2), place(.5), place(.8)], "reach": .05}, "R2": {"places": [place(.2), place(.35)], "reach": .05}}
+        told = lambda *found: (lambda answer: (answer["frame"], [item["box"][0] for item in answer["not_found"]]))(expected.check(frames, found, 1000, 1000))
+        self.assertEqual(told(seen(.2), seen(.5), seen(.8)), ("R1", []))
+        self.assertEqual(told(seen(.2), seen(.36)), ("R2", []))
+        self.assertEqual(told(seen(.5), seen(.8)), ("R1", [.2]))
+        self.assertEqual(told(seen(.5), seen(.8, name="ABSENT")), ("R1", [.2]))
+        self.assertEqual(told(seen(.65)), (None, []))
+        self.assertEqual(told(), (None, []))
+
 
 class SettingTests(model_tests.ModelCase):
     def setUp(self):
@@ -63,7 +74,7 @@ class SettingTests(model_tests.ModelCase):
         images = self.ok(self.client.get(f"{self.base}/browse?state=reviewed"))["images"]
         self.image = images[0]["image_id"]
 
-    def put(self, view="TOP", status=200, client=None, **body):
+    def put(self, view="TOP/R1", status=200, client=None, **body):
         answer = (client or self.client).post(f"{HTTP}/{view}", json={"confirm": True, "image_id": self.image, **body})
         return self.ok(answer, status)
 
@@ -73,23 +84,24 @@ class SettingTests(model_tests.ModelCase):
         photo = self.ok(self.client.get(f"{HTTP}/photo/{self.image}"))
         self.assertEqual(len(photo["places"]), len(accepted))
         found = self.put()["expected"]
-        self.assertEqual((list(found), found["TOP"]["places"], found["TOP"]["reach"], found["TOP"]["set_by"]), (["TOP"], photo["places"], .05, "admin"))
-        self.assertEqual(self.put(reach=.1)["expected"]["TOP"]["reach"], .1)
-        self.put("LHS")
+        self.assertEqual((list(found), found["TOP"]["R1"]["places"], found["TOP"]["R1"]["reach"], found["TOP"]["R1"]["set_by"]), (["TOP"], photo["places"], .05, "admin"))
+        self.assertEqual(self.put(reach=.1)["expected"]["TOP"]["R1"]["reach"], .1)
+        self.put("LHS/R2")
         self.assertEqual(self.overview()["expected"].keys(), {"TOP", "LHS"})
         # The setting stays as it was chosen when the annotations change later.
         self.ok(self.client.delete(f"/annotation/annotations/{accepted[0]['annotation_id']}"))
-        self.assertEqual(self.overview()["expected"]["TOP"]["places"], photo["places"])
-        self.assertEqual(list(self.send(f"{HTTP}/TOP/remove", {"confirm": True})["expected"]), ["LHS"])
+        self.assertEqual(self.overview()["expected"]["TOP"]["R1"]["places"], photo["places"])
+        self.assertEqual(list(self.send(f"{HTTP}/TOP/R1/remove", {"confirm": True})["expected"]), ["LHS"])
 
     def test_what_is_refused(self):
-        self.put("BACK", 400)
+        self.put("BACK/R1", 400)
+        self.put("TOP/R3", 400)
         for reach in (0, .5, "0.1", True, None):
             self.put(status=400, reach=reach)
         for image in (None, 5, ""):
             self.put(status=400, image_id=image)
         self.put(status=404, image_id="unknown")
-        self.ok(self.client.post(f"{HTTP}/TOP", json={"image_id": self.image}), 400)  # Not confirmed
+        self.ok(self.client.post(f"{HTTP}/TOP/R1", json={"image_id": self.image}), 400)  # Not confirmed
         first = self.ok(self.client.get(f"/annotation/images/{self.image}/annotations"))["annotations"][0]
         self.ok(self.client.post(f"/annotation/images/{self.image}/annotations", json={"class_name": first["class_name"], "bbox_cx": .5, "bbox_cy": .5, "bbox_width": .1, "bbox_height": .1}))
         self.assertIn("nobody has checked", self.put(status=409)["error"])
@@ -99,6 +111,31 @@ class SettingTests(model_tests.ModelCase):
         guest.post("/projects/open", json={"projectId": self.project["projectId"]})
         self.put(status=403, client=guest)
         self.assertEqual(self.overview()["expected"], {})
+
+    def test_frames_that_look_alike_are_refused(self):
+        def put(frame, *places, status=200, **more):
+            with patch.object(expected, "places_of", return_value={"image_id": "x", "photo": "a.jpg", "width": 1000, "height": 1000, "places": list(places)}):
+                return self.put(f"TOP/{frame}", status, **more)
+
+        put("R1", place(.2), place(.5))
+        for alike in ((place(.21), place(.51)), (place(.21),), (place(.2), place(.5), place(.8))):  # Equal, a part of it, or all of it and more
+            self.assertIn("tell the two frames apart", put("R2", *alike, status=409)["error"])
+        put("R2", place(.2), place(.35), status=200)
+        put("R2", place(.2), place(.35), status=409, reach=.15)
+        put("R1", place(.2), place(.5))  # A frame may replace itself.
+        self.assertEqual(list(self.overview()["expected"]["TOP"]), ["R1", "R2"])
+
+    def test_a_setting_without_frames_becomes_r1(self):
+        self.put()
+        with registry._change(self.folder) as connection:
+            columns = "project_id, camera_view, image_id, photo, width, height, places_json, reach, set_by, set_at"
+            connection.execute(f"CREATE TABLE older AS SELECT {columns} FROM expected_parts")
+            connection.execute("DROP TABLE expected_parts")
+            connection.execute("ALTER TABLE older RENAME TO expected_parts")
+        before = self.overview()["expected"]
+        self.assertEqual((list(before["TOP"]), before["TOP"]["R1"]["set_by"]), (["R1"], "admin"))
+        self.assertEqual(self.put("LHS/R1")["expected"]["TOP"], before["TOP"])
+        self.assertEqual(self.overview()["expected"].keys(), {"TOP", "LHS"})
 
 
 if __name__ == "__main__":

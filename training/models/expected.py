@@ -1,9 +1,13 @@
 """The parts that a complete scooter shows to each station camera.
 
 A model reports a missing part only when it recognises the empty place. When it
-finds nothing there, a photo would count as OK. Someone therefore chooses one
-annotated photo of a complete scooter for each camera view, and inspection with
-a project's model then looks for a part at each of its places.
+finds nothing there, a photo would count as OK. Someone therefore chooses an
+annotated photo of a complete scooter for each camera view and frame, and
+inspection with a project's model then looks for a part at each of its places.
+
+A camera view has two frames, R1 and R2. The station is not told which one a
+photo shows. The found parts say so, because the frames have their parts in
+different places. A photo is complete when all places of one frame have a part.
 """
 
 import json
@@ -20,6 +24,7 @@ from training.models import registry
 
 REACH, LEAST, MOST = 0.05, 0.01, 0.2  # How far a part may be from its place, as a share of the longer side of the photo.
 ABSENT = "ABSENT"
+FRAMES = ("R1", "R2")
 
 
 def places_of(folder, project_id, image_id):
@@ -38,29 +43,32 @@ def places_of(folder, project_id, image_id):
     return {"image_id": image_id, "photo": image["filename"], "width": image["width"], "height": image["height"], "places": places}
 
 
-def save(folder, project_id, actor, view, image_id, reach=REACH):
-    view = _view(view)
+def save(folder, project_id, actor, view, frame, image_id, reach=REACH):
+    _known(view, frame)
     if isinstance(reach, bool) or not isinstance(reach, (int, float)) or not LEAST <= reach <= MOST:
         raise TrainingError("Choose how far a part may be from its place.", 400)
     if not isinstance(image_id, str) or not image_id:
         raise TrainingError("Choose a photo.", 400)
     found = places_of(folder, project_id, image_id)
+    for name, other in saved(folder, project_id).get(view, {}).items():
+        if name != frame:
+            _tell_apart(found["places"], reach, name, other, found["width"], found["height"])
     with registry._change(folder) as connection:
         connection.execute(
-            "INSERT OR REPLACE INTO expected_parts (project_id, camera_view, image_id, photo, width, height, places_json, reach, set_by, set_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (project_id, view, image_id, found["photo"], found["width"], found["height"], json.dumps(found["places"]), float(reach), actor or "", now()))
+            "INSERT OR REPLACE INTO expected_parts (project_id, camera_view, frame, image_id, photo, width, height, places_json, reach, set_by, set_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (project_id, view, frame, image_id, found["photo"], found["width"], found["height"], json.dumps(found["places"]), float(reach), actor or "", now()))
     return saved(folder, project_id)
 
 
-def remove(folder, project_id, view):
-    view = _view(view)
+def remove(folder, project_id, view, frame):
+    _known(view, frame)
     with registry._change(folder) as connection:
-        connection.execute("DELETE FROM expected_parts WHERE project_id = ? AND camera_view = ?", (project_id, view))
+        connection.execute("DELETE FROM expected_parts WHERE project_id = ? AND camera_view = ? AND frame = ?", (project_id, view, frame))
     return saved(folder, project_id)
 
 
 def saved(folder, project_id):
-    """{view: setting}. Later changes of the photo or its annotations do not change a setting."""
+    """{view: {frame: setting}}. Later changes of the photo or its annotations do not change a setting."""
     connection = registry._read(folder)
     if connection is None:
         return {}
@@ -68,8 +76,25 @@ def saved(folder, project_id):
         if not registry._table(connection, "expected_parts"):
             return {}
         rows = connection.execute("SELECT * FROM expected_parts WHERE project_id = ?", (project_id,)).fetchall()
-    return {row["camera_view"]: {"image_id": row["image_id"], "photo": row["photo"], "width": row["width"], "height": row["height"],
-                                 "places": json.loads(row["places_json"]), "reach": row["reach"], "set_by": row["set_by"], "set_at": row["set_at"]} for row in rows}
+    found = {}
+    for row in rows:
+        # Before there were frames, a view had one photo. It counts as R1 until the next change moves it there.
+        frame = row["frame"] if "frame" in row.keys() else FRAMES[0]
+        found.setdefault(row["camera_view"], {})[frame] = {
+            "image_id": row["image_id"], "photo": row["photo"], "width": row["width"], "height": row["height"],
+            "places": json.loads(row["places_json"]), "reach": row["reach"], "set_by": row["set_by"], "set_at": row["set_at"]}
+    return found
+
+
+def check(settings, detections, width, height):
+    """Which frame a photo shows and which of its parts were not found. `settings` is {frame: setting} of one view.
+
+    The frame is the one with the largest share of its places found. It is None when no place of any frame has a part.
+    """
+    left = {frame: not_found(setting, detections, width, height) for frame, setting in settings.items()}
+    share = {frame: 1 - len(left[frame]) / len(settings[frame]["places"]) for frame in settings}
+    frame = max(sorted(settings), key=lambda name: share[name])
+    return {"frame": frame, "not_found": left[frame]} if share[frame] else {"frame": None, "not_found": []}
 
 
 def not_found(setting, detections, width, height):
@@ -101,7 +126,21 @@ def _same(name, detection):
     return name == ABSENT or detection["class"] == "Missing" or name == detection["class_name"].strip().upper()
 
 
-def _view(value):
-    if value not in VIEWS:
+def _tell_apart(places, reach, name, other, width, height):
+    """Refuse two frames where all parts of one could be taken for those of the other.
+
+    Then a photo with a missing part in one frame could count as a complete photo of the other.
+    """
+    as_found = lambda items: [{"class": "Present", "class_name": item["name"], "bbox": item["box"]} for item in items]
+    both = reach + other["reach"]
+    if not not_found({"places": places, "reach": both}, as_found(other["places"]), width, height) \
+            or not not_found({"places": other["places"], "reach": both}, as_found(places), width, height):
+        raise TrainingError(f"The parts of this photo are in nearly the same places as those of {name}, so the station could not tell the two frames apart. "
+                            "Choose a photo of the other frame, or let parts be less far off their place.", 409)
+
+
+def _known(view, frame):
+    if view not in VIEWS:
         raise TrainingError("Camera view must be LHS, TOP, or RHS.", 400)
-    return value
+    if frame not in FRAMES:
+        raise TrainingError("Frame must be R1 or R2.", 400)
