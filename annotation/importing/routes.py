@@ -11,13 +11,14 @@ from annotation.importing import jobs
 from annotation.importing.limits import load_limits
 from annotation.routes import EDIT_ROLES, _call, _json_error, _project
 from annotation.store import AnnotationError
+from new_part.auth import load_users
 from project_mgmt.storage import ProjectError
 
 
 def register_import_routes(app):
     @app.route("/platform", methods=["GET"])
     def platform_page():
-        return render_template("platform.html")
+        return render_template("platform.html", accounts=sorted(load_users()))
 
     @app.route("/annotation/imports", methods=["GET"])
     def annotation_imports():

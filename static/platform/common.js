@@ -157,10 +157,12 @@ const Platform = (function(){
       // A dataset page of the previous project does not exist in this one.
       platform.go(/^#(dataset|auto)\//.test(location.hash) ? (location.hash.startsWith('#auto') ? 'auto' : 'datasets') : location.hash.startsWith('#run/') ? 'training' : /^#(model|evaluation)\//.test(location.hash) ? 'models' : (location.hash.slice(1).split('/')[0] || 'dashboard'));
     };
+    // The browser may have filled in a password that belongs to another account.
+    $('signinname').onchange = () => { $('signinpassword').value = ''; $('signinpassword').focus(); };
     $('signinform').onsubmit = async event => {
       event.preventDefault();
       say('');
-      try{ await post('/auth/login', {username:$('signinname').value.trim(), password:$('signinpassword').value}); }
+      try{ await post('/auth/login', {username:$('signinname').value, password:$('signinpassword').value}); }
       catch(error){ say(error.message, true); return; }
       finally{ $('signinpassword').value = ''; }
       $('signin').hidden = true;

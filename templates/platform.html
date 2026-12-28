@@ -11,7 +11,7 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#dashboard"><img src="/static/careyu-logo.png" alt="Care Yu Automation"><span>AI Training Platform<small>Dataset, annotation, and models</small></span></a>
+  <a class="brand" href="#dashboard"><img src="/static/careyu-logo.png" alt="Care Yu Automation"><span>AI Training Platform<small>Care Yu Mainline Vision</small></span></a>
   <label class="project">Project <select id="project"></select></label>
   <a class="user" id="user" href="#account" title="Your account"></a>
   <a class="button quiet" href="/station">Station</a>
@@ -30,11 +30,15 @@
   <p id="message" class="message" role="status" aria-live="polite" hidden></p>
 
   <section id="signin" class="card" hidden>
+    <div class="welcome">
+      <h2>From camera photos to a trained inspection model</h2>
+      <ol><li>Upload photos of each camera side</li><li>Annotate a few samples by hand</li><li>Let SAM2 annotate the others, then check them</li><li>Train a model and use it at the station</li></ol>
+    </div>
     <h1>Sign in</h1>
     <p class="muted">Use the same account as on the station.</p>
     <form id="signinform" class="stack">
-      <label>Username <input id="signinname" autocomplete="username" required></label>
-      <label>Password <input id="signinpassword" type="password" autocomplete="current-password" required></label>
+      <label>Account <select id="signinname" autocomplete="off" required><option value="">Choose your account</option>{% for name in accounts %}<option>{{ name }}</option>{% endfor %}</select></label>
+      <label>Password <input id="signinpassword" type="password" autocomplete="off" required></label>
       <button class="button">Sign in</button>
     </form>
   </section>
@@ -48,7 +52,8 @@
   <div id="view-dashboard" hidden>
     <h1>Dashboard</h1>
     <section class="hero" id="continue" hidden>
-      <div><small>Next step</small><h2 id="continuestep"></h2><p id="continuetext"></p></div>
+      <div><small>Next step</small><h2 id="continuestep"></h2><p id="continuetext"></p>
+        <div class="track" id="continuetrack"></div></div>
       <a class="button" id="continuego"></a>
     </section>
     <dl class="numbers tiles" id="totals"></dl>
@@ -187,18 +192,18 @@
       <p class="message error" id="studioproblem" role="alert" hidden><span id="studioproblemtext"></span> <button type="button" class="link" id="studioretry">Try again</button> <button type="button" class="link" id="studioreload">Reload image and drop unsaved changes</button></p>
       <div class="studiobody">
         <div class="tools" id="studiotools" role="toolbar" aria-label="Tools">
-          <button type="button" data-tool="select" aria-pressed="false">Select <kbd>V</kbd></button>
-          <button type="button" data-tool="box" aria-pressed="false">Box <kbd>B</kbd></button>
-          <button type="button" data-tool="polygon" aria-pressed="false">Polygon <kbd>P</kbd></button>
-          <button type="button" data-tool="pan" aria-pressed="false">Pan <kbd>H</kbd></button>
+          <button type="button" data-tool="select" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 2-2 6z"/></svg>Select <kbd>V</kbd></button>
+          <button type="button" data-tool="box" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/></svg>Box <kbd>B</kbd></button>
+          <button type="button" data-tool="polygon" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 6-3 11H7L4 9z"/></svg>Polygon <kbd>P</kbd></button>
+          <button type="button" data-tool="pan" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>Pan <kbd>H</kbd></button>
           <hr>
-          <button type="button" data-tool="include" aria-pressed="false">Include <kbd>I</kbd></button>
-          <button type="button" data-tool="exclude" aria-pressed="false">Exclude <kbd>X</kbd></button>
-          <button type="button" data-tool="area" aria-pressed="false">Area <kbd>O</kbd></button>
+          <button type="button" data-tool="include" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Include <kbd>I</kbd></button>
+          <button type="button" data-tool="exclude" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Exclude <kbd>X</kbd></button>
+          <button type="button" data-tool="area" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Area <kbd>O</kbd></button>
           <hr>
-          <button type="button" id="studiozoomin">Zoom in <kbd>+</kbd></button>
-          <button type="button" id="studiozoomout">Zoom out <kbd>-</kbd></button>
-          <button type="button" id="studiofit">Fit <kbd>F</kbd></button>
+          <button type="button" id="studiozoomin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5M11 8v6M8 11h6"/></svg>Zoom in <kbd>+</kbd></button>
+          <button type="button" id="studiozoomout"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5M8 11h6"/></svg>Zoom out <kbd>-</kbd></button>
+          <button type="button" id="studiofit"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg>Fit <kbd>F</kbd></button>
         </div>
         <div class="stage">
           <canvas id="studiocanvas" tabindex="0" aria-label="Image with annotations. Use the annotation list to select one with the keyboard."></canvas>

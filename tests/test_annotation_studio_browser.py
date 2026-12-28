@@ -253,6 +253,10 @@ class BrowserTests(studio_tests.StudioCase):
         self.chrome.open("about:blank")
         self.chrome.open(self.address + "/")
         self.chrome.wait("location.pathname === '/platform' && !document.getElementById('signin').hidden")
+        self.assertEqual(self.chrome.run("[...signinname.options].map(item => item.value)"), ["", "admin", "maintenance", "operator"])
+        # Neither a name from another site nor a password the browser filled in stays.
+        self.chrome.run("signinname.value = 'someone@example.com'; signinpassword.value = 'other'; signinname.value = 'operator'; signinname.onchange()")
+        self.assertEqual(self.chrome.run("[signinname.value, signinpassword.value]"), ["operator", ""])
         enter = "(password => { signinname.value = 'admin'; signinpassword.value = password; signinform.requestSubmit(); })"
         self.chrome.run(f"{enter}('wrong')")
         self.chrome.wait("document.getElementById('message').className.includes('error') && !!document.getElementById('message').textContent")
@@ -332,6 +336,11 @@ class BrowserTests(studio_tests.StudioCase):
         self.assertEqual(self.chrome.run(names), ["Upload dataset", "Annotate by hand", "Auto annotate", "Review", "Download", "Train model", "Use model"])
         self.assertEqual(self.chrome.run("document.querySelector('#steps [aria-current]').title"), "Auto annotate")
         self.assertTrue(self.chrome.run("document.getElementById('autostart').disabled"))
+        # The dashboard shows the same steps as a bar.
+        bar = self.chrome.run("[document.querySelectorAll('#continuetrack i').length, document.querySelectorAll('#continuetrack i.done').length, document.querySelectorAll('#continuetrack i.now').length]")
+        done = self.chrome.run("document.querySelectorAll('#steps .done').length")
+        self.assertEqual(bar, [7, done, 1])
+        self.assertEqual(self.chrome.run("document.querySelector('#continuetrack span').textContent"), f"{done} of 7 steps done")
         for index in (0, 3, 6):
             case.sample(index)
         self.chrome.open("about:blank")

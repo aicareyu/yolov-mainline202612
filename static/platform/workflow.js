@@ -77,6 +77,9 @@
     $('continuestep').textContent = !step ? 'All steps are done' : step.name;
     $('continuetext').textContent = !step ? 'The model of ' + data.dataset.name + ' is active. You can add photos and train again at any time.'
       : empty ? 'Upload your photos. Then the steps on this page lead you to a trained model.' : data.dataset.name + ' · ' + step.text(state(step.id));
+    const finished = empty ? 0 : STEPS.filter(item => state(item.id).done).length;
+    $('continuetrack').replaceChildren(...STEPS.map(item => node('i', {className:!empty && state(item.id).done ? 'done' : item === step ? 'now' : ''})),
+      node('span', null, finished + ' of ' + STEPS.length + ' steps done'));
     $('continuego').textContent = !step ? 'Open models' : empty ? 'Upload dataset' : 'Continue'; $('continuego').href = step ? link(step) : '#models';
   }
 
