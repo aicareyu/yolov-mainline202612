@@ -5,7 +5,7 @@ import subprocess
 import sys
 import base64
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 import shutil
 from werkzeug.utils import secure_filename
 import psycopg2
@@ -599,6 +599,16 @@ def return_db_connection(conn):
             conn.close()
         elif db_pool:
             db_pool.putconn(conn)
+
+def _reading_cursor(conn):
+    """A cursor whose rows are read by column name in both databases."""
+    return conn.cursor() if use_sqlite else conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+def _recorded_at(value):
+    """The local time of a record. SQLite keeps it as text in UTC."""
+    if not isinstance(value, str):
+        return value
+    return datetime.fromisoformat(value).replace(tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
 
 def save_detection_to_db(image_name, image_path, detection_data, image_resolution, yolo_size):
     """Save detection results to the active database (PostgreSQL or SQLite)"""
@@ -2981,7 +2991,7 @@ def get_detection_history():
     """Get all detection results from PostgreSQL database"""
     try:
         conn = get_db_connection()
-        cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cursor = _reading_cursor(conn)
         
         cursor.execute('''
             SELECT id, image_name, detection_timestamp, total_detections, 
@@ -3000,7 +3010,7 @@ def get_detection_history():
             history.append({
                 'id': row['id'],
                 'image_name': row['image_name'],
-                'timestamp': row['detection_timestamp'].isoformat() if row['detection_timestamp'] else None,
+                'timestamp': _recorded_at(row['detection_timestamp']).isoformat() if row['detection_timestamp'] else None,
                 'total_detections': row['total_detections'],
                 'present_count': row['present_count'],
                 'missing_count': row['missing_count'],
@@ -3018,11 +3028,11 @@ def get_detection_details(record_id):
     """Get detailed detection results for a specific record"""
     try:
         conn = get_db_connection()
-        cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cursor = _reading_cursor(conn)
         
         cursor.execute('''
             SELECT * FROM detection_results WHERE id = %s
-        ''', (record_id,))
+        '''.replace('%s', '?' if use_sqlite else '%s'), (record_id,))
         
         result = cursor.fetchone()
         return_db_connection(conn)
@@ -3032,14 +3042,14 @@ def get_detection_details(record_id):
                 'id': result['id'],
                 'image_name': result['image_name'],
                 'image_path': _relative_storage_ref(result['image_path']),
-                'timestamp': result['detection_timestamp'].isoformat() if result['detection_timestamp'] else None,
+                'timestamp': _recorded_at(result['detection_timestamp']).isoformat() if result['detection_timestamp'] else None,
                 'total_detections': result['total_detections'],
                 'present_count': result['present_count'],
                 'missing_count': result['missing_count'],
                 'image_resolution': result['image_resolution'],
                 'yolo_image_size': result['yolo_image_size'],
-                'confidence_scores': result['confidence_scores'] if result['confidence_scores'] else [],
-                'detection_details': result['detection_details'] if result['detection_details'] else []
+                'confidence_scores': (json.loads(result['confidence_scores']) if isinstance(result['confidence_scores'], str) else result['confidence_scores']) or [],
+                'detection_details': (json.loads(result['detection_details']) if isinstance(result['detection_details'], str) else result['detection_details']) or []
             }
             return jsonify({'success': True, 'details': details})
         else:
@@ -3053,7 +3063,7 @@ def download_history_csv():
     """Download detection history as CSV file"""
     try:
         conn = get_db_connection()
-        cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cursor = _reading_cursor(conn)
         
         cursor.execute('''
             SELECT 
@@ -3090,7 +3100,7 @@ def download_history_csv():
         # Write data rows
         for row in results:
             # Format timestamp
-            timestamp = row['detection_timestamp']
+            timestamp = _recorded_at(row['detection_timestamp'])
             date_str = timestamp.strftime('%Y-%m-%d') if timestamp else ''
             time_str = timestamp.strftime('%H:%M:%S') if timestamp else ''
             
@@ -3130,7 +3140,7 @@ def get_detection_stats():
     """Get statistics from detection results"""
     try:
         conn = get_db_connection()
-        cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cursor = _reading_cursor(conn)
         
         # Get overall stats
         cursor.execute('''
@@ -3147,14 +3157,16 @@ def get_detection_stats():
         stats = cursor.fetchone()
         
         # Get recent activity (last 7 days)
-        cursor.execute('''
+        day, recent = (("DATE(detection_timestamp, 'localtime')", "DATE(detection_timestamp, 'localtime') >= DATE('now', 'localtime', '-7 days')") if use_sqlite
+                       else ("DATE(detection_timestamp)", "detection_timestamp >= CURRENT_DATE - INTERVAL '7 days'"))
+        cursor.execute(f'''
             SELECT 
-                DATE(detection_timestamp) as date,
+                {day} as date,
                 COUNT(*) as images_processed,
                 SUM(total_detections) as parts_detected
             FROM detection_results 
-            WHERE detection_timestamp >= CURRENT_DATE - INTERVAL '7 days'
-            GROUP BY DATE(detection_timestamp)
+            WHERE {recent}
+            GROUP BY {day}
             ORDER BY date DESC
         ''')
         
@@ -3170,11 +3182,11 @@ def get_detection_stats():
                 'total_present': stats['total_present'] or 0,
                 'total_missing': stats['total_missing'] or 0,
                 'avg_detections_per_image': float(stats['avg_detections_per_image']) if stats['avg_detections_per_image'] else 0,
-                'last_detection': stats['last_detection'].isoformat() if stats['last_detection'] else None
+                'last_detection': _recorded_at(stats['last_detection']).isoformat() if stats['last_detection'] else None
             },
             'recent_activity': [
                 {
-                    'date': row['date'].isoformat() if row['date'] else None,
+                    'date': str(row['date']) if row['date'] else None,
                     'images_processed': row['images_processed'],
                     'parts_detected': row['parts_detected']
                 } for row in recent_activity

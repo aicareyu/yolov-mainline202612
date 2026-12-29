@@ -7,319 +7,110 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{
-  --navy:#0f2744;
-  --blue:#1d4ed8;
-  --blue2:#2563eb;
-  --bg:#e8eef5;
-  --card:#ffffff;
-  --line:#d5deea;
-  --text:#122033;
-  --muted:#5b6b80;
-  --pass:#15803d;
-  --fail:#b91c1c;
-  --warn:#b45309;
-}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{
-  font-family:"IBM Plex Sans",Segoe UI,system-ui,sans-serif;
-  background:var(--bg);
-  color:var(--text);
-  min-height:100vh;
-}
-body:before{
-  content:"";
-  position:fixed;
-  inset:0;
-  background:url("/static/careyu-logo.png") center 46% / min(560px,68vw) no-repeat;
-  opacity:.11;
-  mix-blend-mode:multiply;
-  pointer-events:none;
-  z-index:0;
-}
-.topbar{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:16px;min-height:84px;padding:10px 22px;background:#fff;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:16px;min-width:320px}
-.brand img{height:72px;width:auto;max-width:220px;object-fit:contain;background:#fff}
-.brand b{display:block;font-size:20px;letter-spacing:.04em;color:var(--navy);font-weight:700}
-.brand small{display:block;font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
-.nav-tabs{display:flex;gap:4px}
-.app-nav{display:contents}
-.app-nav button,.nav-tabs button{border:0;background:transparent;color:var(--muted);font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase;padding:10px 16px;border-radius:8px;cursor:pointer;font-family:inherit}
-.app-nav button.on,.nav-tabs button.on{background:var(--navy);color:#fff}
-.top-right{margin-left:auto;display:flex;align-items:center;gap:12px}
-.andon{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;font-weight:700;font-size:12px;letter-spacing:.08em;border:1px solid var(--line);background:#f8fafc;color:var(--muted)}
-.andon.bad{background:#fef2f2;border-color:#fecaca;color:#991b1b}
-.andon.ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
-.andon .lbl{opacity:.75}
-.andon .val{font-size:13px}
-.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
-.ok{background:#16a34a}.bad{background:#dc2626}.mid{background:#d97706}
-.userchip{font-size:12px;color:var(--muted);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wrap{max-width:1120px;margin:0 auto;padding:32px 28px 56px}
-h1,h2,h3{color:var(--navy);margin:0 0 10px}
-h2{font-size:22px}
-.page-title{margin:0 0 6px;font-size:24px;font-weight:700}
-.lede{color:var(--muted);margin:0 0 22px;font-size:14px;max-width:42rem;line-height:1.5}
-.sub{color:var(--muted);margin:0 0 16px;font-size:13px}
-.section-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#64748b;font-weight:700;margin:22px 0 12px}
-#homeScreen{display:block}
-.dash{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.dash-wide{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:900px){.dash,.dash-wide,.grid{grid-template-columns:1fr}.topbar{flex-wrap:wrap}}
-.tile{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto auto;column-gap:16px;row-gap:6px;align-items:start;text-align:left;padding:24px 22px;min-height:168px;height:auto;background:#fff;border:1px solid var(--line);border-left:3px solid var(--navy);border-radius:12px;box-shadow:none;cursor:pointer;font-family:inherit;color:inherit;width:100%;transition:border-color .12s ease,background .12s ease}
-.tile:hover{border-color:#93c5fd;border-left-color:var(--blue);background:#f8fbff;box-shadow:none;transform:none}
-.tile .ico{grid-row:1 / span 3;width:48px;height:48px;border-radius:10px;display:grid;place-items:center;background:#eef3f9;color:var(--navy);margin:2px 0 0;font-size:18px}
-.tile.primary{background:#fff;color:inherit;border-color:var(--line);border-left-color:var(--blue)}
-.tile.primary .title{color:var(--navy)}
-.tile.primary .desc{color:var(--muted)}
-.tile.primary .ico{background:#e8f0fe;color:var(--blue)}
-.tile.primary:hover{border-color:#93c5fd;border-left-color:var(--blue);box-shadow:none}
-.tile .kicker{grid-column:2;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#64748b;font-weight:700}
-.tile.primary .kicker{color:#2563eb}
-.tile .title{grid-column:2;font-size:18px;font-weight:650;letter-spacing:0;margin-top:2px}
-.tile .desc{grid-column:2;font-size:14px;color:var(--muted);line-height:1.5;font-weight:400;max-width:none}
-.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border:0;border-radius:10px;font-size:14px;font-weight:650;cursor:pointer;letter-spacing:.02em;font-family:inherit}
-.btn-main{background:var(--blue);color:#fff}
-.btn-sec{background:#0f766e;color:#fff}
-.btn-ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
-.btn-pass{background:var(--pass);color:#fff}
-.btn-fail{background:var(--fail);color:#fff}
-.btn-warn{background:#d97706;color:#fff}
-.btn.small{padding:8px 12px;font-size:13px}
-label.btn{width:100%;display:block;text-align:center}
-.hidden{display:none !important}
-.screen{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 8px 24px rgba(15,39,68,.05)}
-.panel{margin-top:22px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
-label{color:var(--muted);font-size:13px}
-select,input[type=text],input[type=number],input[type=file],input[type=password],textarea{background:#fff;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-family:inherit}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:800px){.pair{grid-template-columns:1fr}}
-img,video{max-width:100%;border-radius:10px;background:#0b1220}
-img.brand-logo{background:#fff;border-radius:8px;object-fit:contain}
-.login-card .brand-logo{display:block;margin:0 auto 14px;height:110px;width:auto;max-width:260px}
-.banner{text-align:center;font-size:2rem;font-weight:800;padding:16px;border-radius:12px;margin:12px 0;letter-spacing:.08em}
-.banner.pass{background:#dcfce7;color:#166534;border:1px solid #86efac}
-.banner.fail{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
-.meta{color:var(--muted);font-size:13px;line-height:1.6}
-.msg{margin:10px 0;padding:10px;border-radius:8px}
-.msg.err{background:#fef2f2;color:#991b1b}
-.msg.ok{background:#f0fdf4;color:#166534}
-.notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin:12px 0;color:#1e3a8a;font-size:14px;line-height:1.55}
-.notice b{color:#1d4ed8}
-canvas#annoCanvas,#dinoCanvas{max-width:100%;background:#000;cursor:crosshair;border-radius:10px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left}
-th{color:#64748b;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
-.live-box{position:relative}
-.overlay-status{position:absolute;left:12px;top:12px;background:rgba(0,0,0,.65);color:#fff;padding:8px 12px;border-radius:8px;font-size:13px}
-.cam-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.cam-cell{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
-.cam-cell h4{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.cam-cell video,.cam-cell img{width:100%;max-height:200px;object-fit:contain;background:#0b1220;border-radius:8px}
-.cam-cell select{width:100%;margin-bottom:8px}
-tr.diff-row td{background:#fff7ed}
-.bc-hit{outline:2px solid var(--pass);outline-offset:1px}
-.bc-miss{outline:2px solid #e2e8f0;outline-offset:1px}
-.bc-pulse{background:#ecfdf5 !important;border-color:#86efac !important}
-a.adv{color:var(--muted);display:block;text-align:center;margin-top:24px;font-size:12px}
-.busy{opacity:.6;pointer-events:none}
-#loginOverlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#0f2744,#1e3a5f)}
-#loginOverlay:after{content:"";position:absolute;inset:0;background:url("/static/careyu-logo.png") center 22% / min(420px,72vw) no-repeat;opacity:.16;pointer-events:none}
-.login-card{position:relative;z-index:1;background:#fff;border-radius:16px;padding:32px;width:min(400px,92vw);box-shadow:0 24px 80px rgba(0,0,0,.28)}
-.login-card .btn{width:100%;margin-top:16px}
-.login-card h2{text-align:center}
-.role-tag{font-size:12px;color:var(--muted)}
-.thumbs{display:flex;flex-wrap:wrap;gap:8px}
-.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer}
-.thumbs img.on{border-color:var(--blue)}
-#advancedPane{display:none;height:calc(100vh - 68px)}
-#advancedPane iframe{width:100%;height:100%;border:0;background:#fff}
-body.mode-adv .wrap{display:none}
-body.mode-adv #advancedPane{display:block}
-#busy{color:#122033}
-#homeRoleLine{margin:0}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-#detImg{cursor:zoom-in}
-.zoom-modal{position:fixed;inset:0;z-index:140;background:rgba(8,15,28,.94);display:flex;flex-direction:column}
-.zoom-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#0f2744;color:#fff}
-.zoom-bar .ttl{font-weight:700;margin-right:8px}
-.zoom-bar .pct{min-width:52px;font-variant-numeric:tabular-nums}
-.zoom-stage{flex:1;overflow:hidden;position:relative;cursor:grab;touch-action:none}
-.zoom-stage.drag{cursor:grabbing}
-#zoomImg{max-width:none;width:auto;height:auto;border-radius:0;background:transparent;position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
-.ann-layout{display:grid;grid-template-columns:240px minmax(0,1fr) 270px;gap:12px;align-items:start}
-.ann-side,.ann-detail{max-height:680px;overflow:auto}
-#annStage{height:560px;background:#0b1220;border-radius:10px;overflow:hidden;touch-action:none}
-#annCanvas{width:100%;height:100%;display:block;cursor:crosshair}
-#annStage.pan #annCanvas{cursor:grab}
-.ann-item{display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font:inherit}
-.ann-item.on{border-color:var(--blue);background:#eff6ff}
-.ann-item.draft{border-left:4px solid #f59e0b}
-.ann-item.accepted{border-left:4px solid #16a34a}
-.ann-item.rejected{border-left:4px solid #dc2626}
-.ann-item.small{background:#fff7ed}
-.ann-item.overlap{box-shadow:inset 0 0 0 1px #7c3aed}
-.ann-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.ann-legend{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
-.ann-legend span{font-size:12px}
-.ann-swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
-@media(max-width:1100px){.ann-layout{grid-template-columns:1fr}}
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='industrial.css') }}">
 </head>
 <body>
+<svg class="hidden" xmlns="http://www.w3.org/2000/svg"><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol><symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3zM12 9a4 4 0 100 8 4 4 0 000-8z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></symbol><symbol id="i-live" viewBox="0 0 24 24"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zM6 6a8.5 8.5 0 000 12M18 6a8.5 8.5 0 010 12"/></symbol><symbol id="i-video" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 9v6l5-3z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 8v8M8 12h8"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 5h7l2 3h9v11H3z"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></symbol><symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></symbol><symbol id="i-graph" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></symbol></svg>
 <div id="loginOverlay">
-  <div class="login-card">
+  <form class="login-card" onsubmit="doLogin();return false">
     <img class="brand-logo" src="/static/careyu-logo.png" alt="Care Yu Automation">
-    <h2 style="margin-top:0;text-align:center">Care Yu Mainline Vision</h2>
-    <p class="meta" style="text-align:center">Factory assembly presence inspection</p>
-    <label>Username <input type="text" id="loginUser" value="maintenance"></label><br><br>
-    <label>Password <input type="password" id="loginPass" value=""></label>
-    <button class="btn btn-main" style="margin-top:16px" onclick="doLogin()">Sign in</button>
+    <div><h1>Care Yu Mainline Vision</h1><p class="meta">Factory assembly presence inspection</p></div>
+    <label>Username <input type="text" id="loginUser" value="maintenance" autocomplete="username"></label>
+    <label>Password <input type="password" id="loginPass" value="" autocomplete="current-password"></label>
+    <button class="btn btn-main go">Sign in</button>
     <div id="loginMsg"></div>
-  </div>
+  </form>
 </div>
 <header class="topbar">
-  <div class="brand">
-    <img src="/static/careyu-logo.png" alt="Care Yu Automation">
-    <div>
-      <b>Care Yu Mainline Vision</b>
-      <small>Care Yu Automation</small>
-    </div>
-  </div>
-  <nav class="app-nav">
+  <a class="brand" href="/station"><img src="/static/careyu-logo.png" alt=""><span><b>Mainline Vision</b><small>Care Yu Automation</small></span></a>
+  <nav class="app-nav" aria-label="Mode">
     <button type="button" class="on" id="tabOp" onclick="setMode('op')">Operator</button>
     <button type="button" id="tabAdv" onclick="setMode('adv')">Advanced</button>
   </nav>
   <div class="top-right">
-    <div class="andon bad" id="camAndon">
-      <span class="dot bad" id="camDot"></span>
-      <span class="lbl">CAMERA</span>
-      <span class="val" id="camStat">Checking</span>
-    </div>
+    <div class="andon bad" id="camAndon"><span class="dot bad" id="camDot"></span><span class="lbl">Camera</span><span class="val" id="camStat">Checking</span></div>
     <div class="userchip" id="homeRoleLine">Signed in</div>
   </div>
 </header>
 <div id="advancedPane"><iframe id="advFrame" title="Advanced tools"></iframe></div>
+<div class="frame">
+<nav class="rail" aria-label="Station menu">
+  <button type="button" data-screen="home" aria-current="page" onclick="showScreen('home')"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Station</button>
+  <h2>Inspect</h2>
+  <button type="button" data-screen="yolo" onclick="openAnalyze('yolo')"><svg class="icon" aria-hidden="true"><use href="#i-photo"/></svg>YOLO analyze</button>
+  <button type="button" data-screen="dfine" onclick="openAnalyze('dfine')"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>D-FINE analyze</button>
+  <button type="button" data-screen="live" onclick="showScreen('live')"><svg class="icon" aria-hidden="true"><use href="#i-live"/></svg>Live capture</button>
+  <button type="button" data-screen="video" onclick="showScreen('video')"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg>Inspect video</button>
+  <h2>Parts</h2>
+  <button type="button" data-screen="dino" onclick="openDinoAdd()"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add new part</button>
+  <button type="button" data-screen="dinomanage" onclick="openDinoManage()"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Part management</button>
+  <h2>Setup</h2>
+  <button type="button" data-screen="projects" onclick="showScreen('projects')"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Project list</button>
+  <button type="button" data-screen="cameras" onclick="showScreen('cameras')"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Camera simulator</button>
+  <h2>Training</h2>
+  <a href="/platform"><svg class="icon" aria-hidden="true"><use href="#i-graph"/></svg>AI Training Platform</a>
+  <button type="button" data-screen="annotate" onclick="showScreen('annotate')"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>Annotate</button>
+  <button type="button" data-screen="training" onclick="showScreen('training')"><svg class="icon" aria-hidden="true"><use href="#i-tune"/></svg>Training configuration</button>
+</nav>
 <div class="wrap">
-  <div id="homeScreen">
-    <h1 class="page-title">Station</h1>
-    <p class="lede">Select a task. YOLO inspection uses production checkpoints 1–29. D-FINE inspection is a separate option and uses the trained D-FINE weights.</p>
+  <div id="homeScreen" class="screen">
+    <div class="head"><h1>Station</h1><p class="lede">Choose how you want to inspect. YOLO uses production checkpoints 1–29. D-FINE is separate and uses its own trained model.</p></div>
+    <div class="dash big">
+      <button class="tile" onclick="openAnalyze('yolo')"><svg class="icon" aria-hidden="true"><use href="#i-photo"/></svg><b>YOLO analyze</b><span>Check one Left, Top or Right photo with the YOLO offline or hybrid model.</span></button>
+      <button class="tile" onclick="openAnalyze('dfine')"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><b>D-FINE analyze</b><span>Check one photo with the trained D-FINE model. It works separately from YOLO.</span></button>
+      <button class="tile" onclick="showScreen('live')"><svg class="icon" aria-hidden="true"><use href="#i-live"/></svg><b>Live capture</b><span>The barcode camera triggers Left, Top and Right, then the chosen engine inspects.</span></button>
+      <button class="tile" onclick="showScreen('video')"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg><b>Inspect video</b><span>Check a line video frame by frame and play the result.</span></button>
+    </div>
+    <h3 class="group">Parts and setup</h3>
     <div class="dash">
-      <button class="tile primary" onclick="openAnalyze('yolo')">
-        <span class="ico">▣</span>
-        <span class="kicker">YOLO inspect</span>
-        <span class="title">YOLO analyze</span>
-        <span class="desc">Upload an LHS, TOP, or RHS still. Run the YOLO offline or hybrid model and review Present / Missing / Not Detected.</span>
-      </button>
-      <button class="tile" onclick="openAnalyze('dfine')">
-        <span class="ico">▣</span>
-        <span class="kicker">D-FINE inspect</span>
-        <span class="title">D-FINE analyze</span>
-        <span class="desc">Upload a still and run the trained D-FINE weights. This path is separate from YOLO.</span>
-      </button>
-      <button class="tile" onclick="showScreen('live')">
-        <span class="ico">●</span>
-        <span class="kicker">Line camera</span>
-        <span class="title">Live capture</span>
-        <span class="desc">Barcode camera triggers Left, Top, and Right capture, then the selected engine inspects.</span>
-      </button>
-      <button class="tile" onclick="showScreen('projects')">
-        <span class="ico">☰</span>
-        <span class="kicker">Projects</span>
-        <span class="title">Project list</span>
-        <span class="desc">Create, open, save, copy, import, and export inspection projects. Station inspection stays available.</span>
-      </button>
-      <button class="tile" onclick="showScreen('training')">
-        <span class="ico">▦</span>
-        <span class="kicker">Training</span>
-        <span class="title">Training configuration</span>
-        <span class="desc">Prepare a future training configuration. This screen does not train a model.</span>
-      </button>
-      <button class="tile" onclick="showScreen('annotate')">
-        <span class="ico">✎</span>
-        <span class="kicker">Dataset</span>
-        <span class="title">Annotate</span>
-        <span class="desc">Draw and review manual boxes for the open project. This does not inspect or score a cycle.</span>
-      </button>
-      <button class="tile" onclick="location.href='/platform'">
-        <span class="ico">⇪</span>
-        <span class="kicker">Dataset</span>
-        <span class="title">AI Training Platform</span>
-        <span class="desc">Import, organise, and split datasets, and see progress across projects.</span>
-      </button>
-      <button class="tile" onclick="showScreen('cameras')">
-        <span class="ico">◎</span>
-        <span class="kicker">Simulation</span>
-        <span class="title">Camera simulator</span>
-        <span class="desc">Folder playback for R1 (CAM-03) and R2 (CAM-04). This is not a physical Basler camera.</span>
-      </button>
-      <button class="tile" onclick="showScreen('video')">
-        <span class="ico">▶</span>
-        <span class="kicker">Video</span>
-        <span class="title">Inspect video</span>
-        <span class="desc">Upload an LHS, TOP, or RHS line video. The software samples frames and returns a playable result.</span>
-      </button>
-      <button class="tile" onclick="openDinoAdd()">
-        <span class="ico">+</span>
-        <span class="kicker">New part</span>
-        <span class="title">Add new part</span>
-        <span class="desc">Register a part with 25 labeled photos. Does not retrain or replace checkpoints 1–29.</span>
-      </button>
-      <button class="tile" onclick="openDinoManage()">
-        <span class="ico">☰</span>
-        <span class="kicker">Registry</span>
-        <span class="title">Part management</span>
-        <span class="desc">Activate or archive hybrid parts for a camera view. Line weights stay unchanged.</span>
-      </button>
+      <button class="tile" onclick="openDinoAdd()"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><b>Add new part</b><span>Register a part with 25 labeled photos. Checkpoints 1–29 stay as they are.</span></button>
+      <button class="tile" onclick="openDinoManage()"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><b>Part management</b><span>Activate, archive or delete hybrid parts of a camera view.</span></button>
+      <button class="tile" onclick="showScreen('projects')"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><b>Project list</b><span>Create, open, copy, import and export inspection projects.</span></button>
+      <button class="tile" onclick="showScreen('cameras')"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><b>Camera simulator</b><span>Folder playback for R1 (CAM-03) and R2 (CAM-04). Not a physical Basler camera.</span></button>
+    </div>
+    <h3 class="group">Training</h3>
+    <div class="dash">
+      <a class="tile" href="/platform"><svg class="icon" aria-hidden="true"><use href="#i-graph"/></svg><b>AI Training Platform</b><span>Upload photos, annotate, train a model and use it here.</span></a>
+      <button class="tile" onclick="showScreen('annotate')"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg><b>Annotate</b><span>Draw and review boxes by hand in the open project.</span></button>
+      <button class="tile" onclick="showScreen('training')"><svg class="icon" aria-hidden="true"><use href="#i-tune"/></svg><b>Training configuration</b><span>Prepare a training configuration. This screen does not train a model.</span></button>
     </div>
   </div>
 
   <div id="trainingScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Training configuration</h2>
+    <div class="head"><h2>Training configuration</h2>
     <p class="meta">To train a D-FINE model, use <a href="/platform#training">Model Training</a> on the dataset platform.</p>
-    <p class="meta">Training execution is not available in this development phase.</p>
+    <p class="meta">Training execution is not available in this development phase.</p></div>
     <div id="trainMsg"></div>
-    <button class="btn small btn-sec" type="button" onclick="trainShowOverview()">Show overview</button>
-    <button class="btn small btn-sec" type="button" onclick="trainShowEnvironment()">Check environment</button>
+    <div class="panel"><h3>Overview</h3>
+    <div class="row">    <button class="btn small btn-sec" type="button" onclick="trainShowOverview()">Show overview</button>
+    <button class="btn small btn-sec" type="button" onclick="trainShowEnvironment()">Check environment</button></div>
     <p class="meta" id="trainOverview" style="white-space:pre-line"></p>
     <p class="meta" id="trainEnvironment" style="white-space:pre-line"></p>
-    <div id="trainList"></div>
-    <div id="trainEditor" class="screen" style="margin-top:8px">
-      <b>Configuration editor</b>
-      <div class="row">
-        <input id="trainName" type="text" maxlength="80" placeholder="Configuration name">
-        <select id="trainTrainer" onchange="trainRenderArchitectures()"></select>
-        <select id="trainArchitecture"></select>
-        <select id="trainDataset" onchange="trainShowClasses()"></select>
-      </div>
-      <div class="row">
-        <input id="trainWidth" type="number" value="640" placeholder="Width">
-        <input id="trainHeight" type="number" value="640" placeholder="Height">
-        <input id="trainBatch" type="number" value="4" placeholder="Batch size">
-        <input id="trainEpochs" type="number" value="20" placeholder="Epochs">
-        <input id="trainRate" type="number" value="0.001" step="0.0001" placeholder="Learning rate">
-      </div>
-      <div class="row">
-        <select id="trainOptimizer"></select>
-        <select id="trainScheduler"></select>
-        <input id="trainDecay" type="number" value="0.0005" step="0.0001" placeholder="Weight decay">
-        <input id="trainWarmup" type="number" value="1" placeholder="Warmup epochs">
-        <input id="trainSeed" type="number" value="7" placeholder="Seed">
-      </div>
-      <div class="row">
-        <select id="trainPrecision"><option value="off">Mixed precision off</option><option value="fp16">fp16</option></select>
-        <select id="trainDevice"><option value="auto">Device auto</option><option value="cpu">CPU</option><option value="cuda">CUDA</option></select>
-        <input id="trainWorkers" type="number" value="2" placeholder="Workers">
-        <input id="trainCheckpoint" type="number" value="5" placeholder="Checkpoint interval">
-        <input id="trainValidation" type="number" value="1" placeholder="Validation interval">
-      </div>
-      <div class="row">
-        <label class="meta"><input id="trainStop" type="checkbox"> Early stopping</label>
-        <input id="trainPatience" type="number" value="5" placeholder="Patience">
+    <div id="trainList"></div></div>
+    <div id="trainEditor" class="panel">
+      <h3>Configuration editor</h3>
+      <div class="form">
+        <label>Configuration name <input id="trainName" type="text" maxlength="80"></label>
+        <label>Trainer <select id="trainTrainer" onchange="trainRenderArchitectures()"></select></label>
+        <label>Model <select id="trainArchitecture"></select></label>
+        <label>Dataset <select id="trainDataset" onchange="trainShowClasses()"></select></label>
+        <label>Width <input id="trainWidth" type="number" value="640"></label>
+        <label>Height <input id="trainHeight" type="number" value="640"></label>
+        <label>Batch size <input id="trainBatch" type="number" value="4"></label>
+        <label>Epochs <input id="trainEpochs" type="number" value="20"></label>
+        <label>Learning rate <input id="trainRate" type="number" value="0.001" step="0.0001"></label>
+        <label>Optimizer <select id="trainOptimizer"></select></label>
+        <label>Scheduler <select id="trainScheduler"></select></label>
+        <label>Weight decay <input id="trainDecay" type="number" value="0.0005" step="0.0001"></label>
+        <label>Warmup epochs <input id="trainWarmup" type="number" value="1"></label>
+        <label>Seed <input id="trainSeed" type="number" value="7"></label>
+        <label>Mixed precision <select id="trainPrecision"><option value="off">Off</option><option value="fp16">fp16</option></select></label>
+        <label>Device <select id="trainDevice"><option value="auto">Auto</option><option value="cpu">CPU</option><option value="cuda">CUDA</option></select></label>
+        <label>Workers <input id="trainWorkers" type="number" value="2"></label>
+        <label>Checkpoint interval <input id="trainCheckpoint" type="number" value="5"></label>
+        <label>Validation interval <input id="trainValidation" type="number" value="1"></label>
+        <label><input id="trainStop" type="checkbox"> Early stopping</label>
+        <label>Patience <input id="trainPatience" type="number" value="5"></label>
       </div>
       <p class="meta" id="trainClasses" style="white-space:pre-line"></p>
       <div class="row">
@@ -335,45 +126,47 @@ body.mode-adv #advancedPane{display:block}
     <p class="meta" id="trainDetail" style="white-space:pre-line"></p>
     <div id="trainRevisions"></div>
     <p class="meta" id="trainPreflightResult" style="white-space:pre-line"></p>
-    <h3>Training jobs</h3>
+    <div class="panel"><h3>Training jobs</h3>
     <p class="meta">Training execution is not available in this development phase. Jobs are created for configuration validation and queue-management testing only.</p>
     <p class="meta">Running, Failed, and Completed are unsupported future capabilities.</p>
     <button class="btn small btn-sec" type="button" onclick="jobShowDashboard()">Show jobs</button>
     <p class="meta" id="jobDashboard" style="white-space:pre-line"></p>
     <div id="jobEditActions">
       <div class="row">
-        <select id="jobConfiguration"></select>
-        <select id="jobPriority">
+        <label>Configuration <select id="jobConfiguration"></select></label>
+        <label>Priority <select id="jobPriority">
           <option value="low">Low</option>
           <option value="normal" selected>Normal</option>
           <option value="high">High</option>
           <option value="critical">Critical</option>
-        </select>
+        </select></label>
         <button class="btn small btn-main" type="button" onclick="jobCreate()">Create job</button>
       </div>
     </div>
     <div id="jobList"></div>
     <p class="meta" id="jobQueue" style="white-space:pre-line"></p>
     <p class="meta" id="jobDetail" style="white-space:pre-line"></p>
-    <h3>Training execution architecture</h3>
+    </div>
+    <div class="panel"><h3>Training execution architecture</h3>
     <p class="meta">Real training execution is disabled. This phase implements execution infrastructure and simulation-only lifecycle testing.</p>
     <button class="btn small btn-sec" type="button" onclick="executionShow()">Show execution</button>
     <p class="meta" id="executionStatus" style="white-space:pre-line"></p>
     <div id="executionSim"></div>
-    <h3>Model packages</h3>
+    </div>
+    <div class="panel"><h3>Model packages</h3>
     <p class="meta">Model packages describe family and outputs. Registration does not train a model or run inference.</p>
     <p class="meta">YOLO-style is a model family. Its implementation licence is not approved for commercial use until it is verified separately.</p>
     <button class="btn small btn-sec" type="button" onclick="modelShow()">Show models</button>
     <p class="meta" id="modelStatus" style="white-space:pre-line"></p>
+    </div>
   </div>
 
   <div id="annotateScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Annotate</h2>
+    <div class="head"><h2>Annotate</h2>
     <p class="meta">Manual boxes are stored in the open project. SAM 2.1 can preview a mask from points or a box. A preview stays temporary until you keep it, and a kept mask is a draft until you accept it.</p>
-    <p class="meta" id="annSamStatus">SAM 2.1 is not loaded.</p>
+    <p class="meta" id="annSamStatus">SAM 2.1 is not loaded.</p></div>
     <div id="annMsg"></div>
-    <div id="annUnsaved" class="screen hidden" style="margin-top:8px">
+    <div id="annUnsaved" class="panel hidden">
       <p class="meta" id="annUnsavedText"></p>
       <div class="row">
         <button class="btn small btn-main" type="button" onclick="annDiscardUnsaved()">Discard unsaved boxes</button>
@@ -382,88 +175,8 @@ body.mode-adv #advancedPane{display:block}
     </div>
     <div class="ann-layout">
       <div class="ann-side">
+        <div class="panel"><h3>Images</h3>
         <label>Dataset <select id="annDataset" onchange="annDatasetChanged(this.value)"></select></label>
-        <div class="row">
-          <input type="text" id="annDatasetName" placeholder="Dataset name">
-          <select id="annDatasetView"><option>RHS</option><option>LHS</option><option>TOP</option></select>
-          <button class="btn small btn-sec" type="button" onclick="annCreateDataset()">Create dataset</button>
-        </div>
-        <div class="row">
-          <select id="annSplit"><option value="capture">capture</option><option value="train">train</option><option value="valid">valid</option><option value="test">test</option></select>
-          <input type="file" id="annFile" accept="image/*">
-          <button class="btn small btn-sec" type="button" onclick="annUpload()">Add image</button>
-        </div>
-        <div class="screen" id="annImport" style="margin-top:8px">
-          <b>Import existing dataset</b>
-          <p class="meta">Copy RHS Roboflow images into this project as draft boxes. The original files stay unchanged.</p>
-          <button class="btn small btn-sec" type="button" onclick="annPreviewImport()">Select RHS Roboflow</button>
-          <p class="meta" id="annImportSummary" style="white-space:pre-line"></p>
-          <div class="row" id="annImportActions"></div>
-        </div>
-        <div class="screen" id="annExport" style="margin-top:8px">
-          <b>COCO export</b>
-          <p class="meta">Export accepted annotations for the selected dataset. Drafts and rejected boxes stay in the project.</p>
-          <button class="btn small btn-sec" type="button" onclick="annPreviewExport()">Preview COCO export</button>
-          <p class="meta" id="annExportSummary" style="white-space:pre-line"></p>
-          <div class="row" id="annExportActions"></div>
-        </div>
-        <div class="screen" id="annQuality" style="margin-top:8px">
-          <b>Dataset quality review</b>
-          <p class="meta">Inspect whether accepted annotations are structurally ready for further preparation. This review does not change boxes, images, or status.</p>
-          <button class="btn small btn-sec" type="button" onclick="annReviewQuality()">Review dataset quality</button>
-          <p class="meta" id="annQualitySummary" style="white-space:pre-line"></p>
-          <div class="row" id="annQualityActions"></div>
-          <div id="annQualityImages"></div>
-        </div>
-        <div class="screen" id="annTraining" style="margin-top:8px">
-          <b>Training dataset readiness</b>
-          <p class="meta">Inspect every dataset in this project before preparing a training set. This assessment does not change boxes, images, or status, and it does not select a dataset.</p>
-          <button class="btn small btn-sec" type="button" onclick="annAssessTraining()">Assess training readiness</button>
-          <p class="meta" id="annTrainingSummary" style="white-space:pre-line"></p>
-          <div class="row" id="annTrainingActions"></div>
-        </div>
-        <div class="screen" id="annBuilder" style="margin-top:8px">
-          <b>Training dataset builder</b>
-          <p class="meta">Prepare a YOLO dataset from accepted annotations in the selected dataset. Drafts, rejected boxes, and capture images stay out. This does not train a model.</p>
-          <button class="btn small btn-sec" type="button" onclick="annPreviewDataset()">Preview dataset</button>
-          <p class="meta" id="annBuilderSummary" style="white-space:pre-line"></p>
-          <div class="row" id="annBuilderActions"></div>
-          <div id="annBuilderVersions"></div>
-        </div>
-        <div class="screen" id="annCocoMaster" style="margin-top:8px">
-          <b>COCO master version</b>
-          <p class="meta">Publish one immutable COCO version for both trainers. YOLO text and the D-FINE COCO reference are derived from that version. A published version cannot be edited. This does not train a model.</p>
-          <label class="meta">Version name
-            <input id="annMasterName" type="text" maxlength="80" placeholder="Comparison set">
-          </label>
-          <label class="meta">Split
-            <select id="annMasterSplit">
-              <option value="preserve">Keep the current train, validation, and test assignments</option>
-              <option value="seeded">Create a seeded split</option>
-            </select>
-          </label>
-          <label class="meta">Seed
-            <input id="annMasterSeed" type="number" min="0" step="1" value="17">
-          </label>
-          <div class="row">
-            <button class="btn small btn-sec" type="button" onclick="annValidateMaster()">Validate master</button>
-            <button class="btn small btn-main" type="button" onclick="annPublishMaster()">Publish version</button>
-          </div>
-          <p class="meta" id="annMasterSummary" style="white-space:pre-line"></p>
-          <div id="annMasterList"></div>
-        </div>
-        <div class="screen" id="annVersions" style="margin-top:8px">
-          <b>Training dataset versions</b>
-          <p class="meta">Review generated dataset versions, compare them, and choose one verified version for later training preparation. This does not train a model, load weights, or change annotations.</p>
-          <button class="btn small btn-sec" type="button" onclick="annLoadVersions()">Show versions</button>
-          <p class="meta" id="annVersionSummary" style="white-space:pre-line"></p>
-          <div id="annVersionList"></div>
-          <div class="row" id="annVersionComparePick"></div>
-          <p class="meta" id="annVersionDetails" style="white-space:pre-line"></p>
-          <label class="meta">Archive reason
-            <input id="annArchiveReason" type="text" maxlength="240" placeholder="Why this version is archived">
-          </label>
-        </div>
         <div class="ann-filters" id="annFilters">
           <button class="btn small btn-sec" type="button" data-ann-filter="all" onclick="annSetFilter('all')">All</button>
           <button class="btn small btn-ghost" type="button" data-ann-filter="draft" onclick="annSetFilter('draft')">Draft</button>
@@ -474,8 +187,94 @@ body.mode-adv #advancedPane{display:block}
         </div>
         <p class="meta" id="annFilterSummary">Review filters do not change annotation status.</p>
         <div id="annImages"></div>
+        </div>
+        <details class="panel"><summary>Create a dataset</summary>
+        <div class="row">
+          <label>Dataset name <input type="text" id="annDatasetName"></label>
+          <label>Camera view <select id="annDatasetView"><option>RHS</option><option>LHS</option><option>TOP</option></select></label>
+          <button class="btn small btn-sec" type="button" onclick="annCreateDataset()">Create dataset</button>
+        </div>
+        </details>
+        <details class="panel"><summary>Add an image</summary>
+        <div class="row">
+          <label>Part of the dataset <select id="annSplit"><option value="capture">capture</option><option value="train">train</option><option value="valid">valid</option><option value="test">test</option></select></label>
+          <label>Photo <input type="file" id="annFile" accept="image/*"></label>
+          <button class="btn small btn-sec" type="button" onclick="annUpload()">Add image</button>
+        </div>
+        </details>
+        <details class="panel" id="annImport">
+          <summary>Import existing dataset</summary>
+          <p class="meta">Copy RHS Roboflow images into this project as draft boxes. The original files stay unchanged.</p>
+          <button class="btn small btn-sec" type="button" onclick="annPreviewImport()">Select RHS Roboflow</button>
+          <p class="meta" id="annImportSummary" style="white-space:pre-line"></p>
+          <div class="row" id="annImportActions"></div>
+        </details>
+        <details class="panel" id="annExport">
+          <summary>COCO export</summary>
+          <p class="meta">Export accepted annotations for the selected dataset. Drafts and rejected boxes stay in the project.</p>
+          <button class="btn small btn-sec" type="button" onclick="annPreviewExport()">Preview COCO export</button>
+          <p class="meta" id="annExportSummary" style="white-space:pre-line"></p>
+          <div class="row" id="annExportActions"></div>
+        </details>
+        <details class="panel" id="annQuality">
+          <summary>Dataset quality review</summary>
+          <p class="meta">Inspect whether accepted annotations are structurally ready for further preparation. This review does not change boxes, images, or status.</p>
+          <button class="btn small btn-sec" type="button" onclick="annReviewQuality()">Review dataset quality</button>
+          <p class="meta" id="annQualitySummary" style="white-space:pre-line"></p>
+          <div class="row" id="annQualityActions"></div>
+          <div id="annQualityImages"></div>
+        </details>
+        <details class="panel" id="annTraining">
+          <summary>Training dataset readiness</summary>
+          <p class="meta">Inspect every dataset in this project before preparing a training set. This assessment does not change boxes, images, or status, and it does not select a dataset.</p>
+          <button class="btn small btn-sec" type="button" onclick="annAssessTraining()">Assess training readiness</button>
+          <p class="meta" id="annTrainingSummary" style="white-space:pre-line"></p>
+          <div class="row" id="annTrainingActions"></div>
+        </details>
+        <details class="panel" id="annBuilder">
+          <summary>Training dataset builder</summary>
+          <p class="meta">Prepare a YOLO dataset from accepted annotations in the selected dataset. Drafts, rejected boxes, and capture images stay out. This does not train a model.</p>
+          <button class="btn small btn-sec" type="button" onclick="annPreviewDataset()">Preview dataset</button>
+          <p class="meta" id="annBuilderSummary" style="white-space:pre-line"></p>
+          <div class="row" id="annBuilderActions"></div>
+          <div id="annBuilderVersions"></div>
+        </details>
+        <details class="panel" id="annCocoMaster">
+          <summary>COCO master version</summary>
+          <p class="meta">Publish one immutable COCO version for both trainers. YOLO text and the D-FINE COCO reference are derived from that version. A published version cannot be edited. This does not train a model.</p>
+          <label>Version name
+            <input id="annMasterName" type="text" maxlength="80" placeholder="Comparison set">
+          </label>
+          <label>Split
+            <select id="annMasterSplit">
+              <option value="preserve">Keep the current train, validation, and test assignments</option>
+              <option value="seeded">Create a seeded split</option>
+            </select>
+          </label>
+          <label>Seed
+            <input id="annMasterSeed" type="number" min="0" step="1" value="17">
+          </label>
+          <div class="row">
+            <button class="btn small btn-sec" type="button" onclick="annValidateMaster()">Validate master</button>
+            <button class="btn small btn-main" type="button" onclick="annPublishMaster()">Publish version</button>
+          </div>
+          <p class="meta" id="annMasterSummary" style="white-space:pre-line"></p>
+          <div id="annMasterList"></div>
+        </details>
+        <details class="panel" id="annVersions">
+          <summary>Training dataset versions</summary>
+          <p class="meta">Review generated dataset versions, compare them, and choose one verified version for later training preparation. This does not train a model, load weights, or change annotations.</p>
+          <button class="btn small btn-sec" type="button" onclick="annLoadVersions()">Show versions</button>
+          <p class="meta" id="annVersionSummary" style="white-space:pre-line"></p>
+          <div id="annVersionList"></div>
+          <div class="row" id="annVersionComparePick"></div>
+          <p class="meta" id="annVersionDetails" style="white-space:pre-line"></p>
+          <label>Archive reason
+            <input id="annArchiveReason" type="text" maxlength="240" placeholder="Why this version is archived">
+          </label>
+        </details>
       </div>
-      <div>
+      <div class="ann-main panel">
         <div class="row">
           <button class="btn small btn-main" type="button" id="annDrawBtn" onclick="annSetTool('draw')">Draw box</button>
           <button class="btn small btn-sec" type="button" id="annPanBtn" onclick="annSetTool('pan')">Pan</button>
@@ -501,14 +300,14 @@ body.mode-adv #advancedPane{display:block}
         </div>
         <div id="annStage"><canvas id="annCanvas"></canvas></div>
       </div>
-      <div class="ann-detail">
-        <b>Annotation</b>
+      <div class="ann-detail panel">
+        <h3>Annotation</h3>
         <label>Class <select id="annClass"></select></label>
         <div class="row">
-          <input type="number" id="annCx" step="0.001" min="0" max="1" placeholder="cx">
-          <input type="number" id="annCy" step="0.001" min="0" max="1" placeholder="cy">
-          <input type="number" id="annBw" step="0.001" min="0" max="1" placeholder="width">
-          <input type="number" id="annBh" step="0.001" min="0" max="1" placeholder="height">
+          <label class="quarter">Centre x <input type="number" id="annCx" step="0.001" min="0" max="1"></label>
+          <label class="quarter">Centre y <input type="number" id="annCy" step="0.001" min="0" max="1"></label>
+          <label class="quarter">Width <input type="number" id="annBw" step="0.001" min="0" max="1"></label>
+          <label class="quarter">Height <input type="number" id="annBh" step="0.001" min="0" max="1"></label>
           <button class="btn small btn-ghost" type="button" onclick="annApplyBox()">Apply box</button>
         </div>
         <p class="meta" id="annBoxMeta">Draw a box, then save or accept it.</p>
@@ -531,11 +330,10 @@ body.mode-adv #advancedPane{display:block}
   </div>
 
   <div id="camerasScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Camera simulator</h2>
-    <p class="msg err" style="font-weight:700">SIMULATION MODE — folder playback for two cameras. This is not a physical Basler camera.</p>
-    <div class="screen" style="margin-top:12px;border-color:#1d4ed8">
-      <b>PHYSICAL CAMERA MODE</b>
+    <div class="head"><h2>Camera simulator</h2></div>
+    <p class="notice">SIMULATION MODE — folder playback for two cameras. This is not a physical Basler camera.</p>
+    <div class="cols panels"><div class="panel">
+      <h3>Physical camera mode</h3>
       <p class="meta" id="hubSummary">The .NET Camera Hub is a separate process. This panel shows hardware status only. It does not use the folder simulator.</p>
       <div class="row">
         <button class="btn small btn-main" onclick="hubArm(false)">Arm open project</button>
@@ -544,10 +342,11 @@ body.mode-adv #advancedPane{display:block}
       </div>
       <p class="meta" id="hubDetail"></p>
     </div>
-    <div class="screen" style="margin-top:12px">
-      <b>Checkpoint map</b>
+    <div class="panel">
+      <h3>Checkpoint map</h3>
       <p class="meta" id="cameraMapDetail" style="white-space:pre-line">Loading checkpoint map.</p>
-    </div>
+    </div></div>
+    <div class="panel"><h3>Folder playback</h3>
     <p class="meta" id="camSimSummary">R1 is CAM-03. R2 is CAM-04. Each image stays separate and uses the existing RHS checkpoints. Results are not fused.</p>
     <div class="row">
       <button class="btn small btn-main" onclick="camSimTrigger('manual')">Manual Trigger</button>
@@ -556,11 +355,12 @@ body.mode-adv #advancedPane{display:block}
       <button class="btn small btn-ghost" onclick="camSimAuto(false)">Stop Automatic Trigger</button>
       <button class="btn small btn-ghost" onclick="camSimReset()">Reset Simulator</button>
     </div>
-    <div class="row" id="camSimCards"></div>
+    <div class="cols" id="camSimCards"></div>
     <p class="meta" id="camSimCycle"></p>
     <div id="camSimMsg"></div>
-    <div class="screen" id="cycleViewer" style="margin-top:12px">
-      <b>Cycle observations</b>
+    </div>
+    <div class="panel" id="cycleViewer">
+      <h3>Cycle observations</h3>
       <p class="meta">Stored R1 and R2 checkpoint rows for one cycle. Status differences are highlighted. No combined verdict is calculated.</p>
       <div class="row">
         <input type="text" id="cycleViewId" placeholder="Cycle ID">
@@ -569,381 +369,252 @@ body.mode-adv #advancedPane{display:block}
       <p class="meta" id="cycleViewSummary" style="white-space:pre-line">Select a cycle to view observations.</p>
       <div id="cycleViewMsg"></div>
       <div class="pair" id="cycleViewPanels"></div>
-      <div id="cycleViewCompare" style="margin-top:12px;overflow-x:auto"></div>
+      <div id="cycleViewCompare" class="tablebox"></div>
     </div>
   </div>
 
   <div id="projectsScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Projects</h2>
-    <p class="meta" id="pmRoot"></p>
-    <div class="row">
-      <input type="text" id="pmName" placeholder="Project name">
-      <input type="text" id="pmDesc" placeholder="Description">
-      <button class="btn small btn-main" onclick="pmCreate()">New project</button>
-    </div>
-    <div class="row">
-      <input type="text" id="pmRename" placeholder="New name">
-      <button class="btn small btn-sec" onclick="pmRename()">Rename</button>
-      <button class="btn small btn-sec" onclick="pmDuplicate()">Save as copy</button>
-      <button class="btn small btn-sec" onclick="pmSave()">Save</button>
-      <button class="btn small btn-ghost" onclick="pmClose(false)">Close</button>
-      <button class="btn small btn-ghost" onclick="pmClose(true)">Discard and close</button>
-    </div>
-    <div class="row">
-      <input type="text" id="pmEditDesc" placeholder="Description of the open project">
-      <button class="btn small btn-sec" onclick="pmUpdate()">Update description</button>
-      <button class="btn small btn-ghost" onclick="pmRecover()">Restore latest backup</button>
-    </div>
-    <div class="row">
-      <input type="file" id="pmFile" accept=".aiepkg,.zip">
-      <input type="text" id="pmImportName" placeholder="Import under a new name">
-      <button class="btn small btn-sec" onclick="pmImport()">Import package</button>
-      <button class="btn small btn-sec" onclick="pmExport()">Export package</button>
-      <button class="btn small btn-warn" onclick="pmDelete()">Delete</button>
-    </div>
-    <p class="meta">Delete asks for the project name. Export leaves out locks, secrets, and backups. Station inspection still runs when no project is open.</p>
-    <table><thead><tr><th>Name</th><th>ID</th><th>Description</th><th>Created</th><th>Modified</th><th>Opened</th><th>Status</th><th>Tools</th><th>Models</th><th></th></tr></thead>
-    <tbody id="pmTable"></tbody></table>
+    <div class="head"><h2>Projects</h2><p class="meta" id="pmRoot"></p></div>
     <div id="pmMsg"></div>
+    <div class="panel"><h3>All projects</h3>
+      <div class="tablebox" data-empty="No projects yet. Create one below."><table><thead><tr><th>Name</th><th>ID</th><th>Description</th><th>Created</th><th>Modified</th><th>Opened</th><th>Status</th><th>Tools</th><th>Models</th><th></th></tr></thead>
+      <tbody id="pmTable"></tbody></table></div>
+    </div>
+    <div class="pair panels">
+      <div class="panel"><h3>Create a project</h3>
+        <label>Project name <input type="text" id="pmName"></label>
+        <label>Description <input type="text" id="pmDesc"></label>
+        <button class="btn btn-main" onclick="pmCreate()">New project</button>
+      </div>
+      <div class="panel"><h3>Import or export</h3>
+        <label>Project package <input type="file" id="pmFile" accept=".aiepkg,.zip"></label>
+        <label>Import under a new name <input type="text" id="pmImportName" placeholder="Optional"></label>
+        <div class="row"><button class="btn btn-sec" onclick="pmImport()">Import package</button><button class="btn btn-sec" onclick="pmExport()">Export package</button></div>
+        <p class="meta">Export leaves out locks, secrets, and backups.</p>
+      </div>
+      <div class="panel"><h3>Open project</h3>
+        <label>New name <input type="text" id="pmRename"></label>
+        <div class="row"><button class="btn btn-sec" onclick="pmRename()">Rename</button><button class="btn btn-sec" onclick="pmDuplicate()">Save as copy</button></div>
+        <label>Description <input type="text" id="pmEditDesc"></label>
+        <button class="btn btn-sec" onclick="pmUpdate()">Update description</button>
+      </div>
+      <div class="panel"><h3>Save, close or restore</h3>
+        <div class="row"><button class="btn btn-sec" onclick="pmSave()">Save</button><button class="btn btn-ghost" onclick="pmClose(false)">Close</button><button class="btn btn-ghost" onclick="pmClose(true)">Discard and close</button></div>
+        <div class="row"><button class="btn btn-ghost" onclick="pmRecover()">Restore latest backup</button><button class="btn btn-fail" onclick="pmDelete()">Delete</button></div>
+        <p class="meta">Delete asks for the project name. Station inspection still runs when no project is open.</p>
+      </div>
+    </div>
   </div>
 
   <div id="toolsScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Hybrid model</h2>
-    <p class="meta">Hybrid model = Florence + DINOv2. They sit beside the <b>offline model</b> and do not replace checkpoints 1–29.</p>
-    <div class="pair">
-      <div class="screen">
-        <h3>Florence (hybrid)</h3>
-        <p class="meta">Open-vocabulary boxes + caption. Use to see what the image contains. Experimental — not the production PASS/FAIL path.</p>
+    <div class="head"><h2>Hybrid model</h2><p class="meta">Hybrid model = Florence + DINOv2. They sit beside the <b>offline model</b> and do not replace checkpoints 1–29.</p></div>
+    <div class="cols">
+      <div class="panel"><h3>Florence (hybrid)</h3>
+        <p class="meta">Open-vocabulary boxes and a caption. Use it to see what the image contains. Experimental: it does not decide PASS or FAIL.</p>
         <button class="btn btn-sec" onclick="showScreen('florence')">Open Florence</button>
       </div>
-      <div class="screen">
-        <h3>DINOv2 (hybrid)</h3>
+      <div class="panel"><h3>DINOv2 (hybrid)</h3>
         <p class="meta">Register a new part with embeddings. No full retrain. Extra checkpoints from 30 upward at inspection time.</p>
-        <button class="btn btn-warn" onclick="openDinoAdd()">Add part with hybrid model</button>
-        <button class="btn small btn-ghost" style="margin-top:8px" onclick="openDinoManage()">Part management</button>
+        <div class="row"><button class="btn btn-main" onclick="openDinoAdd()">Add part with hybrid model</button><button class="btn btn-ghost" onclick="openDinoManage()">Part management</button></div>
       </div>
     </div>
   </div>
 
   <div id="florenceScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Hybrid model — Florence</h2>
-    <p class="meta">Load Florence, upload an image, run open-vocab detection. Compare with the <b>offline model</b> on the same photo if you want. Production inspection is unchanged until you register a hybrid part or train the offline model.</p>
-    <div class="row">
-      <label>View <select id="flView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
-      <input type="file" id="flFile" accept="image/*">
+    <div class="head"><h2>Hybrid model: Florence</h2><p class="meta">Load Florence, choose an image and run the open-vocabulary detection. You can compare it with the <b>offline model</b> on the same photo. Production inspection does not change until you register a hybrid part or train the offline model.</p></div>
+    <div class="panel">
+      <div class="form"><label>View <select id="flView"><option value="LHS">Left (LHS)</option><option value="TOP">Top</option><option value="RHS">Right (RHS)</option></select></label><label class="two">Photo <input type="file" id="flFile" accept="image/*"></label>
+        <label><input type="checkbox" id="flBoxes" checked> Boxes</label><label><input type="checkbox" id="flCmp" checked> Compare offline model</label></div>
+      <div class="row"><button class="btn btn-main" onclick="flRun()">Run hybrid Florence</button><button class="btn btn-sec" onclick="flLoad()">Load hybrid Florence</button><button class="btn btn-ghost" onclick="flUnload()">Unload</button></div>
+      <div id="flLine" class="meta">Hybrid Florence: not loaded</div>
+      <div id="flMsg"></div>
     </div>
-    <div class="row">
-      <button class="btn small btn-sec" onclick="flLoad()">Load hybrid Florence</button>
-      <button class="btn small btn-ghost" onclick="flUnload()">Unload</button>
-      <button class="btn small btn-main" onclick="flRun()">Run hybrid Florence</button>
-      <label><input type="checkbox" id="flBoxes" checked> Boxes</label>
-      <label><input type="checkbox" id="flCmp" checked> Compare offline model</label>
-    </div>
-    <div id="flLine" class="meta">Hybrid Florence: not loaded</div>
-    <div class="pair">
-      <div><h4>Hybrid model (Florence)</h4><img id="flImg" alt=""></div>
-      <div><h4>Offline model</h4><img id="flYolo" alt=""></div>
+    <div class="pair panels">
+      <div class="panel"><h3>Hybrid model (Florence)</h3><div class="view" data-empty="No result yet"><img id="flImg" alt=""></div></div>
+      <div class="panel"><h3>Offline model</h3><div class="view" data-empty="No result yet"><img id="flYolo" alt=""></div></div>
     </div>
     <div id="flCaption" class="meta"></div>
-    <div id="flMsg"></div>
   </div>
 
   <div id="imageScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2 id="analyzeTitle">YOLO analyze</h2>
-    <p class="meta" id="analyzeHelp"><b>YOLO offline model</b> = local detection weights (<code>ws/best0-3.pt</code>). <b>Hybrid model</b> = YOLO + Florence + DINOv2. Checkpoints 1–29 stay in the result. D-FINE is a separate option.</p>
-    <div class="row">
-      <label>Engine
-        <select id="analyzeEngine" onchange="syncAnalyzeEngine()">
-          <option value="yolo">YOLO inspection / analyze</option>
-          <option value="dfine">D-FINE inspection / analyze</option>
-        </select>
-      </label>
-      <label>View <select id="imgView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
-      <label id="analyzeModeWrap">Mode
-        <select id="analyzeMode">
-          <option value="offline">Offline model</option>
-          <option value="hybrid">Hybrid model (Florence + DINOv2)</option>
-        </select>
-      </label>
-      <input type="file" id="imgFile" accept="image/*">
-      <button class="btn small btn-main" onclick="runAnalyze()">Analyze</button>
+    <div class="head"><h2 id="analyzeTitle">YOLO analyze</h2><p class="meta" id="analyzeHelp"><b>YOLO offline model</b> = local detection weights (<code>ws/best0-3.pt</code>). <b>Hybrid model</b> = YOLO + Florence + DINOv2. Checkpoints 1–29 stay in the result. D-FINE is a separate option.</p></div>
+    <div class="panel">
+      <div class="setup">
+        <label>Engine <select id="analyzeEngine" onchange="syncAnalyzeEngine()"><option value="yolo">YOLO inspection</option><option value="dfine">D-FINE inspection</option></select></label>
+        <label>Camera view <select id="imgView"><option value="LHS">Left (LHS)</option><option value="TOP">Top</option><option value="RHS">Right (RHS)</option></select></label>
+        <label id="analyzeModeWrap">Mode <select id="analyzeMode"><option value="offline">Offline model</option><option value="hybrid">Hybrid model (Florence + DINOv2)</option></select></label>
+        <label>Photo <input type="file" id="imgFile" accept="image/*"></label>
+        <button class="btn btn-main" onclick="runAnalyze()">Analyze</button>
+      </div>
     </div>
-    <div class="row">
-      <button class="btn small btn-warn" onclick="openDinoAdd()">Add new part</button>
+    <div class="inspect">
+      <div class="panel"><h3>Original</h3><div class="view" data-empty="Choose a photo above"><img id="origImg" alt=""></div></div>
+      <div class="panel"><h3>Output (part names and model)</h3><div class="view" data-empty="The result appears here"><img id="detImg" alt="" title="Zoom in" onclick="openZoom('detImg','Output')"></div>
+        <div class="row hidden" id="zoomInBtn"><button type="button" class="btn small btn-sec" onclick="openZoom('detImg','Output')">Zoom in</button></div>
+        <span class="meta hidden" id="zoomHint">Scroll to zoom. Drag to move around the part.</span></div>
+      <div class="panel result"><h3>Result</h3>
+        <div class="lamp" data-empty="No result yet"><div id="imgBanner" class="banner hidden"></div></div>
+        <div id="imgMsg"></div>
+        <div id="imgMeta" class="meta"></div>
+      </div>
     </div>
-    <div class="pair">
-      <div><h4>Original</h4><img id="origImg" alt=""></div>
-      <div><h4>Output (part names + model)</h4><img id="detImg" alt="" title="Zoom in" onclick="openZoom('detImg','Output')"></div>
+    <div class="panel"><h3>Parts</h3><div class="tablebox" data-empty="The found parts are listed here after Analyze."><table><thead><tr><th>Part</th><th>Status</th><th>Identified by</th></tr></thead>
+      <tbody id="partTable"></tbody></table></div></div>
+    <div class="panel"><h3>If the result is wrong</h3>
+      <label>Describe the mistake. It is saved for retraining and does not change the live model until you retrain and update. <textarea id="mistakeNotes" rows="2" placeholder="e.g. Handle bar LHS bolt is present but marked missing"></textarea></label>
+      <div class="row"><button class="btn btn-sec" onclick="submitMistake()">Report mistake</button><button class="btn btn-ghost" onclick="openDinoAdd()">Add new part</button></div>
     </div>
-    <div class="row">
-      <button type="button" class="btn small btn-sec hidden" id="zoomInBtn" onclick="openZoom('detImg','Output')">Zoom in</button>
-      <span class="meta hidden" id="zoomHint">Scroll to zoom. Drag to move around the part.</span>
-    </div>
-    <div id="imgBanner" class="banner hidden"></div>
-    <div id="imgMeta" class="meta"></div>
-    <table style="margin-top:12px"><thead><tr><th>Part</th><th>Status</th><th>Identified by</th></tr></thead>
-    <tbody id="partTable"></tbody></table>
-    <h3>If the result is wrong</h3>
-    <p class="meta">Describe the mistake. This is saved for retraining — it does not change the live model until you retrain/update.</p>
-    <textarea id="mistakeNotes" rows="3" style="width:100%;background:#0b1220;color:#e8eef8;border:1px solid #243049;border-radius:8px;padding:10px" placeholder="e.g. Handle bar LHS bolt is present but marked missing"></textarea>
-    <div class="row">
-      <button class="btn small btn-warn" onclick="submitMistake()">Report mistake</button>
-    </div>
-    <div id="imgMsg"></div>
   </div>
 
   <div id="videoScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Video inspection</h2>
-    <div class="row">
-      <label>View <select id="vidView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
-      <input type="file" id="vidFile" accept="video/*">
+    <div class="head"><h2>Video inspection</h2><p class="meta">Choose the camera view, then a line video. The inspection starts as soon as the video is chosen.</p></div>
+    <div class="panel"><div class="form"><label>Camera view <select id="vidView"><option value="LHS">Left (LHS)</option><option value="TOP">Top</option><option value="RHS">Right (RHS)</option></select></label><label class="two">Video <input type="file" id="vidFile" accept="video/*"></label></div></div>
+    <div class="inspect two-one">
+      <div class="panel"><h3>Video</h3><div class="view wide" data-empty="No video yet"><video id="vidPreview" controls></video></div><img id="vidStill" class="hidden" alt="Annotated frame"></div>
+      <div class="panel result"><h3>Result</h3><div class="lamp" data-empty="No result yet"><div id="vidBanner" class="banner hidden"></div></div><div id="vidMsg"></div><div id="vidMeta" class="meta"></div></div>
     </div>
-    <video id="vidPreview" controls></video>
-    <img id="vidStill" class="hidden" alt="Annotated frame">
-    <div id="vidBanner" class="banner hidden"></div>
-    <div id="vidMeta" class="meta"></div>
-    <div id="vidMsg"></div>
   </div>
 
   <div id="liveScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Live inspection</h2>
-    <p class="meta">Barcode camera blinks every 5 seconds. The <b>first</b> successful read sends one trigger to Left, Top, and Right. The same barcode is then ignored — no second signal. A different barcode starts a new cycle. YOLO and D-FINE inspection are separate options.</p>
-    <div class="row">
-      <label>Engine
-        <select id="liveEngine">
-          <option value="yolo">YOLO inspection</option>
-          <option value="dfine">D-FINE inspection</option>
-        </select>
-      </label>
-      <button class="btn small btn-sec" onclick="startLive()">Start station</button>
-      <button class="btn small btn-ghost" onclick="stopLive()">Stop</button>
-      <button class="btn small btn-warn" onclick="triggerStation(true)">Manual trigger</button>
-      <span class="andon" id="bcAndon"><span class="dot mid" id="bcDot"></span><span class="lbl">BARCODE</span><span class="val" id="bcStat">Idle</span></span>
+    <div class="head"><h2>Live inspection</h2><p class="meta">The barcode camera reads every 5 seconds. The <b>first</b> successful read sends one trigger to Left, Top, and Right. The same barcode is then ignored; a different barcode starts a new cycle.</p></div>
+    <div class="panel live-box">
+      <label>Engine <select id="liveEngine"><option value="yolo">YOLO inspection</option><option value="dfine">D-FINE inspection</option></select></label>
+      <button class="btn btn-main" onclick="startLive()">Start station</button>
+      <button class="btn btn-ghost" onclick="stopLive()">Stop</button>
+      <button class="btn btn-sec" onclick="triggerStation(true)">Manual trigger</button>
+      <span class="andon" id="bcAndon"><span class="dot mid" id="bcDot"></span><span class="lbl">Barcode</span><span class="val" id="bcStat">Idle</span></span>
+    </div>
+    <div id="liveMsg"></div>
+    <div class="cam-grid">
+      <div class="cam-cell" id="bcCell"><h4>Barcode (trigger)</h4><select id="camBarcode" aria-label="Barcode (trigger) camera"></select><div class="view" data-empty="No camera picture"><video id="vidBarcode" autoplay playsinline muted></video></div></div>
+      <div class="cam-cell"><h4>Left (LHS)</h4><select id="camLHS" aria-label="Left (LHS) camera"></select><div class="view" data-empty="No camera picture"><video id="vidLHS" autoplay playsinline muted></video></div></div>
+      <div class="cam-cell"><h4>Top</h4><select id="camTOP" aria-label="Top camera"></select><div class="view" data-empty="No camera picture"><video id="vidTOP" autoplay playsinline muted></video></div></div>
+      <div class="cam-cell"><h4>Right (RHS)</h4><select id="camRHS" aria-label="Right (RHS) camera"></select><div class="view" data-empty="No camera picture"><video id="vidRHS" autoplay playsinline muted></video></div></div>
     </div>
     <div class="cam-grid">
-      <div class="cam-cell" id="bcCell">
-        <h4>Barcode (trigger)</h4>
-        <select id="camBarcode"></select>
-        <video id="vidBarcode" autoplay playsinline muted></video>
-      </div>
-      <div class="cam-cell">
-        <h4>Left (LHS)</h4>
-        <select id="camLHS"></select>
-        <video id="vidLHS" autoplay playsinline muted></video>
-      </div>
-      <div class="cam-cell">
-        <h4>Top</h4>
-        <select id="camTOP"></select>
-        <video id="vidTOP" autoplay playsinline muted></video>
-      </div>
-      <div class="cam-cell">
-        <h4>Right (RHS)</h4>
-        <select id="camRHS"></select>
-        <video id="vidRHS" autoplay playsinline muted></video>
-      </div>
-    </div>
-    <div class="cam-grid" style="margin-top:12px">
-      <div class="cam-cell"><h4>LHS result</h4><img id="resLHS" alt=""></div>
-      <div class="cam-cell"><h4>TOP result</h4><img id="resTOP" alt=""></div>
-      <div class="cam-cell"><h4>RHS result</h4><img id="resRHS" alt=""></div>
-      <div class="cam-cell">
-        <h4>Station verdict</h4>
-        <div id="liveBanner" class="banner hidden"></div>
-        <div id="liveMeta" class="meta"></div>
-      </div>
+      <div class="cam-cell"><h4>Station verdict</h4><div class="lamp" data-empty="No cycle yet"><div id="liveBanner" class="banner hidden"></div></div><div id="liveMeta" class="meta"></div></div>
+      <div class="cam-cell"><h4>Left (LHS) result</h4><div class="view" data-empty="No result yet"><img id="resLHS" alt=""></div></div>
+      <div class="cam-cell"><h4>Top result</h4><div class="view" data-empty="No result yet"><img id="resTOP" alt=""></div></div>
+      <div class="cam-cell"><h4>Right (RHS) result</h4><div class="view" data-empty="No result yet"><img id="resRHS" alt=""></div></div>
     </div>
     <select id="camSelect" class="hidden"></select>
     <select id="liveView" class="hidden"><option>LHS</option></select>
     <img id="liveCap" class="hidden" alt="">
     <img id="liveDet" class="hidden" alt="">
     <video id="liveVideo" class="hidden" autoplay playsinline muted></video>
-    <div id="liveMsg"></div>
   </div>
 
   <div id="newpartScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Add new part (offline model train)</h2>
-    <div class="row">
-      <label>Part name <input type="text" id="npName" value="new_part_001"></label>
-      <label>View <select id="npView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
+    <div class="head"><h2>Add new part (offline model train)</h2><p class="meta">Upload photos, draw a box on the part, give it a <b>label</b>, train, then update the existing model.</p></div>
+    <div class="notice">At least <b>25 images of the same part</b> need a box and a label. After training, use <b>Update Existing Model</b> so production picks up the new part. Checkpoints 1–29 stay until you update.</div>
+    <div class="panel"><div class="form"><label class="two">Part name <input type="text" id="npName" value="new_part_001"></label><label>Camera view <select id="npView"><option value="LHS">Left (LHS)</option><option value="TOP">Top</option><option value="RHS">Right (RHS)</option></select></label></div></div>
+    <div class="steps panels" id="npSteps">
+      <button onclick="npStep(1)" aria-current="step">1 Upload</button><button onclick="npStep(2)">2 Draw / Label</button><button onclick="npStep(3)">3 Confirm</button><button onclick="npStep(4)">4 Train</button><button onclick="npStep(5)">5 Update</button>
     </div>
-    <p class="meta">Upload photos → draw a box on the part → assign a <b>label</b> → train → update the existing model.</p>
-    <div class="notice">Minimum <b>25 images of the same part</b> must be annotated (box) and labeled. Then train. After training, use <b>Update Existing Model</b> so production picks up the new part. Checkpoints 1–29 stay until you update.</div>
-    <div class="row">
-      <button class="btn small" onclick="npStep(1)">1 Upload</button>
-      <button class="btn small" onclick="npStep(2)">2 Draw / Label</button>
-      <button class="btn small" onclick="npStep(3)">3 Confirm</button>
-      <button class="btn small" onclick="npStep(4)">4 Train</button>
-      <button class="btn small" onclick="npStep(5)">5 Update</button>
-    </div>
-
-    <div id="np1">
-      <h3>Step 1 — Upload images to annotate</h3>
-      <p class="meta">This is the upload for training, not inspection. Choose photos, click Upload, then you will draw boxes on the next screen.</p>
-      <label class="btn btn-warn" for="npFiles" style="display:block;text-align:center;cursor:pointer">Choose photos</label>
-      <input type="file" id="npFiles" accept="image/*,.zip" multiple style="margin-top:10px;width:100%">
-      <div class="row">
-        <button class="btn btn-sec" onclick="npUpload()">Upload Images</button>
+    <div id="npMsg"></div>
+    <div id="np1" class="panel"><h3>Step 1: Upload images to annotate</h3>
+      <div class="cols">
+        <div class="stack"><p class="meta">These photos are for training, not inspection. Choose photos, click Upload, then draw the boxes in the next step.</p>
+          <label>Photos or a zip file <input type="file" id="npFiles" accept="image/*,.zip" multiple></label>
+          <button class="btn btn-sec" onclick="npUpload()">Upload Images</button></div>
+        <div class="stack"><p class="meta">Or take the photos with the camera.</p><video id="npCam" class="camera" autoplay playsinline muted></video>
+          <div class="row"><button class="btn btn-ghost" onclick="npStartCam()">Start camera</button><button class="btn btn-sec" onclick="npSnap()">Capture photo</button><button class="btn btn-ghost" onclick="npStopCam()">Stop camera</button></div></div>
       </div>
-      <h4>Or capture from camera</h4>
-      <div class="row">
-        <button class="btn small btn-ghost" onclick="npStartCam()">Start camera</button>
-        <button class="btn small btn-main" onclick="npSnap()">Capture photo</button>
-        <button class="btn small btn-ghost" onclick="npStopCam()">Stop camera</button>
-      </div>
-      <video id="npCam" autoplay playsinline muted style="width:100%;max-height:280px;background:#000"></video>
       <div id="np1msg" class="meta"></div>
       <button class="btn btn-main" onclick="npGoAnnotate()">Next: Draw boxes</button>
     </div>
-
-    <div id="np2" class="hidden">
-      <h3>Step 2 — Draw the part, then label it</h3>
-      <p class="meta">Drag on the photo to box the part. Then choose or add a <b>label</b> name. Every image needs both a box and a label. Minimum 25 images of the same part.</p>
-      <div class="row">
-        <button class="btn small btn-ghost" onclick="npPrevImg()">Previous</button>
-        <span id="npIdx"></span>
-        <button class="btn small btn-ghost" onclick="npNextImg()">Next</button>
-      </div>
-      <div class="row">
-        <label>Part label
-          <select id="npClass"></select>
-        </label>
-        <input type="text" id="npNewClass" placeholder="New label name e.g. bolt_cover">
-        <button class="btn small btn-sec" onclick="npAddClass()">Add label</button>
-      </div>
-      <div class="row">
-        <button class="btn small btn-fail" onclick="npDeleteBox()">Delete selected box</button>
-        <button class="btn small btn-pass" onclick="npSaveAnno()">Save boxes</button>
-        <button class="btn small btn-main" onclick="npSaveAndNext()">Save &amp; next image</button>
-      </div>
+    <div id="np2" class="panel hidden"><h3>Step 2: Draw the part, then label it</h3>
+      <p class="meta">Drag on the photo to box the part. Then choose or add a <b>label</b> name. Every image needs both a box and a label.</p>
+      <div class="form"><label>Part label <select id="npClass"></select></label><label>New label <input type="text" id="npNewClass" placeholder="e.g. bolt_cover"></label><button class="btn btn-sec" onclick="npAddClass()">Add label</button></div>
+      <div class="row"><button class="btn btn-ghost" onclick="npPrevImg()">Previous</button><button class="btn btn-ghost" onclick="npNextImg()">Next</button><button class="btn btn-main" onclick="npSaveAndNext()">Save &amp; next image</button><button class="btn btn-sec" onclick="npSaveAnno()">Save boxes</button><button class="btn btn-fail" onclick="npDeleteBox()">Delete selected box</button></div>
+      <p class="meta" id="npIdx"></p>
       <canvas id="annoCanvas"></canvas>
       <p class="meta">Drag to draw. Click a box to select it. Drag inside to move. Drag a corner to resize.</p>
     </div>
-
-    <div id="np3" class="hidden">
-      <h3>Step 3 — Confirm labels</h3>
-      <p class="meta">Review each photo. Green boxes are the labels that will be used for training.</p>
-      <div class="row">
-        <button class="btn small btn-ghost" onclick="npPrevImg()">Previous</button>
-        <button class="btn small btn-ghost" onclick="npNextImg()">Next</button>
-        <button class="btn small btn-warn" onclick="npStep(2)">Edit boxes</button>
-      </div>
+    <div id="np3" class="panel hidden"><h3>Step 3: Confirm labels</h3>
+      <p class="meta">Look at each photo. The green boxes are the labels that will be used for training.</p>
+      <div class="row"><button class="btn btn-ghost" onclick="npPrevImg()">Previous</button><button class="btn btn-ghost" onclick="npNextImg()">Next</button><button class="btn btn-sec" onclick="npStep(2)">Edit boxes</button></div>
       <canvas id="verifyCanvas"></canvas>
       <div id="np3msg" class="meta"></div>
-      <button class="btn btn-pass" onclick="npConfirmLabels()">Labels complete — continue to train</button>
+      <button class="btn btn-main" onclick="npConfirmLabels()">Labels complete, continue to train</button>
     </div>
-
-    <div id="np4" class="hidden">
-      <h3>Step 4 — Train</h3>
+    <div id="np4" class="panel hidden"><h3>Step 4: Train</h3>
       <div id="npSummary" class="meta"></div>
-      <label>Epochs <input type="number" id="npEpochs" value="10" min="1" max="200"></label>
-      <button class="btn btn-sec" onclick="npTrain()">Start Training</button>
-      <pre id="npTrainLog" class="meta" style="white-space:pre-wrap;background:#0b1220;padding:12px;border-radius:8px;min-height:80px"></pre>
+      <div class="form"><label>Epochs <input type="number" id="npEpochs" value="10" min="1" max="200"></label><button class="btn btn-main" onclick="npTrain()">Start Training</button></div>
+      <pre id="npTrainLog" style="min-height:80px"></pre>
     </div>
-
-    <div id="np5" class="hidden">
-      <h3>Step 5 — Test then update production</h3>
+    <div id="np5" class="panel hidden"><h3>Step 5: Test, then update production</h3>
       <p class="meta">Production stays on the old model until you update.</p>
-      <input type="file" id="npTestFile" accept="image/*">
+      <div class="form"><label class="two">Test photo <input type="file" id="npTestFile" accept="image/*"></label></div>
       <div class="pair">
-        <div><h4>Current production</h4><img id="npOld" alt=""><div id="npOldMeta" class="meta"></div></div>
-        <div><h4>New model</h4><img id="npNew" alt=""><div id="npNewMeta" class="meta"></div></div>
+        <div class="stack"><h4>Current production</h4><div class="view" data-empty="No result yet"><img id="npOld" alt=""></div><div id="npOldMeta" class="meta"></div></div>
+        <div class="stack"><h4>New model</h4><div class="view" data-empty="No result yet"><img id="npNew" alt=""></div><div id="npNewMeta" class="meta"></div></div>
       </div>
-      <button class="btn btn-pass" onclick="npUpdate()">Update Existing Model</button>
-      <button class="btn small btn-ghost" onclick="rollbackActive()">Rollback Previous Model</button>
+      <div class="row"><button class="btn btn-main" onclick="npUpdate()">Update Existing Model</button><button class="btn btn-ghost" onclick="rollbackActive()">Rollback Previous Model</button></div>
       <div id="np5msg" class="meta"></div>
     </div>
-    <div id="npMsg"></div>
   </div>
 
   <div id="dinoScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Add new part (hybrid model)</h2>
-    <div class="notice">
-      Annotate and <b>label at least 25 images of the same part</b> (box + part label on every photo).
-      Then click <b>Register part</b>. After register, click <b>Update existing model</b> so inspection includes this new part.
-      Offline model checkpoints 1–29 are not replaced — the new part is added as hybrid checkpoint 30+.
-    </div>
-    <div class="row">
-      <label>Part ID <input type="text" id="dPartId" placeholder="PART_030"></label>
-      <label>Part name <input type="text" id="dPartName" placeholder="Battery Bracket"></label>
-      <label>Model <input type="text" id="dModel" value="EV_MODEL_A"></label>
-      <label>Checkpoint <input type="number" id="dCp" min="30" value="30"></label>
-    </div>
-    <div class="row">
-      <label>View <select id="dView"><option>LHS</option><option>TOP</option><option>RHS</option></select></label>
-      <label>Threshold <input type="number" id="dThr" step="0.01" min="0.1" max="0.99" value="0.80"></label>
-      <label>Score <select id="dAgg"><option value="max">max</option><option value="mean">mean</option><option value="topk">top-k mean</option></select></label>
-      <label>Status <select id="dStat"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-    </div>
-    <label>Description <input type="text" id="dDesc" style="width:100%"></label>
-    <label>Expected orientation <input type="text" id="dOri"></label>
-    <h3>1. Upload / capture images (minimum 25 of the same part)</h3>
-    <input type="file" id="dFiles" accept="image/*" multiple>
-    <div class="row">
-      <button class="btn small btn-sec" onclick="dUpload()">Upload images</button>
-      <button class="btn small btn-ghost" onclick="dStartCam()">Start camera</button>
-      <button class="btn small btn-main" onclick="dSnap()">Capture photo</button>
-    </div>
-    <video id="dCam" autoplay playsinline muted style="width:100%;max-height:220px;background:#000"></video>
-    <div class="thumbs" id="dThumbs"></div>
-    <h3>2. Annotate + label</h3>
-    <p class="meta">Draw a bounding box on the part, then set the label. Both are required on every image.</p>
-    <div class="row">
-      <label>Part label
-        <input type="text" id="dLabel" placeholder="e.g. battery_bracket" list="dLabelList">
-      </label>
-      <datalist id="dLabelList"></datalist>
-      <button class="btn small btn-sec" onclick="dApplyLabelAll()">Apply label to all boxed images</button>
-    </div>
-    <div class="row">
-      <span id="dIdx"></span>
-      <button class="btn small btn-ghost" onclick="dPrev()">Previous</button>
-      <button class="btn small btn-ghost" onclick="dNext()">Next</button>
-      <button class="btn small btn-fail" onclick="dClearBox()">Delete box</button>
-    </div>
-    <canvas id="dinoCanvas"></canvas>
-    <div id="dBoxMeta" class="meta"></div>
-    <div id="dProgress" class="meta"></div>
-    <h3>3. Register, then update existing model</h3>
-    <div class="row">
-      <button class="btn small btn-ghost" onclick="dPreview()">Registration summary</button>
-      <button class="btn btn-pass" id="dRegisterBtn" onclick="dRegister()">REGISTER PART</button>
-      <button class="btn btn-main" id="dUpdateBtn" onclick="dApplyModel()" disabled>Update existing model with this part</button>
-    </div>
+    <div class="head"><h2>Add new part (hybrid model)</h2></div>
+    <div class="notice">Box and <b>label at least 25 images of the same part</b>, then click <b>Register part</b>. After that, click <b>Update existing model</b> so inspection includes the part. Checkpoints 1–29 are not replaced; the new part becomes hybrid checkpoint 30 or higher.</div>
     <div id="dMsg"></div>
+    <div class="panel"><h3>Part details</h3>
+      <div class="form">
+        <label>Part ID <input type="text" id="dPartId" placeholder="PART_030"></label>
+        <label>Part name <input type="text" id="dPartName" placeholder="Battery Bracket"></label>
+        <label>Model <input type="text" id="dModel" value="EV_MODEL_A"></label>
+        <label>Checkpoint <input type="number" id="dCp" min="30" value="30"></label>
+        <label>Camera view <select id="dView"><option value="LHS">Left (LHS)</option><option value="TOP">Top</option><option value="RHS">Right (RHS)</option></select></label>
+        <label>Threshold <input type="number" id="dThr" step="0.01" min="0.1" max="0.99" value="0.80"></label>
+        <label>Score <select id="dAgg"><option value="max">max</option><option value="mean">mean</option><option value="topk">top-k mean</option></select></label>
+        <label>Status <select id="dStat"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+        <label class="two">Description <input type="text" id="dDesc"></label>
+        <label class="two">Expected orientation <input type="text" id="dOri"></label>
+      </div>
+    </div>
+    <div class="panel"><h3>1. Upload or capture images (at least 25 of the same part)</h3>
+      <div class="cols">
+        <div class="stack"><label>Photos <input type="file" id="dFiles" accept="image/*" multiple></label><button class="btn btn-sec" onclick="dUpload()">Upload images</button></div>
+        <div class="stack"><video id="dCam" class="camera" autoplay playsinline muted></video><div class="row"><button class="btn btn-ghost" onclick="dStartCam()">Start camera</button><button class="btn btn-sec" onclick="dSnap()">Capture photo</button></div></div>
+      </div>
+      <div class="thumbs" id="dThumbs"></div>
+    </div>
+    <div class="panel"><h3>2. Draw a box and set the label</h3>
+      <p class="meta">Every image needs both a box on the part and a label.</p>
+      <div class="form"><label>Part label <input type="text" id="dLabel" placeholder="e.g. battery_bracket" list="dLabelList"></label><datalist id="dLabelList"></datalist><button class="btn btn-sec two" onclick="dApplyLabelAll()">Apply label to all boxed images</button></div>
+      <div class="row"><button class="btn btn-ghost" onclick="dPrev()">Previous</button><button class="btn btn-ghost" onclick="dNext()">Next</button><button class="btn btn-fail" onclick="dClearBox()">Delete box</button></div>
+      <p class="meta" id="dIdx"></p>
+      <canvas id="dinoCanvas"></canvas>
+      <div id="dBoxMeta" class="meta"></div>
+      <div id="dProgress" class="meta"></div>
+    </div>
+    <div class="panel"><h3>3. Register, then update the existing model</h3>
+      <div class="row"><button class="btn btn-ghost" onclick="dPreview()">Registration summary</button><button class="btn btn-main" id="dRegisterBtn" onclick="dRegister()">Register part</button><button class="btn btn-main" id="dUpdateBtn" onclick="dApplyModel()" disabled>Update existing model with this part</button></div>
+    </div>
   </div>
 
   <div id="dinomanageScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Part management</h2>
-    <table><thead><tr><th>Part ID</th><th>Name</th><th>Model</th><th>Checkpoint</th><th>Images</th><th>Threshold</th><th>Status</th><th>Actions</th></tr></thead>
-    <tbody id="dTable"></tbody></table>
+    <div class="head"><h2>Part management</h2><p class="meta">Hybrid parts from checkpoint 30 upward. The line weights stay unchanged.</p></div>
     <div id="dManMsg"></div>
+    <div class="panel"><h3>Registered parts</h3><div class="tablebox" data-empty="No hybrid parts yet. Use Add new part to register one."><table><thead><tr><th>Part ID</th><th>Name</th><th>Model</th><th>Checkpoint</th><th>Images</th><th>Threshold</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="dTable"></tbody></table></div></div>
   </div>
 
   <div id="dinodebugScreen" class="screen hidden">
-    <button class="btn small btn-ghost" onclick="showScreen('home')">← Home</button>
-    <h2>Similarity debug</h2>
-    <div class="row">
-      <label>Part ID <input type="text" id="dbgPart" placeholder="PART_030"></label>
-      <input type="file" id="dbgFile" accept="image/*">
-    </div>
-    <div class="pair">
-      <div><h4>Query</h4><img id="dbgQ" alt=""></div>
-      <div><h4>Crop / best reference</h4><img id="dbgC" alt=""><img id="dbgR" alt=""></div>
+    <div class="head"><h2>Similarity debug</h2></div>
+    <div class="panel"><div class="form"><label>Part ID <input type="text" id="dbgPart" placeholder="PART_030"></label><label class="two">Photo <input type="file" id="dbgFile" accept="image/*"></label></div></div>
+    <div class="cols panels">
+      <div class="panel"><h3>Query</h3><div class="view" data-empty="No photo yet"><img id="dbgQ" alt=""></div></div>
+      <div class="panel"><h3>Crop</h3><div class="view" data-empty="No result yet"><img id="dbgC" alt=""></div></div>
+      <div class="panel"><h3>Best reference</h3><div class="view" data-empty="No result yet"><img id="dbgR" alt=""></div></div>
     </div>
     <div id="dbgMeta" class="meta"></div>
     <div id="dbgMsg"></div>
   </div>
 
-  <div id="busy" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">Working…</div>
+  <div id="busy" class="hidden">Working…</div>
+</div>
 </div>
 <div id="zoomModal" class="zoom-modal hidden">
   <div class="zoom-bar">
@@ -952,7 +623,7 @@ body.mode-adv #advancedPane{display:block}
     <button type="button" class="btn small btn-ghost" onclick="zoomStep(1/1.35)">Zoom out</button>
     <button type="button" class="btn small btn-ghost" onclick="fitZoom()">Fit</button>
     <span class="pct" id="zoomPct">100%</span>
-    <button type="button" class="btn small btn-warn" onclick="closeZoom()" style="margin-left:auto">Close</button>
+    <button type="button" class="btn small btn-ghost end" onclick="closeZoom()">Close</button>
   </div>
   <div id="zoomStage" class="zoom-stage"><img id="zoomImg" alt="Zoomed output" draggable="false"></div>
 </div>
@@ -978,10 +649,16 @@ function setMode(m){
   const f=document.getElementById('advFrame');
   if(m==='adv' && f && !f.getAttribute('src')) f.src='/advanced?embed=1';
 }
+function markMenu(name){
+  document.querySelectorAll('.rail [data-screen]').forEach(b=>{
+    if(b.dataset.screen===name) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+  const rail=document.querySelector('.rail'), open=rail.querySelector('[aria-current]');
+  if(open) rail.scrollLeft=open.offsetLeft-60;
+}
 function openAnalyze(engine){
   const sel=document.getElementById('analyzeEngine');
   if(sel) sel.value = engine==='dfine' ? 'dfine' : 'yolo';
-  syncAnalyzeEngine();
   showScreen('image');
 }
 function syncAnalyzeEngine(){
@@ -989,6 +666,7 @@ function syncAnalyzeEngine(){
   const title=document.getElementById('analyzeTitle');
   const help=document.getElementById('analyzeHelp');
   const modeWrap=document.getElementById('analyzeModeWrap');
+  markMenu(engine);
   if(engine==='dfine'){
     if(title) title.textContent='D-FINE analyze';
     if(help) help.innerHTML='<b>D-FINE</b> is separate from YOLO and does not load <code>ws/best0-3.pt</code>.';
@@ -1002,6 +680,7 @@ function syncAnalyzeEngine(){
 }
 function showScreen(name){
   setMode('op');
+  if(name==='image') syncAnalyzeEngine(); else markMenu(name);
   ['home','image','video','live','newpart','dino','dinomanage','dinodebug','tools','florence','projects','cameras','annotate','training'].forEach(s=>{
     const el=document.getElementById(s+'Screen');
     if(el) el.classList.toggle('hidden', s!==name);
@@ -1121,6 +800,8 @@ document.getElementById('imgFile').addEventListener('change', async e=>{
     document.getElementById('zoomInBtn').classList.add('hidden');
     document.getElementById('zoomHint').classList.add('hidden');
     document.getElementById('partTable').innerHTML='';
+    document.getElementById('imgBanner').classList.add('hidden');
+    document.getElementById('imgMeta').innerHTML=''; lastAnalyze=null;
     showMsg('imgMsg','Image uploaded. Choose YOLO or D-FINE, then Analyze.', false);
   }catch(err){ showMsg('imgMsg','Unable to load image.', true); }
   finally{ busy(false); }
@@ -1157,7 +838,7 @@ async function runAnalyze(){
       (det.florence && det.florence.caption ? '<br>Hybrid Florence: '+det.florence.caption.slice(0,280) : '') + (expectedNote(det) ? '<br>Check:'+expectedNote(det) : '');
     const tb=document.getElementById('partTable'); tb.innerHTML='';
     (det.identified_parts||[]).forEach(p=>{
-      tb.innerHTML += `<tr><td>${plain(p.name||'—')}</td><td>${plain(p.status||'—')}</td><td>${plain(p.source||'—')}</td></tr>`;
+      tb.innerHTML += `<tr><td>${plain(p.name||'—')}</td><td><span class="state ${p.status==='Present'?'yes':p.status==='Missing'?'no':'unsure'}">${plain(p.status||'—')}</span></td><td>${plain(p.source||'—')}</td></tr>`;
     });
     showMsg('imgMsg','Analyze complete.', false);
   }catch(e){ showMsg('imgMsg','Inspection failed. Please retry or contact administrator.', true); }
@@ -1184,6 +865,7 @@ document.getElementById('vidFile').addEventListener('change', async e=>{
   preview.src = URL.createObjectURL(file);
   document.getElementById('vidBanner').classList.add('hidden');
   document.getElementById('vidMeta').innerHTML='';
+  document.getElementById('vidStill').classList.add('hidden');
   busy(true);
   showMsg('vidMsg','Inspecting video… this can take a minute.', false);
   try{
@@ -1428,6 +1110,7 @@ let npCamStream=null, npSel=-1, npDrag=null, npImgNat={w:1,h:1}, npDrawImg=null;
 function npIds(){ return {camera_view:document.getElementById('npView').value, part_id:document.getElementById('npName').value||'new_part_001'}; }
 function npStep(n){
   [1,2,3,4,5].forEach(i=>document.getElementById('np'+i).classList.toggle('hidden', i!==n));
+  document.querySelectorAll('#npSteps button').forEach((b,i)=>{ if(i===n-1) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
   if(n===2||n===3) npDraw();
   if(n===4) npFillSummary();
 }
@@ -1709,6 +1392,7 @@ async function rollbackActive(){
 }
 refreshStatus();
 if(location.hash==='#advanced') setMode('adv');
+if(['#newpart','#tools'].includes(location.hash)) showScreen(location.hash.slice(1));
 authCheck();
 
 let currentUser=null, dSid=null, dImgs=[], dI=0, dBoxes={}, dImg=null, dDrag=null, dCamStream=null, dLastPart=null;
@@ -1758,6 +1442,7 @@ function dApplyLabelAll(){
 }
 
 let pmSelected='';
+function pmDate(value){ const d=new Date(value); return !value || isNaN(d) ? plain(value) : d.toLocaleString([], {dateStyle:'medium', timeStyle:'short'}); }
 async function pmLoad(){
   const r=await fetch('/projects');
   const d=await r.json();
@@ -1767,7 +1452,7 @@ async function pmLoad(){
   (d.projects||[]).forEach(p=>{
     const tr=document.createElement('tr');
     const id=(p.projectId||'').slice(0,8);
-    tr.innerHTML=`<td>${p.name||''}</td><td>${id}</td><td>${p.description||''}</td><td>${p.created||''}</td><td>${p.modified||''}</td><td>${p.lastOpened||''}</td><td>${p.status||''}${p.dirty?' · unsaved':''}</td><td>${p.toolCount||0}</td><td>${(p.activeModels||[]).join(', ')}</td><td><button class="btn small btn-sec" type="button">Open</button></td>`;
+    tr.innerHTML=`<td>${p.name||''}</td><td>${id}</td><td>${p.description||''}</td><td>${pmDate(p.created)}</td><td>${pmDate(p.modified)}</td><td>${pmDate(p.lastOpened)}</td><td>${p.status||''}${p.dirty?' · unsaved':''}</td><td>${p.toolCount||0}</td><td>${(p.activeModels||[]).join(', ')}</td><td><button class="btn small btn-sec" type="button">Open</button></td>`;
     tr.querySelector('button').onclick=()=>{ pmSelected=p.projectId; pmOpen(false); };
     tb.appendChild(tr);
   });
@@ -2252,12 +1937,12 @@ async function camSimRefresh(){
     }
     if(cards){
       cards.innerHTML = (body.cameras || []).map(cam => `
-        <div class="screen" style="flex:1;min-width:240px;margin:0">
-          <b>${cam.id} · ${cam.name}</b>
+        <div class="panel">
+          <h3>${cam.id} · ${cam.name}</h3>
           <p class="meta">Status ${cam.capture_status} · Inspection ${cam.inspection_status}<br>
           Frames ${cam.frame_counter} · ${cam.captured_at || 'No capture yet'}<br>
           ${cam.verdict ? 'Verdict '+cam.verdict : (cam.error || 'Ready')}</p>
-          ${cam.preview ? `<img alt="${cam.id}" src="${cam.preview}?t=${Date.now()}" style="max-width:100%;border-radius:8px">` : ''}
+          ${cam.preview ? `<img alt="${cam.id}" src="${cam.preview}?t=${Date.now()}" >` : ''}
         </div>`).join('');
     }
     const err = (body.errors || []).filter(Boolean).join(' ');
@@ -4105,7 +3790,7 @@ async function trainRead(url, options){
 function trainShow(text, err){
   const host = document.getElementById('trainMsg');
   if(host) host.textContent = text || '';
-  if(host) host.style.color = err ? 'var(--bad, #a33)' : '';
+  if(host) host.style.color = err ? 'var(--fail)' : '';
 }
 async function trainShowOverview(){
   try{

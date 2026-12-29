@@ -4,1163 +4,229 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Care Yu Mainline Vision</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
-            min-height: 100vh;
-            padding: 20px;
-            color: #334155;
-        }
-        body:before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            background: url("/static/careyu-logo.png") center 42% / min(560px, 68vw) no-repeat;
-            opacity: .11;
-            mix-blend-mode: multiply;
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
-            overflow: hidden;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-        }
-
-        .header {
-            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 50%, #cbd5e1 100%);
-            color: #475569;
-            padding: 30px;
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .header::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(148, 163, 184, 0.1) 0%, transparent 70%);
-            animation: float 6s ease-in-out infinite;
-        }
-
-        @keyframes float {
-            0%, 100% { transform: translate(0, 0) rotate(0deg); }
-            33% { transform: translate(30px, -30px) rotate(120deg); }
-            66% { transform: translate(-20px, 20px) rotate(240deg); }
-        }
-
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-            z-index: 3;
-            position: relative;
-        }
-
-        .company-logo {
-            height: 140px;
-            width: auto;
-            max-width: 340px;
-            background: rgba(255, 255, 255, 0.9);
-            padding: 8px 16px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-            border: 1px solid rgba(226, 232, 240, 0.6);
-            transition: all 0.3s ease;
-        }
-
-        .company-logo:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-        }
-
-        .logo-placeholder {
-            height: 60px;
-            width: 120px;
-            background: rgba(255, 255, 255, 0.9);
-            border: 2px dashed #cbd5e1;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #64748b;
-            font-size: 12px;
-            font-weight: 600;
-            text-align: center;
-            transition: all 0.3s ease;
-        }
-
-        .logo-placeholder:hover {
-            border-color: #94a3b8;
-            background: white;
-        }
-
-        .header h1 {
-            font-size: 2.8rem;
-            margin-bottom: 15px;
-            font-weight: 700;
-            background: linear-gradient(135deg, #475569, #64748b, #94a3b8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-
-        .header p {
-            font-size: 1.2rem;
-            opacity: 0.8;
-            font-weight: 400;
-        }
-
-        .controls {
-            padding: 35px;
-            background: linear-gradient(135deg, #fefefe 0%, #f8fafc 100%);
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        .controls-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 25px;
-            margin-bottom: 30px;
-        }
-
-        .control-section {
-            background: rgba(255, 255, 255, 0.8);
-            border-radius: 16px;
-            padding: 25px;
-            box-shadow: 0 8px 25px rgba(148, 163, 184, 0.15);
-            border: 1px solid rgba(226, 232, 240, 0.6);
-            transition: all 0.3s ease;
-        }
-
-        .control-section:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 35px rgba(148, 163, 184, 0.2);
-        }
-
-        .section-title {
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: #475569;
-            margin-bottom: 20px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #e2e8f0;
-            position: relative;
-        }
-
-        .section-title::after {
-            content: '';
-            position: absolute;
-            bottom: -2px;
-            left: 0;
-            width: 40px;
-            height: 2px;
-            background: linear-gradient(90deg, #94a3b8, #cbd5e1);
-            border-radius: 1px;
-        }
-
-        .input-group {
-            margin-bottom: 20px;
-        }
-
-        .input-group:last-child {
-            margin-bottom: 0;
-        }
-
-        .input-label {
-            display: block;
-            font-weight: 600;
-            color: #475569;
-            margin-bottom: 8px;
-            font-size: 0.95rem;
-        }
-
-        .input-field {
-            width: 100%;
-            padding: 14px 16px;
-            border: 2px solid #e2e8f0;
-            border-radius: 12px;
-            font-size: 16px;
-            background: rgba(255, 255, 255, 0.9);
-            transition: all 0.3s ease;
-            color: #475569;
-        }
-
-        .input-field:focus {
-            outline: none;
-            border-color: #94a3b8;
-            background: white;
-            box-shadow: 0 0 0 4px rgba(148, 163, 184, 0.1);
-        }
-
-        /* Hide spinner arrows */
-        .input-field[type="number"]::-webkit-outer-spin-button,
-        .input-field[type="number"]::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-
-        .input-field[type="number"] {
-            -moz-appearance: textfield;
-        }
-
-        .button-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-            margin-top: 30px;
-        }
-
-        .btn {
-            padding: 16px 24px;
-            border: none;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        .btn::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-            transition: left 0.5s;
-        }
-
-        .btn:hover::before {
-            left: 100%;
-        }
-
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-        }
-
-        .btn:disabled {
-            background: #cbd5e1 !important;
-            color: #94a3b8 !important;
-            cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
-        }
-
-        .btn:disabled::before {
-            display: none;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #6366f1, #8b5cf6);
-            color: white;
-        }
-
-        .btn-secondary {
-            background: linear-gradient(135deg, #10b981, #059669);
-            color: white;
-        }
-
-        .btn-danger {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
-            color: white;
-        }
-
-        .btn-info {
-            background: linear-gradient(135deg, #0ea5e9, #0284c7);
-            color: white;
-        }
-
-        .btn-warning {
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            color: white;
-        }
-
-        .btn-neutral {
-            background: linear-gradient(135deg, #64748b, #475569);
-            color: white;
-        }
-
-        .main-content {
-            display: grid;
-            grid-template-columns: 1fr auto 1fr 350px;
-            min-height: 600px;
-            gap: 0;
-        }
-
-        .image-panel {
-            padding: 35px;
-            display: flex;
-            flex-direction: column;
-            align-items: stretch;
-            background: linear-gradient(135deg, #fefefe 0%, #f8fafc 100%);
-        }
-
-        .image-panel .panel-header-with-zoom {
-            width: 100%;
-        }
-
-        .panel-title {
-            margin-bottom: 25px;
-            color: #475569;
-            font-size: 1.5rem;
-            font-weight: 600;
-            text-align: center;
-        }
-
-        .image-container {
-            width: 100%;
-            max-width: 520px;
-            height: 420px;
-            border: 3px dashed #cbd5e1;
-            border-radius: 20px;
-            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-            transition: border-color 0.3s ease;
-            position: relative;
-            overflow: auto;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        #detectedImageContainer {
-            max-width: 100%;
-            height: min(55vh, 620px);
-            min-height: 360px;
-        }
-
-        #detectedImageContainer.has-image {
-            height: auto;
-            min-height: 0;
-            max-height: min(70vh, 720px);
-            aspect-ratio: var(--det-aspect, 16 / 9);
-            overflow: hidden;
-            position: relative;
-            touch-action: none;
-        }
-
-        #originalImageContainer {
-            max-width: 100%;
-            height: min(55vh, 620px);
-            min-height: 360px;
-        }
-
-        .image-container.has-image {
-            border-style: solid;
-            border-color: #94a3b8;
-            background: #1e293b;
-            display: block;
-            align-items: unset;
-            justify-content: unset;
-            padding: 0;
-            cursor: default;
-        }
-
-        #detectedZoomStage {
-            display: block;
-            position: absolute;
-            top: 0;
-            left: 0;
-            line-height: 0;
-        }
-
-        #detectedImageContainer.has-image.is-pannable {
-            cursor: grab;
-        }
-
-        #detectedImageContainer.has-image.is-dragging {
-            cursor: grabbing;
-        }
-
-        .image-container img, .camera-preview {
-            border-radius: 8px;
-            user-select: none;
-            -webkit-user-drag: none;
-        }
-
-        .image-container.has-image img {
-            max-width: none;
-            max-height: none;
-            display: block;
-            margin: 0;
-        }
-
-        #originalImageContainer.has-image {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: white;
-        }
-
-        #originalImageContainer.has-image img {
-            max-width: 100%;
-            max-height: 100%;
-            width: auto;
-            height: auto;
-            object-fit: contain;
-            margin: auto;
-        }
-
-        .detection-zoom-toolbar {
-            width: 100%;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 12px;
-            margin-top: 12px;
-        }
-
-        .detection-zoom-toolbar.hidden {
-            display: none;
-        }
-
-        .detection-zoom-toolbar .toolbar-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: #64748b;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            margin-bottom: 8px;
-            text-align: center;
-        }
-
-        .detection-zoom-row {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .det-zoom-btn {
-            border: none;
-            background: white;
-            border-radius: 8px;
-            cursor: pointer;
-            min-width: 44px;
-            height: 40px;
-            padding: 0 12px;
-            font-size: 13px;
-            font-weight: 600;
-            color: #334155;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            transition: background 0.15s, transform 0.1s;
-        }
-
-        .det-zoom-btn:hover {
-            background: #e0e7ff;
-            transform: translateY(-1px);
-        }
-
-        .det-zoom-btn:active {
-            transform: translateY(0);
-        }
-
-        .det-zoom-btn.primary {
-            background: #6366f1;
-            color: white;
-        }
-
-        .det-zoom-btn.primary:hover {
-            background: #4f46e5;
-        }
-
-        .det-zoom-level {
-            min-width: 56px;
-            text-align: center;
-            font-weight: 700;
-            font-size: 14px;
-            color: #1e293b;
-            background: white;
-            border-radius: 8px;
-            height: 40px;
-            line-height: 40px;
-            box-shadow: inset 0 0 0 1px #cbd5e1;
-        }
-
-        .detection-pad {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 10px;
-        }
-
-        .zoom-hint {
-            margin: 10px 0 0;
-            font-size: 11px;
-            color: #64748b;
-            text-align: center;
-        }
-
-        .placeholder-text {
-            color: #64748b;
-            font-size: 1.1rem;
-            text-align: center;
-            padding: 20px;
-            font-weight: 500;
-        }
-
-        .divider {
-            width: 2px;
-            background: linear-gradient(to bottom, transparent, #e2e8f0, #cbd5e1, #e2e8f0, transparent);
-        }
-
-        .results-panel {
-            padding: 35px;
-            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
-            border-left: 1px solid #e2e8f0;
-        }
-
-        .detection-summary {
-            background: rgba(255, 255, 255, 0.9);
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(148, 163, 184, 0.15);
-            border: 1px solid rgba(226, 232, 240, 0.6);
-        }
-
-        .detection-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 20px 0;
-            border-bottom: 1px solid #e2e8f0;
-            transition: all 0.3s ease;
-        }
-
-        .detection-item:last-child {
-            border-bottom: none;
-        }
-
-        .detection-item:hover {
-            transform: translateX(5px);
-        }
-
-        .detection-label {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            font-weight: 600;
-            font-size: 1.1rem;
-            color: #475569;
-        }
-
-        .status-icon {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-weight: bold;
-            font-size: 16px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        }
-
-        .status-present {
-            background: linear-gradient(135deg, #10b981, #059669);
-        }
-
-        .status-missing {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
-        }
-
-        .detection-count {
-            background: linear-gradient(135deg, #6366f1, #8b5cf6);
-            color: white;
-            padding: 12px 20px;
-            border-radius: 25px;
-            font-weight: bold;
-            font-size: 1.2rem;
-            min-width: 60px;
-            text-align: center;
-            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
-        }
-
-        .total-count {
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            color: white;
-            padding: 20px;
-            border-radius: 16px;
-            text-align: center;
-            font-weight: bold;
-            font-size: 1.3rem;
-            margin-top: 20px;
-            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.3);
-        }
-
-        .loading {
-            display: none;
-            text-align: center;
-            color: #6366f1;
-            font-weight: 600;
-            margin: 25px 0;
-            padding: 20px;
-            background: rgba(99, 102, 241, 0.05);
-            border-radius: 16px;
-            border: 1px solid rgba(99, 102, 241, 0.1);
-        }
-
-        .loading.show {
-            display: block;
-        }
-
-        .spinner {
-            border: 4px solid #e2e8f0;
-            border-top: 4px solid #6366f1;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 15px auto;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .message {
-            padding: 18px 24px;
-            border-radius: 12px;
-            margin: 20px 0;
-            font-weight: 500;
-            display: none;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .message::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 4px;
-            height: 100%;
-        }
-
-        .error-message {
-            background: linear-gradient(135deg, #fef2f2, #fee2e2);
-            color: #dc2626;
-            border: 1px solid #fecaca;
-        }
-
-        .error-message::before {
-            background: #dc2626;
-        }
-
-        .success-message {
-            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
-            color: #16a34a;
-            border: 1px solid #bbf7d0;
-        }
-
-        .success-message::before {
-            background: #16a34a;
-        }
-
-        .camera-controls {
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        /* Responsive Design */
-        @media (max-width: 1200px) {
-            .main-content {
-                grid-template-columns: 1fr;
-                grid-template-rows: auto auto auto auto;
-            }
-            
-            .divider {
-                height: 2px;
-                width: 100%;
-                background: linear-gradient(to right, transparent, #e2e8f0, #cbd5e1, #e2e8f0, transparent);
-            }
-        }
-
-        @media (max-width: 768px) {
-            .controls-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .button-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .header {
-                flex-direction: column;
-                gap: 20px;
-                text-align: center;
-            }
-            
-            .header-left {
-                justify-content: center;
-            }
-            
-            .header-right {
-                width: auto;
-                justify-content: center;
-            }
-            
-            .header h1 {
-                font-size: 2.2rem;
-            }
-            
-            .company-logo, .logo-placeholder {
-                height: 110px;
-            }
-            
-            .image-container {
-                height: min(50vh, 420px);
-            }
-            #detectedImageContainer.has-image {
-                min-height: 0;
-                height: auto;
-            }
-            
-            .camera-controls {
-                flex-direction: column;
-            }
-        }
-
-        @media (max-width: 480px) {
-            body {
-                padding: 10px;
-            }
-            
-            .controls, .image-panel, .results-panel {
-                padding: 20px;
-            }
-            
-            .header {
-                padding: 20px;
-            }
-            
-            .header h1 {
-                font-size: 1.8rem;
-            }
-        }
-        html.embed .app-nav { display: none !important; }
-        html.embed body { padding: 8px; }
-        .app-nav {
-            position: sticky;
-            top: 0;
-            z-index: 80;
-            display: flex;
-            background: #020617;
-            margin: -20px -20px 20px -20px;
-        }
-        .app-nav a {
-            flex: 1;
-            text-align: center;
-            padding: 14px;
-            color: #e8eef8;
-            text-decoration: none;
-            font-weight: 800;
-            letter-spacing: .06em;
-        }
-        .app-nav a.on { background: #1d4ed8; color: #fff; }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='industrial.css') }}">
     <script>if (/embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
 </head>
 <body>
-    <nav class="app-nav">
-        <a href="/station">Operator</a>
-        <a class="on" href="/advanced">Advanced</a>
-    </nav>
-    <div class="container">
-        <div class="header">
-            <div class="header-left">
-                <img src="/static/careyu-logo.png" class="company-logo" alt="Care Yu Automation">
-            </div>
-            <div class="header-content">
-                <h1>Care Yu Mainline Vision</h1>
-                <p>Assembly part presence detection</p>
-            </div>
-            <div class="header-right">
-                <!-- Space for additional header elements if needed -->
-            </div>
-        </div>
+    <header class="topbar">
+        <a class="brand" href="/station"><img src="/static/careyu-logo.png" alt=""><span><b>Mainline Vision</b><small>Care Yu Automation</small></span></a>
+        <nav class="app-nav" aria-label="Mode">
+            <a href="/station">Operator</a>
+            <a class="on" href="/advanced">Advanced</a>
+        </nav>
+    </header>
+    <div class="adv">
+        <div class="head"><h1>Advanced inspection</h1><p class="meta">Every inspection setting, the 29-part checklist, and the tools for retraining the YOLO model.</p></div>
 
-        <div class="controls">
-            <div class="controls-grid">
-                <div class="control-section">
-                    <h4 class="section-title">📸 Camera Settings</h4>
-                    <div class="input-group">
-                        <label class="input-label" for="resolution">Camera Resolution</label>
-                        <input type="number" id="resolution" class="input-field" value="2048" min="320" max="8192" step="32" placeholder="Enter camera resolution">
-                    </div>
-                    <div class="camera-controls">
-                        <button id="startCameraBtn" class="btn btn-primary">📹 Start Camera</button>
-                        <button id="captureBtn" class="btn btn-secondary hidden" disabled>📷 Capture</button>
-                        <button id="stopCameraBtn" class="btn btn-danger hidden" disabled>⏹️ Stop</button>
-                    </div>
+        <div class="advsetup">
+            <div class="panel">
+                <h3>Photo, video or camera</h3>
+                <label for="imageUpload">Upload Image <input type="file" id="imageUpload" accept="image/*"></label>
+                <label for="videoUpload">Upload Video (MP4, AVI, MOV) <input type="file" id="videoUpload" accept="video/mp4,video/avi,video/quicktime,video/x-msvideo,video/webm,.mp4,.avi,.mov,.mkv"></label>
+                <div id="videoInfo" class="notice" style="display:none"></div>
+                <div class="row">
+                    <label for="resolution">Camera Resolution <input type="number" id="resolution" value="2048" min="320" max="8192" step="32"></label>
+                    <button id="startCameraBtn" class="btn">Start Camera</button>
+                    <button id="captureBtn" class="btn btn-primary hidden" disabled>Capture</button>
+                    <button id="stopCameraBtn" class="btn btn-danger hidden" disabled>Stop</button>
                 </div>
-                
-                <div class="control-section">
-                    <h4 class="section-title">🖼️ Image / Video Upload</h4>
-                    <div class="input-group">
-                        <label class="input-label" for="imageUpload">Upload Image</label>
-                        <input type="file" id="imageUpload" class="input-field" accept="image/*">
-                    </div>
-                    <div class="input-group" style="margin-top:12px;">
-                        <label class="input-label" for="videoUpload">Upload Video (MP4, AVI, MOV)</label>
-                        <input type="file" id="videoUpload" class="input-field" accept="video/mp4,video/avi,video/quicktime,video/x-msvideo,video/webm,.mp4,.avi,.mov,.mkv">
-                    </div>
-                    <div id="videoInfo" style="display:none;margin-top:10px;padding:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:12px;color:#1e40af;"></div>
-                </div>
-
-                <div class="control-section" style="background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 16px; padding: 20px; box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);">
-                    <h4 class="section-title" style="color: #475569; font-weight: 700; font-size: 1.1rem; margin-bottom: 15px; border-bottom: 2px solid rgba(99, 102, 241, 0.15); padding-bottom: 8px; display: flex; align-items: center; gap: 8px;">⚡ Inspection Method</h4>
-                    <div class="input-group">
-                        <label class="input-label" for="engineSelect">Inspection engine</label>
-                        <select id="engineSelect" class="input-field">
-                            <option value="yolo" selected>YOLO inspection / analyze</option>
-                            <option value="dfine">D-FINE inspection / analyze</option>
-                        </select>
-                    </div>
-                    <div style="padding: 14px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; text-align: center;">
-                        <div style="font-size: 1.2rem; font-weight: 700; margin-bottom: 6px;" id="engineTitle">YOLO offline model</div>
-                        <small style="font-size: 0.8rem; opacity: 0.95;" id="engineHelp">Local YOLO detection with calibrated checkpoint regions — no external AI on client</small>
-                    </div>
-                    <div id="vlmStatusLine" style="margin-top:12px;font-size:12px;color:#64748b;">Checking local VLM (Llama 3.2)…</div>
-                </div>
-                
-                <div class="control-section">
-                    <h4 class="section-title">⚙️ Detection Settings</h4>
-                    <div class="input-group">
-                        <label class="input-label" for="modelSelect">Offline Model Checkpoint</label>
-                        <select id="modelSelect" class="input-field">
-                            <option value="">Loading models...</option>
-                        </select>
-                    </div>
-                    <div class="input-group">
-                        <label class="input-label" for="cameraViewSelect">Camera Perspective</label>
-                        <select id="cameraViewSelect" class="input-field">
+            </div>
+            <div class="panel">
+                <h3>Inspection settings</h3>
+                <div class="fields">
+                    <label for="engineSelect">Inspection engine
+                        <select id="engineSelect">
+                            <option value="yolo" selected>YOLO inspection</option>
+                            <option value="dfine">D-FINE inspection</option>
+                        </select></label>
+                    <label for="cameraViewSelect">Camera Perspective
+                        <select id="cameraViewSelect">
                             <option value="LHS" selected>Left Hand Side (LHS) Camera</option>
                             <option value="TOP">Top (TOP) Camera</option>
                             <option value="RHS">Right Hand Side (RHS) Camera</option>
-                        </select>
-                    </div>
-                    <div class="input-group">
-                        <label class="input-label" for="imgSize">Offline Image Size</label>
-                        <input type="number" id="imgSize" class="input-field" value="1280" min="320" max="4096" step="32" placeholder="1280 recommended for 4K factory photos">
-                    </div>
-                    <input type="hidden" id="confidenceThreshold" value="0.012">
-                    <span id="confValueDisplay" class="hidden">0.012</span>
-                    <div class="input-group">
-                        <label class="input-label" for="frameStride">Video Frame Stride (<span id="strideDisplay">3</span> — process every Nth frame)</label>
-                        <input type="range" id="frameStride" min="1" max="15" step="1" value="3" style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 3px; outline: none; margin: 15px 0; -webkit-appearance: none; cursor: pointer;" oninput="document.getElementById('strideDisplay').textContent=this.value">
-                    </div>
-                    <button id="detectBtn" class="btn btn-secondary" disabled>🔍 Run YOLO inspection</button>
-                <button id="vlmReasonBtn" class="btn btn-secondary" disabled title="Optional: local Llama 3.2 reasoning over Offline results">🧠 VLM Reason</button>
+                        </select></label>
+                    <label for="modelSelect">Offline Model Checkpoint
+                        <select id="modelSelect"><option value="">Loading models...</option></select></label>
+                    <label for="imgSize">Offline Image Size
+                        <input type="number" id="imgSize" value="1280" min="320" max="4096" step="32" title="1280 recommended for 4K factory photos"></label>
+                    <label for="frameStride"><span>Video: check 1 of every <b id="strideDisplay">3</b> frames</span>
+                        <input type="range" id="frameStride" min="1" max="15" step="1" value="3" oninput="document.getElementById('strideDisplay').textContent=this.value"></label>
                 </div>
-            </div>
-
-            <div id="florenceTestSection" class="control-section" style="margin: 0 0 18px 0; border: 2px dashed #f59e0b; background: #fffbeb;">
-                <h4 class="section-title" style="color:#92400e;">🧩 New Part Addition</h4>
-                <p style="font-size:12px;color:#92400e;margin:0 0 14px 0;">Add photos of the new part, train the view model, then update production weights. This does not change Pass/Fail until you click Update Model.</p>
-
-                <div style="font-size:12px;font-weight:700;color:#78350f;margin:0 0 6px;">1. Add new files / images</div>
-                <div class="input-group">
-                    <label class="input-label" for="florencePartId">New part id</label>
-                    <input type="text" id="florencePartId" class="input-field" value="new_part_001">
+                <input type="hidden" id="confidenceThreshold" value="0.012">
+                <span id="confValueDisplay" class="hidden">0.012</span>
+                <div class="engine"><b id="engineTitle">YOLO offline model</b><span id="engineHelp">Local YOLO detection with calibrated checkpoint regions — no external AI on client</span></div>
+                <div class="row">
+                    <button id="detectBtn" class="btn btn-primary go" disabled>Run YOLO inspection</button>
+                    <button id="vlmReasonBtn" class="btn" disabled title="Optional: local Llama 3.2 reasoning over Offline results">VLM Reason</button>
                 </div>
-                <div class="input-group">
-                    <label class="input-label" for="florenceImageUpload">Images or labeled YOLO zip</label>
-                    <input type="file" id="florenceImageUpload" class="input-field" accept="image/jpeg,image/png,image/bmp,image/webp,image/tiff,.jpg,.jpeg,.png,.bmp,.webp,.tif,.tiff,.gif,.zip" multiple>
-                    <small id="florenceUploadHint" style="display:block;margin-top:6px;font-size:11px;color:#92400e;">Photos for this part, or a Roboflow YOLOv8 zip with boxes (needed for useful training).</small>
-                </div>
-
-                <div style="font-size:12px;font-weight:700;color:#78350f;margin:14px 0 6px;">2. Annotate (draw the part + label)</div>
-                <p style="font-size:11px;color:#92400e;margin:0 0 8px;">Open the operator tool to draw boxes on uploaded photos, name the part label, then return here to train.</p>
-                <a class="btn btn-secondary" href="/#newpart" style="display:inline-block;text-decoration:none;text-align:center;margin-bottom:10px;">Open annotation tool</a>
-
-                <div style="font-size:12px;font-weight:700;color:#78350f;margin:14px 0 6px;">3. Train</div>
-                <div class="input-group">
-                    <label class="input-label" for="newPartEpochs">Epochs</label>
-                    <input type="number" id="newPartEpochs" class="input-field" value="10" min="1" max="200">
-                </div>
-                <button id="newPartTrainBtn" class="btn btn-secondary" type="button">Train</button>
-
-                <div style="font-size:12px;font-weight:700;color:#78350f;margin:16px 0 6px;">4. Update the model</div>
-                <p style="font-size:11px;color:#92400e;margin:0 0 8px;">Copies the new trained weights into production (<code>ws/&lt;view&gt;_best.pt</code>). Previous weights are backed up as <code>.bak</code>.</p>
-                <button id="newPartUpdateBtn" class="btn btn-primary" type="button">Update Model</button>
-                <div id="newPartWorkflowStatus" style="margin-top:8px;font-size:12px;color:#92400e;">No new-part files added yet.</div>
-
-                <hr style="border:none;border-top:1px dashed #f59e0b;margin:18px 0;">
-                <div id="dinov2AdvancedBlock">
-                    <h4 class="section-title" style="color:#92400e;font-size:0.95rem;">Hybrid model — DINOv2 new-part embeddings</h4>
-                    <p style="font-size:11px;color:#92400e;margin:0 0 8px;">Register extra checkpoints (30+) without retraining the offline model. Open the operator Tools tab.</p>
-                    <a class="btn btn-secondary" href="/#tools" style="display:inline-block;text-decoration:none;text-align:center;margin-bottom:10px;">Open Hybrid model tools</a>
-                    <div id="dinoStatusLine" style="margin-top:8px;font-size:12px;color:#92400e;">Hybrid DINOv2: checking…</div>
-                </div>
-                <hr style="border:none;border-top:1px dashed #f59e0b;margin:18px 0;">
-                <div id="florenceExperimentalBlock">
-                    <h4 class="section-title" style="color:#92400e;font-size:0.95rem;">🧪 Hybrid model — Florence test</h4>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
-                        <button id="florenceLoadBtn" class="btn btn-secondary" type="button">Load Hybrid Florence</button>
-                        <button id="florenceUnloadBtn" class="btn btn-neutral" type="button">Unload</button>
-                        <button id="florenceRunBtn" class="btn btn-warning" type="button" disabled>Run Hybrid Florence Test</button>
-                        <button id="florenceBatchBtn" class="btn btn-secondary" type="button">Batch uploaded files</button>
-                    </div>
-                    <label style="font-size:12px;color:#78350f;display:flex;gap:6px;align-items:center;">
-                        <input type="checkbox" id="florenceShowBoxes" checked> Show bounding boxes
-                    </label>
-                    <label style="font-size:12px;color:#78350f;display:flex;gap:6px;align-items:center;margin-top:6px;">
-                        <input type="checkbox" id="florenceCompareYolo" checked> Compare with existing Offline model on same image
-                    </label>
-                    <div id="florenceStatusLine" style="margin-top:10px;font-size:12px;color:#92400e;">Hybrid Florence: checking…</div>
-                    <pre id="florencePerfBox" style="display:none;margin-top:8px;font-size:11px;background:#fff;border:1px solid #fde68a;padding:10px;border-radius:8px;white-space:pre-wrap;"></pre>
-                </div>
-            </div>
-
-            <div class="button-grid">
-                <button id="downloadBtn" class="btn btn-info" disabled>💾 Save Results</button>
-                <button id="mistakeBtn" class="btn btn-warning" disabled title="Mark wrong results and save for retraining">⚠️ Report Mistake</button>
-                <button id="retrainBtn" class="btn btn-secondary" title="Add saved mistakes to training data and retrain model">🔄 Retrain Model</button>
-                <button id="debugBtn" class="btn btn-neutral">🔧 Debug Classes</button>
-                <button id="historyBtn" class="btn btn-info">📊 View History</button>
-                <button id="downloadCsvBtn" class="btn btn-warning">📄 Download CSV</button>
-                <button id="clearBtn" class="btn btn-danger">🗑️ Clear Results</button>
-            </div>
-            <div id="feedbackStatsBar" style="margin-top:12px;padding:10px 16px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:13px;color:#92400e;display:none;">
-                📦 Retrain queue: <strong id="feedbackPending">0</strong> pending mistake reports
+                <p id="vlmStatusLine" class="meta">Checking local VLM (Llama 3.2)…</p>
             </div>
         </div>
 
-        <!-- Training Data Upload (Annotated Images) -->
-        <div class="checklist-card" style="margin: 0 35px 35px; padding: 25px; background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(148,163,184,0.12); border: 1px solid #e2e8f0; border-top: 5px solid #10b981;">
-            <h3 style="margin:0 0 8px;color:#334155;font-size:1.3rem;font-weight:700;">📚 Upload Annotated Training Images</h3>
-            <p style="margin:0 0 12px;color:#64748b;font-size:14px;line-height:1.6;">
-                Use <strong>two classes in Roboflow</strong> — each bolt gets one box per image:
-            </p>
-            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px;font-size:13px;">
-                <span style="padding:8px 14px;background:#ecfdf5;border:2px solid #22c55e;border-radius:8px;color:#166534;font-weight:600;">🟢 <strong>present</strong> — box on the bolt when part is there</span>
-                <span style="padding:8px 14px;background:#fef2f2;border:2px solid #ef4444;border-radius:8px;color:#991b1b;font-weight:600;">🔴 <strong>absent</strong> — box on the empty hole when bolt is missing (NG photos)</span>
+        <div class="loading" id="loadingIndicator"><div class="spinner"></div><p>Processing your request...</p></div>
+        <div class="error-message message" id="errorMessage" role="alert"></div>
+        <div class="success-message message" id="successMessage" role="status"></div>
+
+        <div class="advresult">
+            <div class="panel">
+                <h3 class="panel-title">Original Image</h3>
+                <div class="image-container" id="originalImageContainer"><div class="placeholder-text">Capture an image or upload one to get started</div></div>
             </div>
-            <p style="margin:0 0 18px;color:#64748b;font-size:13px;line-height:1.6;">
-                Use exactly these class names in Roboflow: <strong>present</strong> and <strong>absent</strong>.
-                Detection results draw <strong>green = present</strong> and <strong>red = absent</strong>.
-                Do not label wheel hubs. Export as <strong>Offlinev8 zip</strong>, import below, then <strong>Retrain Model</strong>.
-            </p>
-            <div id="projectInfoPanel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:20px;"></div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-                <div style="padding:16px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;">
-                    <label style="font-weight:600;font-size:13px;color:#475569;">Camera View</label>
-                    <select id="trainingViewSelect" class="input-field" style="margin:8px 0;">
-                        <option value="LHS">LHS — Left Side (11 parts)</option>
-                        <option value="TOP">TOP — Top View (3 parts)</option>
-                        <option value="RHS">RHS — Right Side (8 parts)</option>
-                    </select>
-                    <label style="font-weight:600;font-size:13px;color:#475569;">Roboflow Offlinev8 Zip</label>
-                    <input type="file" id="trainingZipUpload" accept=".zip" class="input-field" style="margin:8px 0;">
-                    <button id="importZipBtn" class="btn btn-secondary" style="width:100%;margin-top:8px;">📦 Import Annotation Zip</button>
-                </div>
-                <div style="padding:16px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;">
-                    <label style="font-weight:600;font-size:13px;color:#475569;">Single Annotated Image</label>
-                    <input type="file" id="annotatedImageUpload" accept="image/*" class="input-field" style="margin:8px 0;">
-                    <label style="font-weight:600;font-size:13px;color:#475569;">Offline Label (.txt) — optional</label>
-                    <input type="file" id="annotatedLabelUpload" accept=".txt" class="input-field" style="margin:8px 0;">
-                    <button id="importAnnotatedBtn" class="btn btn-secondary" style="width:100%;margin-top:8px;">🖼️ Add Annotated Image</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="loading" id="loadingIndicator">
-            <div class="spinner"></div>
-            <p>Processing your request...</p>
-        </div>
-
-        <div class="error-message message" id="errorMessage"></div>
-        <div class="success-message message" id="successMessage"></div>
-
-        <div class="main-content">
-            <div class="image-panel">
-                <h3 class="panel-title" style="margin-bottom: 15px;">📸 Original Image</h3>
-                <div class="image-container" id="originalImageContainer">
-                    <div class="placeholder-text">
-                        Capture an image or upload one to get started
-                    </div>
-                </div>
-            </div>
-
-            <div class="divider"></div>
-
-            <div class="image-panel" id="detectionImagePanel">
-                <h3 class="panel-title" id="detectionPanelTitle" style="margin-bottom: 6px;">🎯 Detection Results</h3>
-                <p style="margin:0 0 10px;font-size:12px;color:#64748b;text-align:center;">
-                    <span style="color:#16a34a;font-weight:600;">🟢 Green = present</span>
-                    &nbsp;·&nbsp;
-                    <span style="color:#dc2626;font-weight:600;">🔴 Red = absent</span>
-                </p>
-
-                <div class="image-container" id="detectedImageContainer">
-                    <div class="placeholder-text">
-                        Detection results will appear here
-                    </div>
-                </div>
-
+            <div class="panel" id="detectionImagePanel">
+                <h3 class="panel-title" id="detectionPanelTitle">Detection Results</h3>
+                <div class="image-container" id="detectedImageContainer"><div class="placeholder-text">Detection results will appear here</div></div>
                 <div class="detection-zoom-toolbar hidden" id="detectionZoomToolbar">
-                    <div class="detection-zoom-row">
-                        <button type="button" class="det-zoom-btn primary" data-det-zoom="out" title="Zoom out">➖ Zoom Out</button>
+                    <div class="row">
+                        <button type="button" class="btn" data-det-zoom="out">Zoom Out</button>
                         <span id="zoomLevelDetected" class="det-zoom-level">100%</span>
-                        <button type="button" class="det-zoom-btn primary" data-det-zoom="in" title="Zoom in">➕ Zoom In</button>
-                        <button type="button" class="det-zoom-btn" data-det-zoom="reset" title="Reset fit">🔄 Reset</button>
+                        <button type="button" class="btn" data-det-zoom="in">Zoom In</button>
+                        <button type="button" class="btn" data-det-zoom="reset" title="Reset fit">Reset</button>
                     </div>
-                    <div class="detection-pad">
-                        <button type="button" class="det-zoom-btn" data-det-pan="up" title="Move up">↑ Up</button>
-                        <button type="button" class="det-zoom-btn" data-det-pan="down" title="Move down">↓ Down</button>
-                        <button type="button" class="det-zoom-btn" data-det-pan="left" title="Move left">← Left</button>
-                        <button type="button" class="det-zoom-btn" data-det-pan="right" title="Move right">Right →</button>
+                    <div class="row">
+                        <button type="button" class="btn" data-det-pan="up" title="Move up">Up</button>
+                        <button type="button" class="btn" data-det-pan="down" title="Move down">Down</button>
+                        <button type="button" class="btn" data-det-pan="left" title="Move left">Left</button>
+                        <button type="button" class="btn" data-det-pan="right" title="Move right">Right</button>
                     </div>
-                    <p class="zoom-hint">Drag the image to pan · Ctrl + mouse wheel to zoom</p>
+                    <p class="meta">Drag the image to pan. Ctrl + mouse wheel to zoom.</p>
                 </div>
             </div>
-
-            <div class="results-panel">
-                <h3 class="panel-title">📊 Detection Summary</h3>
-                <div id="verdictBanner" style="display:none; padding: 14px 20px; border-radius: 12px; font-weight: 700; font-size: 1.1rem; text-align: center; margin-bottom: 16px;"></div>
-                <div class="detection-summary" id="detectionSummary">
-                    <div class="detection-item">
-                        <div class="detection-label">
-                            <div class="status-icon status-present">✓</div>
-                            Present
-                        </div>
-                        <div class="detection-count" id="presentCount">0</div>
-                    </div>
-                    
-                    <div class="detection-item">
-                        <div class="detection-label">
-                            <div class="status-icon status-missing">✕</div>
-                            Missing
-                        </div>
-                        <div class="detection-count" id="missingCount">0</div>
-                    </div>
-                    
-                    <div class="total-count">
-                        Total Detections: <span id="totalCount">0</span>
-                    </div>
+            <div class="panel result">
+                <h3>Detection Summary</h3>
+                <div id="verdictBanner" class="banner" style="display:none"></div>
+                <dl class="counts" id="detectionSummary">
+                    <div><dt>Present</dt><dd id="presentCount">0</dd></div>
+                    <div><dt>Missing</dt><dd id="missingCount">0</dd></div>
+                    <div><dt>Found</dt><dd id="totalCount">0</dd></div>
+                </dl>
+                <p><span class="key yes">Green: present</span><span class="key no">Red: absent</span></p>
+                <div id="partsSummary" class="parts" style="display:none">
+                    <div><h4 class="key yes">Present Parts</h4><ul id="presentPartsList"></ul></div>
+                    <div><h4 class="key no">Missing Parts</h4><ul id="missingPartsList"></ul></div>
                 </div>
-                <div id="partsSummary" style="display:none; margin-top: 20px;">
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-                        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 16px;">
-                            <h4 style="color: #059669; margin: 0 0 12px 0; font-size: 0.95rem;">🟢 Present Parts</h4>
-                            <ul id="presentPartsList" style="margin: 0; padding-left: 18px; color: #065f46; font-size: 13px; line-height: 1.7;"></ul>
-                        </div>
-                        <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 16px;">
-                            <h4 style="color: #dc2626; margin: 0 0 12px 0; font-size: 0.95rem;">🔴 Missing Parts</h4>
-                            <ul id="missingPartsList" style="margin: 0; padding-left: 18px; color: #991b1b; font-size: 13px; line-height: 1.7;"></ul>
-                        </div>
-                    </div>
+                <div id="vlmReasoningPanel" class="parts" style="display:none">
+                    <h4>Local VLM Reasoning (Llama 3.2)</h4>
+                    <p id="vlmSummary"></p>
+                    <ul id="vlmReasonList"></ul>
                 </div>
-                <div id="vlmReasoningPanel" style="display:none; margin-top: 20px; padding: 16px; background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 12px;">
-                    <h4 style="color: #5b21b6; margin: 0 0 10px 0; font-size: 0.95rem;">🧠 Local VLM Reasoning (Llama 3.2)</h4>
-                    <p id="vlmSummary" style="margin: 0 0 12px 0; color: #4c1d95; font-size: 13px; font-weight: 600;"></p>
-                    <ul id="vlmReasonList" style="margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.7; color: #6d28d9;"></ul>
-                </div>
-                <div id="florenceResultPanel" style="display:none; margin-top: 20px; padding: 16px; background: #fffbeb; border: 2px dashed #f59e0b; border-radius: 12px;">
-                    <h4 style="color: #92400e; margin: 0 0 8px 0; font-size: 0.95rem;">🧪 Hybrid Florence result (cyan boxes) vs Offline model (green/red)</h4>
-                    <p id="florenceMeta" style="margin:0 0 8px 0;font-size:12px;color:#78350f;"></p>
-                    <p id="florenceCaption" style="margin:0 0 8px 0;font-size:13px;color:#451a03;"></p>
-                    <pre id="florenceStructured" style="font-size:11px;max-height:220px;overflow:auto;background:#fff;border:1px solid #fde68a;padding:10px;border-radius:8px;"></pre>
-                    <pre id="florenceCompareTable" style="font-size:11px;margin-top:8px;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;white-space:pre-wrap;"></pre>
+                <div id="florenceResultPanel" class="parts" style="display:none">
+                    <h4>Hybrid Florence result (cyan boxes) vs Offline model (green/red)</h4>
+                    <p id="florenceMeta" class="meta"></p>
+                    <p id="florenceCaption"></p>
+                    <pre id="florenceStructured" style="max-height:220px"></pre>
+                    <pre id="florenceCompareTable"></pre>
                 </div>
             </div>
         </div>
-        
+
+        <div class="bar">
+            <button id="downloadBtn" class="btn" disabled>Save Results</button>
+            <button id="mistakeBtn" class="btn" disabled title="Mark wrong results and save for retraining">Report Mistake</button>
+            <button id="historyBtn" class="btn">View History</button>
+            <button id="downloadCsvBtn" class="btn">Download CSV</button>
+            <button id="debugBtn" class="btn">Debug Classes</button>
+            <button id="clearBtn" class="btn btn-danger end">Clear Results</button>
+        </div>
+
         <!-- Checklist Dashboard -->
-        <div class="checklist-card" id="checklistCard" style="margin: 35px; padding: 30px; background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(148,163,184,0.15); border: 1px solid #e2e8f0; border-top: 5px solid #6366f1;">
-            <h3 style="margin-bottom: 25px; color: #334155; font-size: 1.6rem; font-weight: 700; display: flex; align-items: center; gap: 12px; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px;">
-                📋 Vision Inspection Checklist (29 Assembly Parts)
-            </h3>
-            <div class="checklist-stats" style="display: flex; gap: 20px; margin-bottom: 25px; flex-wrap: wrap;">
-                <span style="padding: 10px 20px; background: #f8fafc; border-radius: 25px; font-weight: 700; font-size: 0.95rem; color: #475569; border: 1px solid #e2e8f0; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">Total Inspected: <span id="chkTotal">0</span></span>
-                <span style="padding: 10px 20px; background: #ecfdf5; border-radius: 25px; font-weight: 700; font-size: 0.95rem; color: #059669; border: 1px solid #a7f3d0; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">🟢 Present: <span id="chkPresent">0</span></span>
-                <span style="padding: 10px 20px; background: #fef2f2; border-radius: 25px; font-weight: 700; font-size: 0.95rem; color: #dc2626; border: 1px solid #fecaca; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">🔴 Missing: <span id="chkMissing">0</span></span>
-                <span style="padding: 10px 20px; background: #f8fafc; border-radius: 25px; font-weight: 700; font-size: 0.95rem; color: #64748b; border: 1px dashed #cbd5e1; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">⚪ Part NA (Excluded): <span id="chkNA">0</span></span>
-            </div>
-            <div style="overflow-x: auto; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
-                <table style="width: 100%; border-collapse: collapse; font-size: 15px; text-align: left; background: white;">
-                    <thead>
-                        <tr style="background: linear-gradient(135deg, #f8fafc, #e2e8f0); color: #475569;">
-                            <th style="padding: 18px 20px; border-bottom: 2px solid #cbd5e1; font-weight: 700; width: 80px;">S.No</th>
-                            <th style="padding: 18px 20px; border-bottom: 2px solid #cbd5e1; font-weight: 700; width: 100px;">ACPD ID</th>
-                            <th style="padding: 18px 20px; border-bottom: 2px solid #cbd5e1; font-weight: 700;">Part Name / Inspection Component</th>
-                            <th style="padding: 18px 20px; border-bottom: 2px solid #cbd5e1; font-weight: 700; text-align: center; width: 180px;">Configuration</th>
-                            <th style="padding: 18px 20px; border-bottom: 2px solid #cbd5e1; font-weight: 700; text-align: center; width: 220px;">Inspection Status</th>
-                            <th style="padding: 18px 20px; border-bottom: 2px solid #cbd5e1; font-weight: 700; width: 350px;">AI Diagnostics / Reasoning</th>
-                        </tr>
-                    </thead>
+        <div class="panel" id="checklistCard">
+            <h3>Vision Inspection Checklist (29 Assembly Parts)</h3>
+            <dl class="counts four">
+                <div><dt>Total Inspected</dt><dd id="chkTotal">0</dd></div>
+                <div><dt><span class="key yes">Present</span></dt><dd id="chkPresent">0</dd></div>
+                <div><dt><span class="key no">Missing</span></dt><dd id="chkMissing">0</dd></div>
+                <div><dt>Part NA (Excluded)</dt><dd id="chkNA">0</dd></div>
+            </dl>
+            <div class="tablebox">
+                <table>
+                    <thead><tr><th>S.No</th><th>ACPD ID</th><th>Part Name / Inspection Component</th><th>Configuration</th><th>Inspection Status</th><th>AI Diagnostics / Reasoning</th></tr></thead>
                     <tbody id="checkpointTableBody">
-                        <tr>
-                            <td colspan="6" style="padding: 40px; text-align: center; color: #64748b; font-weight: 500; font-size: 1.1rem;">
-                                Upload or capture an EV scooter image and click "Run Detection" to audit the 29 vision assembly checkpoints.
-                            </td>
-                        </tr>
+                        <tr><td colspan="6">Upload or capture an EV scooter image and run the inspection to check the 29 assembly parts.</td></tr>
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        <h2 class="group">Retrain the YOLO model</h2>
+        <div class="cols">
+            <!-- Training Data Upload (Annotated Images) -->
+            <div class="panel">
+                <h3>Upload Annotated Training Images</h3>
+                <p class="meta">Use exactly two class names in Roboflow, with one box per bolt. Do not label wheel hubs. Export as <strong>Offlinev8 zip</strong>, import it here, then click <strong>Retrain Model</strong>.</p>
+                <p><span class="key yes"><span><b>present</b>: box on the bolt</span></span><span class="key no"><span><b>absent</b>: box on the empty hole</span></span></p>
+                <div class="form">
+                    <label class="two">Camera View
+                        <select id="trainingViewSelect">
+                            <option value="LHS">LHS — Left Side (11 parts)</option>
+                            <option value="TOP">TOP — Top View (3 parts)</option>
+                            <option value="RHS">RHS — Right Side (8 parts)</option>
+                        </select></label>
+                </div>
+                <label>Roboflow Offlinev8 Zip <input type="file" id="trainingZipUpload" accept=".zip"></label>
+                <button id="importZipBtn" class="btn">Import Annotation Zip</button>
+                <hr>
+                <label>Single Annotated Image <input type="file" id="annotatedImageUpload" accept="image/*"></label>
+                <label>Offline Label (.txt), optional <input type="file" id="annotatedLabelUpload" accept=".txt"></label>
+                <button id="importAnnotatedBtn" class="btn">Add Annotated Image</button>
+                <hr>
+                <div id="feedbackStatsBar" class="notice" style="display:none">Retrain queue: <strong id="feedbackPending">0</strong> pending mistake reports</div>
+                <button id="retrainBtn" class="btn btn-primary" title="Add saved mistakes to training data and retrain model">Retrain Model</button>
+            </div>
+            <div class="panel" id="florenceTestSection">
+                <h3>New Part Addition</h3>
+                <p class="meta">Add photos of the new part, train the view model, then update production weights. Pass/Fail does not change until you click Update Model.</p>
+                <h4>1. Add new files or images</h4>
+                <label for="florencePartId">New part id <input type="text" id="florencePartId" value="new_part_001"></label>
+                <label for="florenceImageUpload">Images or labeled YOLO zip <input type="file" id="florenceImageUpload" accept="image/jpeg,image/png,image/bmp,image/webp,image/tiff,.jpg,.jpeg,.png,.bmp,.webp,.tif,.tiff,.gif,.zip" multiple></label>
+                <p class="meta" id="florenceUploadHint">Photos for this part, or a Roboflow YOLOv8 zip with boxes (needed for useful training).</p>
+                <h4>2. Annotate</h4>
+                <p class="meta">Draw boxes on the uploaded photos, name the part label, then return here to train.</p>
+                <a class="btn" href="/station#newpart" target="_top">Open annotation tool</a>
+                <h4>3. Train and update</h4>
+                <div class="row">
+                    <label for="newPartEpochs">Epochs <input type="number" id="newPartEpochs" value="10" min="1" max="200"></label>
+                    <button id="newPartTrainBtn" class="btn btn-primary" type="button">Train</button>
+                    <button id="newPartUpdateBtn" class="btn" type="button">Update Model</button>
+                </div>
+                <p class="meta">Update Model copies the new weights into production (<code>ws/&lt;view&gt;_best.pt</code>). The previous weights are kept as <code>.bak</code>.</p>
+                <div id="newPartWorkflowStatus" class="meta">No new-part files added yet.</div>
+            </div>
+        </div>
+        <div id="projectInfoPanel" class="cols"></div>
+
+        <h2 class="group">Hybrid model</h2>
+        <div class="cols">
+            <div class="panel" id="dinov2AdvancedBlock">
+                <h3>DINOv2 new-part embeddings</h3>
+                <p class="meta">Register extra checkpoints (30+) without retraining the offline model.</p>
+                <a class="btn" href="/station#tools" target="_top">Open Hybrid model tools</a>
+                <div id="dinoStatusLine" class="meta">Hybrid DINOv2: checking…</div>
+            </div>
+            <div class="panel" id="florenceExperimentalBlock">
+                <h3>Florence test</h3>
+                <div class="row">
+                    <button id="florenceRunBtn" class="btn btn-primary" type="button" disabled>Run Hybrid Florence Test</button>
+                    <button id="florenceLoadBtn" class="btn" type="button">Load Hybrid Florence</button>
+                    <button id="florenceUnloadBtn" class="btn" type="button">Unload</button>
+                    <button id="florenceBatchBtn" class="btn" type="button">Batch uploaded files</button>
+                </div>
+                <div class="row"><label><input type="checkbox" id="florenceShowBoxes" checked> Show bounding boxes</label><label><input type="checkbox" id="florenceCompareYolo" checked> Compare with the offline model</label></div>
+                <div id="florenceStatusLine" class="meta">Hybrid Florence: checking…</div>
+                <pre id="florencePerfBox" style="display:none"></pre>
             </div>
         </div>
     </div>
 
     <!-- Mistake Report Modal -->
-    <div id="mistakeModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;align-items:center;justify-content:center;padding:20px;">
-        <div style="background:white;border-radius:16px;max-width:720px;width:100%;max-height:85vh;overflow:hidden;box-shadow:0 25px 50px rgba(0,0,0,0.25);">
-            <div style="padding:20px 24px;border-bottom:1px solid #e2e8f0;background:#fef2f2;">
-                <h3 style="margin:0;color:#b91c1c;font-size:1.2rem;">⚠️ Report Detection Mistake</h3>
-                <p style="margin:8px 0 0;color:#64748b;font-size:13px;">Correct the status for each part below. This saves the image + labels for retraining.</p>
-            </div>
-            <div style="padding:16px 24px;overflow-y:auto;max-height:50vh;" id="mistakeCorrectionList"></div>
-            <div style="padding:12px 24px;">
-                <label style="font-size:13px;font-weight:600;color:#475569;">Notes (optional)</label>
-                <textarea id="mistakeNotes" rows="2" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" placeholder="e.g. All parts present but model missed handlebar bolt"></textarea>
-            </div>
-            <div style="padding:16px 24px;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:flex-end;">
-                <button onclick="closeMistakeModal()" class="btn btn-neutral">Cancel</button>
-                <button onclick="submitMistakeReport()" class="btn btn-warning">💾 Save for Retraining</button>
-            </div>
+    <div id="mistakeModal" class="modal" style="display:none">
+        <div class="modalbox" role="dialog" aria-label="Report Detection Mistake">
+            <header><h3>Report Detection Mistake</h3><p class="meta">Correct the status of each part. This saves the image and labels for retraining.</p></header>
+            <div class="scroll" id="mistakeCorrectionList"></div>
+            <div><label>Notes (optional) <textarea id="mistakeNotes" rows="2" placeholder="e.g. All parts present but model missed handlebar bolt"></textarea></label></div>
+            <footer><button onclick="closeMistakeModal()" class="btn">Cancel</button><button onclick="submitMistakeReport()" class="btn btn-primary">Save for Retraining</button></footer>
         </div>
     </div>
 
@@ -1543,11 +609,11 @@
                 const res = await fetch('/vlm_status');
                 const data = await res.json();
                 if (data.working) {
-                    el.innerHTML = '✅ <strong>Local VLM ready</strong> — Llama 3.2 on server for optional reasoning';
-                    el.style.color = '#059669';
+                    el.innerHTML = '<strong>Local VLM ready</strong> — Llama 3.2 on server for optional reasoning';
+                    el.style.color = 'var(--pass)';
                 } else {
-                    el.textContent = `⚠️ ${data.message || 'Local VLM not ready'}`;
-                    el.style.color = '#d97706';
+                    el.textContent = `${data.message || 'Local VLM not ready'}`;
+                    el.style.color = 'var(--warn)';
                 }
             } catch (e) {
                 el.textContent = 'Could not reach VLM status endpoint';
@@ -1615,12 +681,12 @@
                 panel.innerHTML = '';
                 for (const [view, info] of Object.entries(data.views)) {
                     const card = document.createElement('div');
-                    card.style.cssText = 'padding:14px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;';
-                    const parts = info.checkpoint_names.map(c => `<li style="font-size:12px;color:#475569;">#${c.id} ${c.name}</li>`).join('');
+                    card.className = 'panel';
+                    const parts = info.checkpoint_names.map(c => `<li>#${c.id} ${c.name}</li>`).join('');
                     card.innerHTML = `
-                        <div style="font-weight:700;color:#1e293b;margin-bottom:6px;">${view} Camera — ${info.checkpoints_required} parts</div>
-                        <div style="font-size:12px;color:#64748b;margin-bottom:8px;">Training images: ${info.dataset.train} · Labels: ${info.dataset.total_labels}</div>
-                        <ul style="margin:0;padding-left:18px;max-height:120px;overflow-y:auto;">${parts}</ul>`;
+                        <h3>${view} Camera: ${info.checkpoints_required} parts</h3>
+                        <div class="meta">Training images: ${info.dataset.train} · Labels: ${info.dataset.total_labels}</div>
+                        <ul class="plainlist">${parts}</ul>`;
                     panel.appendChild(card);
                 }
             } catch (e) { console.error(e); }
@@ -1687,15 +753,11 @@
             lastDetectionData.checkpoint_results.forEach(cp => {
                 if (cp.status !== 'Common') return;
                 const row = document.createElement('div');
-                row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f1f5f9;';
+                row.className = 'fix';
                 const modelStatus = cp.current_status || 'Not Detected';
                 row.innerHTML = `
-                    <div style="flex:1;">
-                        <strong style="color:#334155;">#${cp.id}</strong>
-                        <span style="color:#64748b;font-size:13px;margin-left:8px;">${cp.name}</span>
-                        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Model said: ${modelStatus}</div>
-                    </div>
-                    <select data-cp-id="${cp.id}" class="mistake-correct-status" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+                    <div><strong>#${cp.id}</strong> ${cp.name}<small>Model said: ${modelStatus}</small></div>
+                    <select data-cp-id="${cp.id}" class="mistake-correct-status" aria-label="Correct status">
                         <option value="Present" ${modelStatus==='Present'?'selected':''}>Present (OK)</option>
                         <option value="Missing" ${modelStatus==='Missing'?'selected':''}>Missing (NG)</option>
                         <option value="Not Detected" ${modelStatus==='Not Detected'?'selected':''}>Not Detected</option>
@@ -1811,11 +873,11 @@
                 if (title) title.textContent = 'D-FINE model';
                 if (help) help.textContent = 'Separate D-FINE path. YOLO weights are not loaded.';
                 showDfineModel();
-                if (detectBtn && !currentVideoFilename) detectBtn.textContent = '🔍 Run D-FINE inspection';
+                if (detectBtn && !currentVideoFilename) detectBtn.textContent = 'Run D-FINE inspection';
             } else {
                 if (title) title.textContent = 'YOLO offline model';
                 if (help) help.textContent = 'Local YOLO detection with calibrated checkpoint regions — no external AI on client';
-                if (detectBtn && !currentVideoFilename) detectBtn.textContent = '🔍 Run YOLO inspection';
+                if (detectBtn && !currentVideoFilename) detectBtn.textContent = 'Run YOLO inspection';
             }
         }
 
@@ -1826,7 +888,7 @@
                 if (data.success) {
                     const modelSelect = document.getElementById('modelSelect');
                     if (modelSelect) {
-                        modelSelect.innerHTML = '<option value="auto" selected>✨ Auto-Select by Camera Perspective (lhs/top/rhs_best)</option>';
+                        modelSelect.innerHTML = '<option value="auto" selected>Auto-Select by Camera Perspective (lhs/top/rhs_best)</option>';
                         data.models.forEach(model => {
                             const option = document.createElement('option');
                             option.value = model.path;
@@ -1916,7 +978,7 @@
                 
                 // Update header
                 const header = container.previousElementSibling;
-                header.textContent = `📹 Camera Preview (${resolution})`;
+                header.textContent = `Camera Preview (${resolution})`;
                 
                 showMessage('Camera started successfully!', false);
                 
@@ -1953,8 +1015,8 @@
                 // Update header (target only the h3, preserve zoom controls)
                 const header = container.previousElementSibling;
                 const h3 = header.querySelector('.panel-title');
-                if (h3) h3.textContent = '📸 Original Image';
-                else header.textContent = '📸 Original Image';
+                if (h3) h3.textContent = 'Original Image';
+                else header.textContent = 'Original Image';
                 
                 showMessage('Camera stopped', false);
                 
@@ -2086,16 +1148,16 @@
                     container.classList.add('has-image');
                     const header = container.previousElementSibling;
                     const h3 = header.querySelector('.panel-title');
-                    if (h3) h3.textContent = `🎬 Video Preview (${data.duration_sec}s, ${data.total_frames} frames)`;
+                    if (h3) h3.textContent = `Video Preview (${data.duration_sec}s, ${data.total_frames} frames)`;
 
                     const info = document.getElementById('videoInfo');
                     info.style.display = 'block';
-                    info.innerHTML = `🎬 <strong>${file.name}</strong> — ${data.width}×${data.height}, ${data.fps} fps, ${data.duration_sec}s`;
+                    info.innerHTML = `<strong>${file.name}</strong> — ${data.width}×${data.height}, ${data.fps} fps, ${data.duration_sec}s`;
 
                     document.getElementById('detectBtn').disabled = false;
                     const florenceRunBtn = document.getElementById('florenceRunBtn');
                     if (florenceRunBtn) florenceRunBtn.disabled = false;
-                    document.getElementById('detectBtn').textContent = '🔍 Run Video Detection';
+                    document.getElementById('detectBtn').textContent = 'Run Video Detection';
                     showMessage('Video uploaded. Click Run Video Detection.', false);
                 } else {
                     showMessage(`Video upload failed: ${data.error}`, true);
@@ -2119,8 +1181,8 @@
             // Update resolution display (target only the h3, preserve zoom controls)
             const header = container.previousElementSibling;
             const h3 = header.querySelector('.panel-title');
-            if (h3) h3.textContent = `📸 Original Image (${resolution})`;
-            else header.textContent = `📸 Original Image (${resolution})`;
+            if (h3) h3.textContent = `Original Image (${resolution})`;
+            else header.textContent = `Original Image (${resolution})`;
         }
 
         // Detection function
@@ -2247,19 +1309,19 @@
 
             const container = document.getElementById('detectedImageContainer');
             container.innerHTML = `
-                <video controls style="width:100%;border-radius:16px;background:#000;" src="${data.download_url}"></video>
-                <div style="margin-top:12px;text-align:center;">
-                    <a href="/download_video/${data.output_video}" download class="btn btn-info" style="display:inline-block;padding:10px 20px;text-decoration:none;border-radius:8px;">
-                        ⬇️ Download Annotated Video
+                <video controls style="width:100%" src="${data.download_url}"></video>
+                <div class="stack" style="padding:12px 16px">
+                    <a href="/download_video/${data.output_video}" download class="btn">
+                        Download Annotated Video
                     </a>
-                    <p style="font-size:12px;color:#64748b;margin-top:8px;">
+                    <p class="meta">
                         ${data.total_frames} frames · ${data.processed_frames} analyzed (every ${data.frame_stride} frame) · ${data.ok_frames} OK / ${data.ng_frames} NG
                     </p>
                 </div>`;
             container.classList.add('has-image');
 
             const titleEl = document.getElementById('detectionPanelTitle');
-            if (titleEl) titleEl.textContent = `🎬 Video Results (${data.camera_view})`;
+            if (titleEl) titleEl.textContent = `Video Results (${data.camera_view})`;
 
             displayDetectionResults(data, false);
         }
@@ -2273,8 +1335,8 @@
             // Check if we have image data
             if (updateImagePanel && !data.detected_image) {
                 container.innerHTML = `
-                    <div class="placeholder-text" style="color: #ef4444;">
-                        ❌ Detection image not available<br>
+                    <div class="placeholder-text">
+                        Detection image not available<br>
                         <small>Check if Offline generated result images</small>
                     </div>
                 `;
@@ -2292,8 +1354,8 @@
             
             img.onerror = function() {
                 container.innerHTML = `
-                    <div class="placeholder-text" style="color: #ef4444;">
-                        ❌ Failed to load detection image<br>
+                    <div class="placeholder-text">
+                        Failed to load detection image<br>
                         <small>Image format may be corrupted</small>
                     </div>
                 `;
@@ -2329,38 +1391,30 @@
             // Verdict banner (OK / NG)
             const verdictBanner = document.getElementById('verdictBanner');
             if (data.verdict) {
-                verdictBanner.style.display = 'block';
+                verdictBanner.style.display = '';
                 const OfflineCount = data.total_detections || 0;
                 const rfqMatched = data.counts['RFQ Matched'] ?? data.counts.Present ?? 0;
                 const rfqTotal = (data.checkpoint_results || [])
                     .filter(cp => cp.status === 'Common').length || 11;
                 if (data.mode === 'Offline') {
                     if (data.verdict === 'OK') {
-                        verdictBanner.style.background = '#dcfce7';
-                        verdictBanner.style.color = '#15803d';
-                        verdictBanner.style.border = '2px solid #86efac';
+                        verdictBanner.className = 'banner pass';
                         verdictBanner.textContent = OfflineCount > 0
-                            ? `✅ Offline found ${OfflineCount} bolt(s) — ${rfqMatched}/${rfqTotal} RFQ checkpoints matched`
-                            : '⚠️ Offline found no bolts — try lowering confidence or retrain model';
+                            ? `Offline found ${OfflineCount} bolt(s) — ${rfqMatched}/${rfqTotal} RFQ checkpoints matched`
+                            : 'Offline found no bolts — try lowering confidence or retrain model';
                     } else {
-                        verdictBanner.style.background = '#fee2e2';
-                        verdictBanner.style.color = '#b91c1c';
-                        verdictBanner.style.border = '2px solid #fca5a5';
-                        verdictBanner.textContent = `❌ Offline: ${data.counts.Missing || 0} missing bolt(s) detected`;
+                        verdictBanner.className = 'banner fail';
+                        verdictBanner.textContent = `Offline: ${data.counts.Missing || 0} missing bolt(s) detected`;
                     }
                 } else if (data.verdict === 'OK') {
-                    verdictBanner.style.background = '#dcfce7';
-                    verdictBanner.style.color = '#15803d';
-                    verdictBanner.style.border = '2px solid #86efac';
+                    verdictBanner.className = 'banner pass';
                     const notDet = data.counts['Not Detected'] || 0;
                     verdictBanner.textContent = notDet > 0
-                        ? `✅ Inspection PASSED — ${data.counts.Present || 0} parts confirmed (${notDet} not verified by model)`
-                        : '✅ Inspection PASSED — All required parts present';
+                        ? `Inspection PASSED — ${data.counts.Present || 0} parts confirmed (${notDet} not verified by model)`
+                        : 'Inspection PASSED — All required parts present';
                 } else {
-                    verdictBanner.style.background = '#fee2e2';
-                    verdictBanner.style.color = '#b91c1c';
-                    verdictBanner.style.border = '2px solid #fca5a5';
-                    verdictBanner.textContent = `❌ Inspection FAILED — ${data.counts.Missing || 0} part(s) missing`;
+                    verdictBanner.className = 'banner fail';
+                    verdictBanner.textContent = `Inspection FAILED — ${data.counts.Missing || 0} part(s) missing`;
                 }
                 if (data.expected_parts) verdictBanner.textContent += !data.expected_parts.checked ? ' (expected parts are not set for this camera view)'
                     : data.expected_parts.frame ? ` (${data.expected_parts.frame})` : ' (the photo fits neither R1 nor R2)';
@@ -2374,15 +1428,15 @@
                 partsSummary.style.display = 'block';
                 presentList.innerHTML = (data.present_parts || []).length
                     ? data.present_parts.map(p => `<li>${p.id == null ? '' : `<strong>#${plainText(p.id)}</strong> `}${plainText(p.name)}</li>`).join('')
-                    : '<li style="color:#64748b;">None detected</li>';
+                    : '<li>None detected</li>';
                 missingList.innerHTML = (data.missing_parts || []).length
                     ? data.missing_parts.map(p => `<li>${p.id == null ? '' : `<strong>#${plainText(p.id)}</strong> `}${plainText(p.name)}</li>`).join('')
-                    : '<li style="color:#64748b;">None — all parts OK</li>';
+                    : '<li>None — all parts OK</li>';
             }
             
             // Update header and show zoom toolbar (detection image only)
             const titleEl = document.getElementById('detectionPanelTitle');
-            if (titleEl) titleEl.textContent = `🎯 Detection Results (Camera: ${data.camera_view})`;
+            if (titleEl) titleEl.textContent = `Detection Results (Camera: ${data.camera_view})`;
             const zoomToolbar = document.getElementById('detectionZoomToolbar');
             if (zoomToolbar) zoomToolbar.classList.remove('hidden');
             
@@ -2397,39 +1451,35 @@
                 if (data.checkpoint_results && data.checkpoint_results.length > 0) {
                     data.checkpoint_results.forEach((cp, idx) => {
                         const row = document.createElement('tr');
-                        row.style.borderBottom = '1px solid #e2e8f0';
-                        row.style.transition = 'background-color 0.2s';
-                        row.onmouseover = function() { this.style.backgroundColor = '#f8fafc'; };
-                        row.onmouseout = function() { this.style.backgroundColor = 'transparent'; };
                         
                         let configBadge = '';
                         if (cp.status === 'Common') {
-                            configBadge = `<span style="padding: 4px 10px; background: #ecfdf5; color: #065f46; border-radius: 6px; font-weight: 600; font-size: 12px; border: 1px solid #a7f3d0;">Common (Required)</span>`;
+                            configBadge = 'Common (Required)';
                         } else {
-                            configBadge = `<span style="padding: 4px 10px; background: #f1f5f9; color: #64748b; border-radius: 6px; font-weight: 600; font-size: 12px; border: 1px dashed #cbd5e1;">Part NA (Excluded)</span>`;
+                            configBadge = 'Part NA (Excluded)';
                         }
                         
                         let statusBadge = '';
                         if (cp.current_status === 'Present') {
                             chkPresent++;
-                            statusBadge = `<span style="padding: 6px 14px; background: #dcfce7; color: #15803d; border-radius: 20px; font-weight: 700; font-size: 13px; border: 1px solid #bbf7d0; display: inline-flex; align-items: center; gap: 6px;">🟢 Present (OK)</span>`;
+                            statusBadge = `<span class="state yes">Present (OK)</span>`;
                         } else if (cp.current_status === 'Missing') {
                             chkMissing++;
-                            statusBadge = `<span style="padding: 6px 14px; background: #fee2e2; color: #b91c1c; border-radius: 20px; font-weight: 700; font-size: 13px; border: 1px solid #fecaca; display: inline-flex; align-items: center; gap: 6px;">🔴 Missing (NG)</span>`;
+                            statusBadge = `<span class="state no">Missing (NG)</span>`;
                         } else if (cp.current_status === 'Not Detected') {
-                            statusBadge = `<span style="padding: 6px 14px; background: #fef9c3; color: #a16207; border-radius: 20px; font-weight: 600; font-size: 13px; border: 1px solid #fde047; display: inline-flex; align-items: center; gap: 6px;">🟡 Not Detected</span>`;
+                            statusBadge = `<span class="state unsure">Not Detected</span>`;
                         } else {
                             chkNA++;
-                            statusBadge = `<span style="padding: 6px 14px; background: #f8fafc; color: #94a3b8; border-radius: 20px; font-weight: 600; font-size: 13px; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; gap: 6px;">⚪ Part NA (Excluded)</span>`;
+                            statusBadge = `<span class="state ">Part NA (Excluded)</span>`;
                         }
                         
                         row.innerHTML = `
-                            <td style="padding: 15px 20px; color: #64748b; font-weight: 600;">${idx + 1}</td>
-                            <td style="padding: 15px 20px; color: #64748b; font-weight: 600;">ACPD ${cp.acpd}</td>
-                            <td style="padding: 15px 20px; color: #1e293b; font-weight: 600;">${cp.name}</td>
-                            <td style="padding: 15px 20px; text-align: center;">${configBadge}</td>
-                            <td style="padding: 15px 20px; text-align: center;">${statusBadge}</td>
-                            <td style="padding: 15px 20px; color: #475569; font-size: 13px; font-style: italic;">${cp.reason || 'N/A'}</td>
+                            <td>${idx + 1}</td>
+                            <td>ACPD ${cp.acpd}</td>
+                            <td>${cp.name}</td>
+                            <td>${configBadge}</td>
+                            <td>${statusBadge}</td>
+                            <td>${cp.reason || 'N/A'}</td>
                         `;
                         tableBody.appendChild(row);
                     });
@@ -2441,7 +1491,7 @@
                 } else {
                     tableBody.innerHTML = `
                         <tr>
-                            <td colspan="6" style="padding: 30px; text-align: center; color: #dc2626; font-weight: 600;">
+                            <td colspan="6">
                                 No vision checkpoints returned for this perspective.
                             </td>
                         </tr>
@@ -2547,47 +1597,28 @@
             // Create modal
             const modal = document.createElement('div');
             modal.setAttribute('data-modal', 'history');
-            modal.style.cssText = `
-                position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
-                background: rgba(71, 85, 105, 0.8); z-index: 1000; display: flex; 
-                justify-content: center; align-items: center; padding: 20px;
-                backdrop-filter: blur(5px);
-            `;
+            modal.className = 'modal';
             
             const content = document.createElement('div');
-            content.style.cssText = `
-                background: white; padding: 35px; border-radius: 20px; 
-                max-width: 95%; max-height: 90%; overflow-y: auto;
-                box-shadow: 0 25px 60px rgba(0,0,0,0.3);
-                border: 1px solid rgba(226, 232, 240, 0.6);
-            `;
+            content.className = 'modalbox wide';
             
-            let tableHTML = `
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-                    <h2 style="color: #475569; margin: 0; font-size: 1.8rem; font-weight: 600;">📊 Detection History (${history.length} records)</h2>
-                    <button onclick="downloadHistoryCSV()" 
-                            style="padding: 12px 20px; background: linear-gradient(135deg, #10b981, #059669); color: white; 
-                                   border: none; border-radius: 10px; cursor: pointer; font-weight: 600;">
-                        📄 Download CSV
-                    </button>
-                </div>
-            `;
+            let tableHTML = `<header><h2>Detection History (${history.length} records)</h2></header><div class="scroll flush">`;
             
             if (history.length === 0) {
-                tableHTML += '<p style="text-align: center; color: #64748b; font-size: 1.1rem; padding: 40px;">No detection history found.</p>';
+                tableHTML += '<p class="placeholder-text" style="color:var(--muted)">No detection history found.</p>';
             } else {
                 tableHTML += `
-                    <div style="overflow-x: auto; border-radius: 12px; border: 1px solid #e2e8f0;">
-                        <table style="width: 100%; border-collapse: collapse; font-size: 14px; background: white;">
+                    <div class="tablebox">
+                        <table>
                             <thead>
-                                <tr style="background: linear-gradient(135deg, #f1f5f9, #e2e8f0);">
-                                    <th style="border: 1px solid #e2e8f0; padding: 15px; text-align: left; font-weight: 600; color: #475569;">ID</th>
-                                    <th style="border: 1px solid #e2e8f0; padding: 15px; text-align: left; font-weight: 600; color: #475569;">Image Name</th>
-                                    <th style="border: 1px solid #e2e8f0; padding: 15px; text-align: left; font-weight: 600; color: #475569;">Date & Time</th>
-                                    <th style="border: 1px solid #e2e8f0; padding: 15px; text-align: center; font-weight: 600; color: #475569;">Total</th>
-                                    <th style="border: 1px solid #e2e8f0; padding: 15px; text-align: center; font-weight: 600; color: #475569;">✅ Present</th>
-                                    <th style="border: 1px solid #e2e8f0; padding: 15px; text-align: center; font-weight: 600; color: #475569;">❌ Missing</th>
-                                    <th style="border: 1px solid #e2e8f0; padding: 15px; text-align: center; font-weight: 600; color: #475569;">Resolution</th>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Image Name</th>
+                                    <th>Date & Time</th>
+                                    <th>Total</th>
+                                    <th>Present</th>
+                                    <th>Missing</th>
+                                    <th>Resolution</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -2597,17 +1628,16 @@
                     const date = new Date(record.timestamp);
                     const dateStr = date.toLocaleDateString();
                     const timeStr = date.toLocaleTimeString();
-                    const rowColor = index % 2 === 0 ? '#fafafa' : 'white';
                     
                     tableHTML += `
-                        <tr style="background: ${rowColor};">
-                            <td style="border: 1px solid #e2e8f0; padding: 12px; color: #475569;">${record.id}</td>
-                            <td style="border: 1px solid #e2e8f0; padding: 12px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; color: #475569;">${record.image_name}</td>
-                            <td style="border: 1px solid #e2e8f0; padding: 12px; color: #475569;">${dateStr}<br><small style="color: #64748b;">${timeStr}</small></td>
-                            <td style="border: 1px solid #e2e8f0; padding: 12px; text-align: center; font-weight: bold; color: #6366f1;">${record.total_detections}</td>
-                            <td style="border: 1px solid #e2e8f0; padding: 12px; text-align: center; color: #10b981; font-weight: bold;">${record.present_count}</td>
-                            <td style="border: 1px solid #e2e8f0; padding: 12px; text-align: center; color: #ef4444; font-weight: bold;">${record.missing_count}</td>
-                            <td style="border: 1px solid #e2e8f0; padding: 12px; text-align: center; color: #64748b;">${record.image_resolution || 'N/A'}</td>
+                        <tr>
+                            <td>${record.id}</td>
+                            <td>${record.image_name}</td>
+                            <td>${dateStr}<br><small>${timeStr}</small></td>
+                            <td>${record.total_detections}</td>
+                            <td>${record.present_count}</td>
+                            <td>${record.missing_count}</td>
+                            <td>${record.image_resolution || 'N/A'}</td>
                         </tr>
                     `;
                 });
@@ -2619,15 +1649,11 @@
                 `;
             }
             
-            tableHTML += `
-                <div style="margin-top: 25px; text-align: center;">
-                    <button onclick="closeHistoryModal()" 
-                            style="padding: 12px 24px; background: linear-gradient(135deg, #64748b, #475569); color: white;
-                                   border: none; border-radius: 10px; cursor: pointer; margin-right: 15px; font-weight: 600;">Close</button>
-                    <button onclick="downloadHistoryCSV()" 
-                            style="padding: 12px 24px; background: linear-gradient(135deg, #10b981, #059669); color: white;
-                                   border: none; border-radius: 10px; cursor: pointer; font-weight: 600;">📄 Download CSV</button>
-                </div>
+            tableHTML += `</div>
+                <footer>
+                    <button onclick="downloadHistoryCSV()" class="btn">Download CSV</button>
+                    <button onclick="closeHistoryModal()" class="btn btn-primary">Close</button>
+                </footer>
             `;
             
             content.innerHTML = tableHTML;
@@ -2699,7 +1725,7 @@
                         document.getElementById('totalCount').textContent = '0';
                         
                         const titleEl = document.getElementById('detectionPanelTitle');
-                        if (titleEl) titleEl.textContent = '🎯 Detection Results';
+                        if (titleEl) titleEl.textContent = 'Detection Results';
                         
                     } else {
                         showMessage(`Clear failed: ${data.error}`, true);

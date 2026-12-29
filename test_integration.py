@@ -2,9 +2,16 @@ import os
 import sys
 from ultralytics import YOLO
 
-# Define paths
-model_path = "/home/careyu/Desktop/yolov5-Mainline/ws/lhs_best.pt"
-image_path = "/home/careyu/Desktop/yolov5-Mainline/datasets/lhs/train/images/WIN_20251215_13_30_11_Pro_jpg.rf.8b3d7d9375d874cb5d22228b5020f0b7.jpg"
+APP_ROOT = os.path.dirname(os.path.abspath(__file__))
+model_path = os.path.join(APP_ROOT, "ws", "lhs_best.pt")
+image_path = os.path.join(
+    APP_ROOT,
+    "datasets",
+    "lhs",
+    "train",
+    "images",
+    "WIN_20251215_13_30_11_Pro_jpg.rf.8b3d7d9375d874cb5d22228b5020f0b7.jpg",
+)
 
 print(f"Loading custom LHS model: {model_path}")
 if not os.path.exists(model_path):

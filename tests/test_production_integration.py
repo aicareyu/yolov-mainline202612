@@ -1,12 +1,15 @@
 """The active project model at the station, the new-part routes, and the whole way from import to inspection."""
 
+import csv
 import io
 import shutil
+import sqlite3
 import sys
 import tempfile
 import unittest
 import uuid
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -94,6 +97,32 @@ class NewPartRouteTests(unittest.TestCase):
 
 
 class OlderRouteTests(unittest.TestCase):
+    def test_the_history_can_be_read_from_sqlite(self):
+        place = Path(tempfile.mkdtemp(prefix="history-"))
+        self.addCleanup(shutil.rmtree, place, True)
+        database = str(place / "history.db")
+        with sqlite3.connect(database) as conn:
+            conn.execute("""CREATE TABLE detection_results (id INTEGER PRIMARY KEY, image_name TEXT, image_path TEXT,
+                detection_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP, total_detections INTEGER, present_count INTEGER,
+                missing_count INTEGER, image_resolution TEXT, yolo_image_size INTEGER, confidence_scores TEXT, detection_details TEXT)""")
+            conn.executemany("INSERT INTO detection_results VALUES (?, ?, 'uploads/x.jpg', ?, 7, 6, 1, '1280', 1280, '[0.9]', NULL)",
+                             [(1, "old.jpg", "2020-01-02 23:30:00"), (2, "new.jpg", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))])
+        local = datetime(2020, 1, 2, 23, 30, tzinfo=timezone.utc).astimezone()
+        client = station.app.test_client()
+        client.post("/auth/login", json={"username": "operator", "password": "operator123"})
+        with patch.object(station, "use_sqlite", True), patch.object(station, "sqlite_db_path", database):
+            history = client.get("/get_detection_history").get_json()
+            self.assertEqual([row["image_name"] for row in history["history"]], ["new.jpg", "old.jpg"], history)
+            self.assertEqual(history["history"][1]["timestamp"], local.strftime("%Y-%m-%dT%H:%M:%S"))
+            answer = client.get("/download_history_csv")
+            self.assertEqual(answer.mimetype, "text/csv", answer.data)
+            rows = list(csv.reader(io.StringIO(answer.get_data(as_text=True))))
+            self.assertEqual(rows[2], ["1", "old.jpg", local.strftime("%Y-%m-%dT%H:%M:%S"), "7", "6", "1", "1280", local.strftime("%Y-%m-%d"), local.strftime("%H:%M:%S")])
+            details = client.get("/get_detection_details/1").get_json()["details"]
+            self.assertEqual((details["confidence_scores"], details["detection_details"]), ([.9], []))
+            stats = client.get("/get_detection_stats").get_json()
+            self.assertEqual((stats["stats"]["total_images"], stats["recent_activity"][0]["images_processed"], len(stats["recent_activity"])), (2, 1, 1), stats)
+
     def test_clearing_and_training_uploads_need_a_login(self):
         place = Path(tempfile.mkdtemp(prefix="older-"))
         self.addCleanup(shutil.rmtree, place, True)

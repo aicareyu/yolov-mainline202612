@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnablePylon Condition="'$(EnablePylon)' == ''">false</EnablePylon>
+    <DefineConstants Condition="'$(EnablePylon)' == 'true'">$(DefineConstants);PYLON</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="Configuration/appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup Condition="'$(EnablePylon)' == 'true'">
+    <Reference Include="Basler.Pylon">
+      <HintPath Condition="Exists('$(PYLON_ROOT)/share/pylon/assemblies/Basler.Pylon/net8.0/Basler.Pylon.dll')">$(PYLON_ROOT)/share/pylon/assemblies/Basler.Pylon/net8.0/Basler.Pylon.dll</HintPath>
+      <HintPath Condition="Exists('$(PYLON_DEV_DIR)/Assemblies/Basler.Pylon/net8.0/x64/Basler.Pylon.dll')">$(PYLON_DEV_DIR)/Assemblies/Basler.Pylon/net8.0/x64/Basler.Pylon.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
