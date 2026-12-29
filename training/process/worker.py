@@ -11,6 +11,7 @@ import threading
 import time
 import uuid
 
+import os_compat
 from annotation.store import AnnotationError, contained_path
 from project_mgmt.service import now
 from project_mgmt.storage import load_list, project_dir
@@ -29,12 +30,12 @@ _ending = threading.Event()
 
 
 def main():
-    if os.fork():
+    if not os_compat.WINDOWS and os.fork():
         os._exit(0)  # The worker is then no child of the web application, so ending that with all its children spares it.
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     for name in (signal.SIGTERM, signal.SIGINT):
         signal.signal(name, lambda *_: _ending.set())
-    os.nice(10)  # The station and the web application go first on the processor too.
+    _give_way()  # The station and the web application go first on the processor too.
     area = gpu.area()
     lock, failed = gpu.WorkerLock(area), set()
     while _next(failed) and lock.acquire():
@@ -42,6 +43,15 @@ def main():
             work(area, failed)
         finally:
             lock.release()  # A run queued just now saw a living worker, so look once more.
+
+
+def _give_way():
+    if os_compat.WINDOWS:
+        import psutil
+
+        psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+    else:
+        os.nice(10)
 
 
 def _next(failed):

@@ -136,8 +136,8 @@ class YoloFileTests(YoloCase):
         data = yaml.safe_load(Path(settings["data"]).read_text())
         self.assertEqual(data["names"], {0: "present", 1: "it's: \"odd\""})
         (photo,) = (target / "work" / "train.txt").read_text().splitlines()
-        self.assertTrue(Path(photo).is_symlink())
-        label = Path(photo.replace("/images/", "/labels/")).with_suffix(".txt").read_text().split()
+        self.assertTrue(Path(photo).samefile(next((self.source / "images" / "train").iterdir())))
+        label = Path(photo.replace(f"{os.sep}images{os.sep}", f"{os.sep}labels{os.sep}")).with_suffix(".txt").read_text().split()
         self.assertEqual((label[0], len(label)), ("0", 5))
         (target / "last.pt").write_bytes(b"x")
         self.assertIn("--resume", real_prepare(target, self.document(), self.source, resume=True))
@@ -161,8 +161,8 @@ class YoloFileTests(YoloCase):
             yolo._place(folder / name, folder / f"new-{name}")
             return folder / name, folder / f"new-{name}"
 
-        self.assertTrue(photo("good.jpg")[1].is_symlink())
-        self.assertTrue(photo("good.png", "PNG")[1].is_symlink())
+        for old, new in (photo("good.jpg"), photo("good.png", "PNG")):
+            self.assertTrue(new.samefile(old))
         old, new = photo("cut.jpg", cut=2)
         self.assertEqual((new.is_symlink(), new.read_bytes()), (False, old.read_bytes()))
         for name, kind in (("turned.jpg", "JPEG"), ("turned.png", "PNG")):
@@ -256,6 +256,10 @@ class RTDetrTests(YoloCase):
         self.assertAlmostEqual(result["map"], run["best_map"], delta=.05)
 
 
+# Windows cannot pass the lock on, so the real scripts take it themselves.
+HARMLESS = ("from training.process.gpu import keep_gpu; lock = keep_gpu(); " if os.name == "nt" else "") + "import sys; sys.stdin.read()"
+
+
 class SharedGpuTests(YoloCase):
     """The retrain functions of the station pages start a harmless process here instead of a training."""
 
@@ -264,9 +268,9 @@ class SharedGpuTests(YoloCase):
         self.started, self.real_popen = [], subprocess.Popen
 
         def popen(command, **options):
-            if command[0] != "python3":  # `station.subprocess` is the same module that the worker uses.
+            if command[1] != "-c":  # `station.subprocess` is the same module that the worker uses.
                 return self.real_popen(command, **options)
-            self.started.append(self.real_popen([sys.executable, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE, **options))
+            self.started.append(self.real_popen([sys.executable, "-c", HARMLESS], stdin=subprocess.PIPE, **options))
             return self.started[-1]
 
         self.exports = []

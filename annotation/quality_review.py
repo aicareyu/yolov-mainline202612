@@ -603,7 +603,7 @@ def _readiness(counts, split_counts, issues, warnings, missing_classes, zero_acc
 
 
 def _write_json(path, payload):
-    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    path.write_text(json.dumps(payload, indent=2), encoding="utf-8", newline="\n")
 
 
 def _html_report(report):

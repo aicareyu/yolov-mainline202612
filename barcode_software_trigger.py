@@ -51,7 +51,7 @@ def _safe(code):
 
 
 def open_camera(index, name):
-    cap = cv2.VideoCapture(int(index), cv2.CAP_V4L2)
+    cap = cv2.VideoCapture(int(index), cv2.CAP_DSHOW if os.name == "nt" else cv2.CAP_V4L2)
     if not cap.isOpened():
         cap = cv2.VideoCapture(int(index))
     if not cap.isOpened():

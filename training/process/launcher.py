@@ -6,6 +6,7 @@ import sys
 import threading
 import time
 
+import os_compat
 from app_config import APP_ROOT, logger
 from training.process import gpu
 
@@ -35,7 +36,7 @@ def ensure_worker(asked=False):
         with open(log, "ab") as output:
             _STATE["process"] = subprocess.Popen(
                 COMMAND, cwd=APP_ROOT, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
-                start_new_session=True, env={**os.environ, "AIE_PROJECTS_ROOT": str(folder.parent)})
+                **os_compat.detached(), env={**os.environ, "AIE_PROJECTS_ROOT": str(folder.parent)})
         _STATE["at"] = time.monotonic()
         logger.info("Training worker started")
         return True

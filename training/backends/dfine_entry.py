@@ -13,6 +13,7 @@ import os
 import sys
 from pathlib import Path
 
+import os_compat
 from training.backends.child import Paced, Progress, follow_parent, limit_memory
 from training.backends.common import BEST
 from training.process.gpu import read_json, write_json
@@ -47,7 +48,7 @@ def save_with(save, best):
             return
         temporary = target.with_name(target.name + ".tmp")
         save(state, temporary, *args, **kwargs)
-        os.replace(temporary, target)
+        os_compat.replace(temporary, target)
         if is_best:
             best.saved(target)
     return save_checkpoint

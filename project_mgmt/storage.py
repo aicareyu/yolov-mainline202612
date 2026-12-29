@@ -5,6 +5,7 @@ import os
 import re
 from pathlib import Path
 
+import os_compat
 from project_mgmt.schema import LIST_FILE, NAME_MAX, NAME_MIN, PROJECT_FILE
 
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _-]{1,38}[A-Za-z0-9]$")
@@ -67,7 +68,7 @@ def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    os.replace(temporary, path)
+    os_compat.replace(temporary, path)
 
 
 def list_path():

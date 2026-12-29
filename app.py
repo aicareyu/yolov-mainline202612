@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, jsonify, send_file, session, 
 import cv2
 import os
 import subprocess
+import sys
 import base64
 import json
 from datetime import datetime
@@ -12,6 +13,7 @@ import psycopg2.extras
 from psycopg2.pool import SimpleConnectionPool
 import requests
 
+import os_compat
 from checkpoint_calibration import (
     apply_calibration_to_checkpoints,
     calibrate_all_views,
@@ -697,7 +699,7 @@ def public_tree(value):
         return {key: public_tree(item) for key, item in value.items()}
     if isinstance(value, list):
         return [public_tree(item) for item in value]
-    if isinstance(value, str) and (value.startswith("/") or value.startswith("\\\\")):
+    if isinstance(value, str) and (value.startswith("/") or value.startswith("\\\\") or os.path.isabs(value)):
         return _relative_storage_ref(value)
     return value
 
@@ -3516,6 +3518,31 @@ def _gpu_for_training():
     return take_gpu()
 
 
+def _start_retrain(script, log, gpu_lock, yaml_path):
+    """Run a retrain script. It holds the GPU lock until it ends."""
+    _use_local_dataset_path(yaml_path)
+    options = {'pass_fds': (gpu_lock.fileno(),)}
+    if os_compat.WINDOWS:
+        script = 'from training.process.gpu import keep_gpu\n_gpu = keep_gpu()\n' + script
+        options = os_compat.detached()
+    process = subprocess.Popen([sys.executable, '-c', script], stdout=log, stderr=subprocess.STDOUT, cwd=APP_ROOT, **options)
+    if os_compat.WINDOWS:
+        from training.process.gpu import hand_over
+        hand_over(gpu_lock, process)
+    return process
+
+
+def _use_local_dataset_path(yaml_path):
+    """data.yaml names an absolute folder, which is wrong after the application moves to another computer."""
+    import yaml
+    with open(yaml_path, encoding='utf-8') as handle:
+        document = yaml.safe_load(handle) or {}
+    if document.get('path') and not os.path.isdir(document['path']):
+        document['path'] = os.path.dirname(os.path.abspath(yaml_path))
+        with open(yaml_path, 'w', encoding='utf-8') as handle:
+            yaml.safe_dump(document, handle, default_flow_style=False, sort_keys=False)
+
+
 GPU_TAKEN = 'Another training is using the GPU. Try again when it has ended.'
 
 
@@ -3568,11 +3595,7 @@ if os.path.exists(best):
     print('Saved', dest)
 """
         with open(log_path, 'w') as log:
-            proc = subprocess.Popen(
-                ['python3', '-c', train_script],
-                stdout=log, stderr=subprocess.STDOUT, pass_fds=(gpu_lock.fileno(),),
-                cwd=os.path.dirname(os.path.abspath(__file__))
-            )
+            proc = _start_retrain(train_script, log, gpu_lock, yaml_path)
         return jsonify({
             'success': True,
             'message': f'Retraining {view.upper()} started ({epochs} epochs). Check {log_path}',
@@ -3723,11 +3746,7 @@ def new_part_train():
             'feedback', f'newpart_{view}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.log')
         os.makedirs('feedback', exist_ok=True)
         with open(log_path, 'w') as log:
-            proc = subprocess.Popen(
-                ['python3', '-c', _new_part_train_script(view, epochs)],
-                stdout=log, stderr=subprocess.STDOUT, pass_fds=(gpu_lock.fileno(),),
-                cwd=os.path.dirname(os.path.abspath(__file__))
-            )
+            proc = _start_retrain(_new_part_train_script(view, epochs), log, gpu_lock, yaml_path)
         save_state({
             'pid': proc.pid,
             'view': view,
@@ -3769,8 +3788,29 @@ def new_part_update_model():
         return jsonify({'success': False, 'error': 'Unable to load model. Please contact administrator.'})
 
 
+_WINDOWS_CAMERAS = {'at': None, 'names': []}
+
+
+def _list_windows_cameras():
+    """Names from the device list, without opening a camera. Asked at most every 30 seconds, because it is slow."""
+    import time
+    if _WINDOWS_CAMERAS['at'] is None or time.monotonic() - _WINDOWS_CAMERAS['at'] > 30:
+        try:
+            found = subprocess.run(
+                ['powershell', '-NoProfile', '-Command',
+                 "Get-PnpDevice -PresentOnly -Class Camera,Image -Status OK -ErrorAction SilentlyContinue | ForEach-Object FriendlyName"],
+                capture_output=True, text=True, errors='replace', timeout=15, creationflags=subprocess.CREATE_NO_WINDOW).stdout
+            _WINDOWS_CAMERAS['names'] = [line.strip() for line in found.splitlines() if line.strip()]
+        except (OSError, subprocess.SubprocessError):
+            _WINDOWS_CAMERAS['names'] = []
+        _WINDOWS_CAMERAS['at'] = time.monotonic()
+    return list(_WINDOWS_CAMERAS['names'])
+
+
 def _list_video_devices():
     """Name V4L devices without opening them. Opening /dev/video0 here steals it from the browser."""
+    if os_compat.WINDOWS:
+        return _list_windows_cameras()
     root = "/sys/class/video4linux"
     found = []
     if not os.path.isdir(root):

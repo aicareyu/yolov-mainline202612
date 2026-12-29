@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 from PIL import Image
 
+import os_compat
 from app_config import APP_ROOT, model_dir
 from training.backends import common
 from training.base import TrainingError
@@ -139,7 +140,7 @@ def _place(source, target):
             handle.seek(-2, os.SEEK_END)
             damaged = jpeg and handle.read() != b"\xff\xd9"
         if not turned and not damaged:
-            target.symlink_to(source)
+            os_compat.link(source, target)
             return
         from annotation.exporting import without_rotation
 

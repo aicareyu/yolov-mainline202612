@@ -7,9 +7,10 @@ import sqlite3
 import tempfile
 import uuid
 import zipfile
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
+import os_compat
 from app_config import logger
 from platform_jobs.runner import import_runner
 from project_mgmt.rebind import copy_database, copy_tree_file, rebind_project
@@ -217,6 +218,8 @@ def _pid_alive(pid):
         return False
     if pid <= 0:
         return False
+    if os_compat.WINDOWS:
+        return os_compat.pid_exists(pid)
     try:
         os.kill(pid, 0)
     except OSError:
@@ -523,7 +526,7 @@ def list_backups(project_id, user):
                 "name": path.name,
                 "kind": _backup_kind(path),
                 "bytes": path.stat().st_size,
-                "created": datetime.fromtimestamp(path.stat().st_mtime).astimezone().isoformat(timespec="seconds"),
+                "created": datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).astimezone().isoformat(timespec="seconds"),
             }
             for path in _backups(folder)
         ],

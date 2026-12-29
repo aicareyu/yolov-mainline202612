@@ -49,7 +49,8 @@ class PasswordTests(unittest.TestCase):
         self.assertNotIn(NEW, text)
         self.assertNotIn(auth._hash(NEW, "s"), text)
         self.assertEqual(json.loads(text)["operator"]["role"], "operator")
-        self.assertEqual(os.stat(self.file).st_mode & 0o077, 0)
+        if os.name != "nt":  # Windows has no such permission bits.
+            self.assertEqual(os.stat(self.file).st_mode & 0o077, 0)
         self.assertNotIn(NEW, str(self.audit.call_args_list))
         self.change(client, current=NEW, new="and one more time")
         self.assertTrue(self.login("and one more time")[1])

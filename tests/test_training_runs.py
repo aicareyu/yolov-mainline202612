@@ -135,7 +135,7 @@ class WorkerTests(RunCase):
         waiting = self.begin()
         self.act(waiting, "pause", status=409)
         self.assertEqual(self.act(waiting, "stop")["run"]["status"], "cancelled")
-        self.plan(seconds=0.4)
+        self.plan(seconds=1.5)
         job = self.begin()
         thread = self.working()
         self.until(job, lambda run: run["epochs_done"] >= 1)
@@ -210,6 +210,9 @@ class WorkerTests(RunCase):
         self.assertFalse((self.folder.parent / copy["name"] / "tools/tool_001/training_runs").exists())
 
 
+KILL = getattr(signal, "SIGKILL", signal.SIGTERM)  # On Windows SIGTERM ends a process at once.
+
+
 class ProcessTests(RunCase):
     """The worker as a real process, as in production."""
 
@@ -227,9 +230,9 @@ class ProcessTests(RunCase):
     def end_worker(self):
         process = launcher._STATE["process"]
         if process is not None:
-            process.wait(20)
+            process.wait(20) if os.name != "nt" else None  # There the worker is this process itself.
         if gpu.worker_alive(gpu.area()):
-            self.end(signal.SIGKILL)
+            self.end(KILL)
         launcher._STATE.update(process=None, at=0.0)
 
     def end(self, how):
@@ -242,6 +245,7 @@ class ProcessTests(RunCase):
             time.sleep(0.05)
         return pid
 
+    @unittest.skipIf(os.name == "nt", "Windows has no process sessions")
     def test_the_worker_is_no_child_of_the_application(self):
         self.plan(seconds=0.5)
         job = self.begin()
@@ -259,7 +263,7 @@ class ProcessTests(RunCase):
         job = self.begin(epochs=8)
         self.until(job, lambda run: run["epochs_done"] >= 2)
         self.assertFalse(launcher.ensure_worker())
-        self.end(signal.SIGKILL)
+        self.end(KILL)
         run = self.until(job, lambda run: run["status"] == "interrupted")
         self.assertIn("ended without a result", run["error"])
         self.plan()
@@ -267,6 +271,7 @@ class ProcessTests(RunCase):
         run = self.until(job, lambda run: run["status"] == "completed")
         self.assertEqual((len(run["metrics"]), run["error"]), (8, None))
 
+    @unittest.skipIf(os.name == "nt", "Windows cannot ask a process to end")
     def test_a_shutdown_ends_the_run_cleanly(self):
         self.plan(seconds=0.5)
         job = self.begin(epochs=8)
@@ -335,6 +340,10 @@ class RequestTests(RunCase):
         (target / "last.pth").write_bytes(b"x")
         self.assertIn("--resume", real_prepare(target, document, source, resume=True))
         live, link = Path(tempfile.mkdtemp(prefix="live-")), Path(tempfile.mkdtemp(prefix="root-"))
+        try:
+            (link / "probe").symlink_to(live)
+        except OSError:
+            self.skipTest("Symbolic links need administrator rights on Windows")
         (link / "output").symlink_to(live)  # The folder with the weights for inspection may be on another disk.
         with patch.object(dfine, "ROOT", link):
             for place in (link / "output" / "model", live / "model", live, link):

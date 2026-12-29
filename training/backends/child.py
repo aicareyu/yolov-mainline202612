@@ -6,6 +6,7 @@ import threading
 import time
 from pathlib import Path
 
+import os_compat
 from training.backends.common import STATE
 from training.process.gpu import memory_limit, station_busy, write_json
 
@@ -52,8 +53,20 @@ class Paced:
 
 def follow_parent(parent):
     """End with the worker. Without it nobody could stop this process or read its results."""
+    if os_compat.WINDOWS:
+        import psutil
+
+        # In a virtual environment python.exe starts the real interpreter, so the worker is not the direct parent.
+        try:
+            alive = psutil.Process(parent).is_running
+        except psutil.NoSuchProcess:
+            os._exit(3)
+    else:
+        def alive():
+            return os.getppid() == parent
+
     def watch():
-        while os.getppid() == parent:
+        while alive():
             time.sleep(1)
         os._exit(3)
     threading.Thread(target=watch, daemon=True).start()

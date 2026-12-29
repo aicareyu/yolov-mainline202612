@@ -16,6 +16,7 @@ from pathlib import Path
 
 import yaml
 
+import os_compat
 from training.backends.child import Progress, follow_parent, limit_memory, wait_for_station
 from training.backends.common import BEST
 from training.backends.yolo import LAST, WORK
@@ -29,7 +30,7 @@ def stay_offline(config_folder):
     connect = socket.socket.connect
 
     def local_only(self, address):
-        if self.family != socket.AF_UNIX:
+        if self.family != getattr(socket, "AF_UNIX", None):  # Windows has no such sockets.
             raise OSError("Training has no network access.")
         return connect(self, address)
 
@@ -86,11 +87,11 @@ def trainer_class(progress, signals, rtdetr=False):
                 known, value = read_json(self.save_dir / BEST), float(self.metrics["metrics/mAP50-95(B)"])
                 if known is None or not best.exists() or value > known["map"]:
                     strip_optimizer(new_best)
-                    os.replace(new_best, best)
+                    os_compat.replace(new_best, best)
                     write_json(self.save_dir / BEST, {"epoch": self.epoch, "map": value, "map50": float(self.metrics["metrics/mAP50(B)"]), "file": best.name})
                 new_best.unlink(missing_ok=True)
             if new_last.exists():
-                os.replace(new_last, last)
+                os_compat.replace(new_last, last)
             return saved
 
         def final_eval(self):

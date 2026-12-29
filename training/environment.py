@@ -44,6 +44,14 @@ def _collect(folder):
 
 def _cpu():
     name = platform.processor() or platform.machine()
+    if os.name == "nt":
+        import winreg
+
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+                name = winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
+        except OSError:
+            pass
     try:
         for line in Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="replace").splitlines():
             if line.lower().startswith("model name"):
@@ -55,6 +63,10 @@ def _cpu():
 
 
 def _memory():
+    if os.name == "nt":
+        import psutil
+
+        return {"available_bytes": psutil.virtual_memory().available}
     try:
         for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
             if line.startswith("MemAvailable:"):

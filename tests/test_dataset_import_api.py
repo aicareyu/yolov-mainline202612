@@ -267,7 +267,7 @@ class ImportApiTests(unittest.TestCase):
     def test_a_batch_ends_when_its_time_is_up(self):
         """Others can write between two batches, also when single photos take long."""
         real, batches = jobs._commit_batch, []
-        with patch.object(jobs, "BATCH_SECONDS", 0), patch.object(jobs, "_commit_batch", lambda *args: batches.append(real(*args)) or batches[-1]):
+        with patch.object(jobs, "BATCH_SECONDS", -1), patch.object(jobs, "_commit_batch", lambda *args: batches.append(real(*args)) or batches[-1]):
             job = self.checked(dataset_files(5))
             self.ok(self.confirm(job["import_id"]))
             done = self.settle(job["import_id"])

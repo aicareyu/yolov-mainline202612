@@ -5,12 +5,18 @@ the trainer. The operating system releases the lock when the worker ends for
 any reason, so a held lock proves that a worker is alive.
 """
 
-import fcntl
 import json
 import os
 import threading
 import time
 from pathlib import Path
+
+import os_compat
+
+if os_compat.WINDOWS:
+    import msvcrt
+else:
+    import fcntl
 
 QUIET_SECONDS = 5  # Training goes on this long after the last inspection.
 STUCK_SECONDS = 900  # A request that takes longer does not hold training for ever.
@@ -22,6 +28,14 @@ def area(root=None):
 
         root = projects_root()
     return Path(root) / "_training"
+
+
+def hand_over(lock, process, seconds=30):
+    """Let go of the lock and wait until `process`, which calls `keep_gpu`, has it."""
+    lock.release()
+    end = time.time() + seconds
+    while process.poll() is None and time.time() < end and not _held(GpuLock(lock.path.parent)):
+        time.sleep(0.05)
 
 
 # Worker --------------------------------------------------------------------
@@ -38,7 +52,11 @@ class WorkerLock:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         handle = open(self.path, "a")
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if os_compat.WINDOWS:
+                os.lseek(handle.fileno(), 0, os.SEEK_SET)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             handle.close()
             return False
@@ -65,6 +83,14 @@ def take_gpu():
     """The lock for a training outside the worker, or None while another training runs."""
     lock = GpuLock(area())
     return lock if lock.acquire() else None
+
+
+def keep_gpu():
+    """For a retrain script on Windows, where a child cannot inherit a lock: take it as soon as the web application lets go."""
+    lock = GpuLock(area())
+    while not lock.acquire():
+        time.sleep(0.03)
+    return lock
 
 
 def other_training(folder):
@@ -145,6 +171,8 @@ def station_busy(folder, now=None):
 
 
 def _alive(pid):
+    if os_compat.WINDOWS:
+        return os_compat.pid_exists(pid)
     try:
         os.kill(int(pid), 0)
     except PermissionError:
@@ -173,4 +201,4 @@ def write_json(path, value):
     path = Path(path)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     temporary.write_text(json.dumps(value), encoding="utf-8")
-    os.replace(temporary, path)
+    os_compat.replace(temporary, path)

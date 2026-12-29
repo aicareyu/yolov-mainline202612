@@ -6,6 +6,7 @@ import sys
 import time
 from pathlib import Path
 
+import psutil
 import yaml
 
 plan = json.loads((Path(os.environ["AIE_TRAINING_AREA"]) / "fake.json").read_text())
@@ -20,7 +21,8 @@ if plan.get("fail"):
     sys.exit(plan["fail"])
 best = json.loads((folder / "best.json").read_text()) if (folder / "best.json").exists() else {"map": -1}
 for epoch in range(0 if last is None else last + 1, settings["epochs"]):
-    if os.getppid() != int(os.environ["AIE_TRAINING_WORKER_PID"]):
+    worker = int(os.environ["AIE_TRAINING_WORKER_PID"])
+    if not psutil.pid_exists(worker) if os.name == "nt" else os.getppid() != worker:
         sys.exit(3)
     (folder / "state.json").write_text(json.dumps({"epoch": epoch, "phase": "training", "step": 0, "steps": 2}))
     time.sleep(plan.get("seconds", 0.01))
