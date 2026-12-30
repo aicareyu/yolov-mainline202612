@@ -858,7 +858,9 @@
                 const data = await (await fetch('/dfine/status')).json();
                 if (!help || !engine || engine.value !== 'dfine') return;
                 const chosen = data.project_model;
-                help.textContent = chosen && !chosen.problem
+                help.textContent = data.project_open === false
+                    ? 'Open a project first. D-FINE inspects with the model of the open project.'
+                    : chosen && !chosen.problem
                     ? `Separate D-FINE path using the active model of the open project: ${chosen.name}. YOLO weights are not loaded.`
                     : `Separate D-FINE path using the station model ${data.weights_name}. YOLO weights are not loaded.`;
             } catch (e) { /* The text stays as it is. */ }
@@ -1243,6 +1245,14 @@
                     if (vlmPanel) vlmPanel.style.display = 'none';
                     showMessage('Offline + ROI detection completed!', false);
                 } else {
+                    if (engine === 'dfine') {  // The result before would look like the result of this photo.
+                        const container = document.getElementById('detectedImageContainer');
+                        container.innerHTML = '<div class="placeholder-text">No result</div>';
+                        container.classList.remove('has-image');
+                        lastDetectionData = null;
+                        document.getElementById('mistakeBtn').disabled = true;
+                        document.getElementById('downloadBtn').disabled = true;
+                    }
                     showMessage(`Detection failed: ${data.error}`, true);
                 }
             } catch (error) {

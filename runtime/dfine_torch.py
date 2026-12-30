@@ -31,6 +31,14 @@ class DFineLoadError(RuntimeError):
     """Raised when the D-FINE checkpoint or source tree cannot be loaded."""
 
 
+class WrongViewError(ValueError):
+    """Raised when a photo shows another camera view than the chosen one. It gets no result."""
+
+    def __init__(self, chosen, shown):
+        super().__init__(f"Wrong camera view. This looks like a {shown} photo, but {chosen} is chosen. Choose {shown} and analyze again.")
+        self.shown = shown
+
+
 def is_absent(class_name):
     return class_name.strip().upper() == "ABSENT"
 
@@ -83,7 +91,7 @@ def inspect_frame(frame_bgr, camera_view="LHS", confidence=None, model=None):
 
     `model` is a project's model from `project_model.active()`. None is the station's own.
     With a project's model, a photo is also NG when an expected part of this camera view was not found,
-    or when the found parts belong to none of its frames.
+    or when the found parts belong to none of its frames. A photo of another camera view raises WrongViewError.
     """
     if frame_bgr is None or getattr(frame_bgr, "size", 0) == 0:
         raise ValueError("No image detected.")
@@ -91,6 +99,9 @@ def inspect_frame(frame_bgr, camera_view="LHS", confidence=None, model=None):
     engine = model.engine if model else load_engine()
     detections = engine.predict(frame_bgr, confidence=conf)
     height, width = frame_bgr.shape[:2]
+    shown = model.other_view(camera_view, detections, width, height) if model else None
+    if shown:
+        raise WrongViewError(str(camera_view).upper(), shown)
     check = model.check(camera_view, detections, width, height) if model else None
     not_found = check["not_found"] if check else []
     unknown = bool(check) and check["frame"] is None

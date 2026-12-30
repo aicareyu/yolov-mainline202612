@@ -555,7 +555,7 @@ Found in this phase and fixed in Phase 10: other `/new_part/*` routes needed no 
 
 Which model inspects:
 
-- D-FINE inspection uses the active D-FINE model of the project that is open in the session of the user. Without an open project or an active model it uses the station's own model, as before.
+- D-FINE inspection uses the active D-FINE model of the project that is open in the session of the user. Without an open project it refuses with "Open a project first". When the open project has no active model that can inspect, it uses the station's own model. A photo whose parts are at the places of another camera view than the chosen one gets no result, only an error that names the right view.
 - YOLO inspection is unchanged. YOLO weights reach `ws/` only through the older update step. An active YOLO model from the platform is not used by inspection, because the YOLO inspection needs the checkpoints 1 to 29 and their class names.
 - A model needs a category ABSENT (in any case). Without one it could never report a missing part, so the station keeps its own model and says why.
 - An active model with changed or missing weights stops the inspection with an error. Another model is never used silently.

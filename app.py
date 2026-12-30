@@ -2716,6 +2716,9 @@ def _dfine_request_frame(data):
         target = inspection_target((data or {}).get("projectId"))
     except ProjectError as exc:
         return None, None, None, None, (jsonify({'success': False, 'error': exc.message}), exc.status)
+    if target is None:
+        # The station's own model would answer instead of the project's, and nobody would notice.
+        return None, None, None, None, (jsonify({'success': False, 'error': 'Open a project first. D-FINE inspects with the model of the open project.'}), 200)
     frame = cv2.imread(filepath)
     if frame is None:
         return None, None, None, None, (jsonify({'success': False, 'error': 'No image detected.'}), 200)
@@ -2728,7 +2731,7 @@ def _run_dfine_inspection(data, source):
     if error is not None:
         return error
     from runtime import project_model
-    from runtime.dfine_torch import DFineLoadError, inspect_frame
+    from runtime.dfine_torch import DFineLoadError, WrongViewError, inspect_frame
     from training.base import TrainingError
     import time
     started = time.perf_counter()
@@ -2737,6 +2740,8 @@ def _run_dfine_inspection(data, source):
         result = inspect_frame(frame, camera_view=camera_view, confidence=confidence, model=project_model.active(target))
     except TrainingError as exc:
         return jsonify({'success': False, 'error': f"The project's active model cannot inspect. {exc.message} Choose another one in the Model Registry."})
+    except WrongViewError as exc:
+        return jsonify({'success': False, 'error': str(exc), 'camera_view': camera_view, 'shown_view': exc.shown})
     except DFineLoadError as exc:
         return jsonify({'success': False, 'error': str(exc)})
     except Exception as exc:
@@ -2790,7 +2795,9 @@ def dfine_status():
     from runtime.dfine_torch import status
     payload = status()
     try:
-        chosen = project_model.chosen(inspection_target())
+        target = inspection_target()
+        payload['project_open'] = target is not None
+        chosen = project_model.chosen(target)
     except ProjectError:
         chosen = None  # An inspection reports the reason.
     if chosen:

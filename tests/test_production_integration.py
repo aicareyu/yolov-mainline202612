@@ -263,6 +263,15 @@ class StationModelTests(model_tests.ModelCase):
             seen[1]["bbox"][1] = .8
             none = self.inspect()
             self.assertEqual((none["verdict"], none["expected_parts"], none["counts"]["Missing"]), ("NG", {"checked": True, "frame": None, "not_found": []}, 0))
+            # A photo of another camera view gets no result.
+            self.expect("LHS", places[:2])
+            self.expect("TOP", [{"name": "PRESENT", "box": [x, .8, .05, .05]} for x in (.2, .6)])
+            for route in ("/detect_dfine", "/analyze_dfine"):
+                wrong = self.inspect(route=route)
+                self.assertEqual((wrong["success"], wrong["camera_view"], wrong["shown_view"]), (False, "LHS", "TOP"))
+                self.assertIn("looks like a TOP photo", wrong["error"])
+                self.assertFalse({"verdict", "detections", "detected_image"} & wrong.keys())
+            self.assertEqual(self.inspect(camera_view="TOP")["verdict"], "OK")
         # The station's own model never uses the setting.
         self.expect("LHS", places)
         self.choose(model, "deactivate")
@@ -295,11 +304,21 @@ class StationModelTests(model_tests.ModelCase):
         model = self.package("Mine")
         self.choose(model)
         line = station.app.test_client()
-        self.assertEqual(self.inspect(line)["model_source"], "station")  # The station workflow without a project or a login.
+
+        def refused():
+            for route in ("/detect_dfine", "/analyze_dfine"):
+                answer = self.inspect(line, route)
+                self.assertEqual((answer["success"], answer["error"].split(".")[0]), (False, "Open a project first"))
+                self.assertNotIn("detections", answer)
+            status = line.get("/dfine/status").get_json()
+            self.assertFalse(status["project_open"])
+            self.assertNotIn("project_model", status)
+
+        refused()  # Without a project or a login.
         line.post("/auth/login", json={"username": "operator", "password": "operator123"})
-        self.assertEqual(self.inspect(line)["model_source"], "station")
-        self.assertNotIn("project_model", line.get("/dfine/status").get_json())
+        refused()
         line.post("/projects/open", json={"projectId": self.project["projectId"]})
+        self.assertTrue(line.get("/dfine/status").get_json()["project_open"])
         self.assertEqual(self.inspect(line)["model_id"], model["model_id"])
         self.assertEqual(line.get("/dfine/status").get_json()["project_model"], {"name": "Mine, version 1", "problem": None})
 

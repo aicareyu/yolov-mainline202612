@@ -67,6 +67,22 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(told(seen(.65)), (None, []))
         self.assertEqual(told(), (None, []))
 
+    def test_a_photo_of_another_camera_view(self):
+        frame = lambda *places: {"places": list(places), "reach": .05}
+        views = {"LHS": {"R1": frame(place(.1), place(.2)), "R2": frame(place(.5), place(.7), place(.9))}, "TOP": {"R1": frame(place(.54))}, "RHS": {}}
+        shown = lambda view, *found: expected.other_view(views, view, found, 1000, 1000)
+        self.assertEqual(shown("LHS", seen(.54)), "TOP")  # Also within reach of a place of LHS.
+        self.assertEqual(shown("TOP", seen(.5), seen(.7), seen(.9)), "LHS")  # Would count as complete in TOP.
+        self.assertEqual(shown("TOP", seen(.5), seen(.7)), "LHS")
+        self.assertEqual(shown("TOP", seen(.1), seen(.2, name="ABSENT")), "LHS")
+        self.assertIsNone(shown("TOP", seen(.54)))
+        # Missing parts never make the right view look wrong.
+        for left in ([.5], [.7], [.9], [.5, .7], [.5, .9], [.7, .9], [.5, .7, .9], []):
+            self.assertIsNone(shown("LHS", *map(seen, left)), left)
+        self.assertIsNone(shown("LHS", seen(.54), seen(.3), seen(.4)))  # Most parts are at no place of TOP.
+        self.assertIsNone(shown("RHS", seen(.54)))  # Nothing is set for this view.
+        self.assertIsNone(expected.other_view({}, "TOP", [seen(.5)], 1000, 1000))
+
 
 class SettingTests(model_tests.ModelCase):
     def setUp(self):

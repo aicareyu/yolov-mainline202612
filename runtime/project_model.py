@@ -38,6 +38,10 @@ class ProjectModel:
         settings = self.expected.get(str(camera_view).upper())
         return expected.check(settings, detections, width, height) if settings else None
 
+    def other_view(self, camera_view, detections, width, height):
+        """The camera view that a photo shows instead of this one, or None."""
+        return expected.other_view(self.expected, str(camera_view).upper(), detections, width, height)
+
 
 def unsuitable(manifest):
     """Why the D-FINE inspection cannot use this model, or None."""

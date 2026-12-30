@@ -751,6 +751,7 @@ async function showDfineModel(){
   try{
     const d=await (await fetch('/dfine/status')).json(), chosen=d.project_model;
     if(!help || !engine || engine.value!=='dfine') return;
+    if(d.project_open===false){ help.innerHTML='<b>Open a project first.</b> D-FINE inspects with the model of the open project.'; return; }
     const own='the station model <code>'+plain(d.weights_name)+'</code>';
     help.innerHTML='<b>D-FINE</b> uses '+(!chosen ? own : chosen.problem ? own+'. The active model of this project, '+plain(chosen.name)+', cannot inspect: '+plain(chosen.problem)
       : 'the active model of this project, <b>'+plain(chosen.name)+'</b>')+(chosen&&chosen.problem?'':'.')+' This path is separate from YOLO and does not load <code>ws/best0-3.pt</code>.';
@@ -823,7 +824,14 @@ async function runAnalyze(){
       analyze_mode: engine==='dfine' ? 'dfine' : mode,
       model_path: 'auto'
     })})).json();
-    if(!det.success){ showMsg('imgMsg', det.error||'Inspection failed.', true); return; }
+    if(!det.success){
+      if(engine==='dfine'){  // The result of the analysis before would look like the result of this one.
+        document.getElementById('detImg').src=''; document.getElementById('partTable').innerHTML=''; document.getElementById('imgMeta').innerHTML='';
+        for(const id of ['zoomInBtn','zoomHint','imgBanner']) document.getElementById(id).classList.add('hidden');
+        lastAnalyze=null;
+      }
+      showMsg('imgMsg', det.error||'Inspection failed.', true); return;
+    }
     lastAnalyze=det;
     if(det.original_image) document.getElementById('origImg').src='data:image/jpeg;base64,'+det.original_image;
     document.getElementById('detImg').src='data:image/jpeg;base64,'+det.detected_image;
@@ -1098,6 +1106,10 @@ async function triggerStation(manual, code){
     if(code) triggeredBarcode=code;
     showMsg('liveMsg','Station cycle complete for '+tag+'.', false);
   }catch(e){
+    if((document.getElementById('liveEngine')||{}).value==='dfine'){  // The verdict of the cycle before must not stay for this scooter.
+      document.getElementById('liveBanner').classList.add('hidden'); document.getElementById('liveMeta').innerHTML='';
+      for(const v of views){ const img=document.getElementById('res'+v); if(img) img.src=''; }
+    }
     showMsg('liveMsg', e.message||'Station capture failed.', true);
   }finally{
     stationBusy=false;

@@ -97,6 +97,21 @@ def check(settings, detections, width, height):
     return {"frame": frame, "not_found": left[frame]} if share[frame] else {"frame": None, "not_found": []}
 
 
+def other_view(views, view, detections, width, height):
+    """The camera view that a photo shows when it is not `view`, or None. `views` comes from saved().
+
+    A single part can lie within reach of a place of another view, so that a wrong view could even count as complete.
+    Therefore the parts must be twice as near here, and most of them must be at the places of the other view.
+    A photo of the right view keeps its result when parts are missing, because the others are still at its own places.
+    """
+    if not views.get(view):
+        return None
+    at_place = {name: max(len(setting["places"]) - len(_unmatched(setting["places"], detections, setting["reach"] / 2, width, height)) for setting in frames.values())
+                for name, frames in views.items() if frames}
+    best = max(sorted(at_place), key=at_place.get)
+    return best if at_place[best] > at_place[view] and at_place[best] * 2 > len(detections) else None
+
+
 def not_found(setting, detections, width, height):
     """The places without a detection. One detection counts for one place only.
 
